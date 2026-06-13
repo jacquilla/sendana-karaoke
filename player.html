@@ -1,0 +1,363 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Sendana Player Stage</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Righteous&family=Rajdhani:wght@500;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+                background-color: #000;
+                overflow: hidden;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+            }
+            .idle-screen {
+                text-align: center;
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                background: radial-gradient(circle, #0a1505 0%, #000000 100%);
+            }
+            .idle-screen img.main-logo {
+                height: 180px;
+                border-radius: 20px;
+                box-shadow:
+                    0 0 30px rgba(134, 220, 61, 0.5),
+                    0 0 60px rgba(134, 220, 61, 0.3);
+                margin-bottom: 35px;
+                animation: pulseNeon 3s ease-in-out infinite alternate;
+            }
+            .idle-screen h1 {
+                font-family: "Righteous", cursive;
+                font-size: 4.5em;
+                letter-spacing: 5px;
+                color: #fff;
+                text-shadow:
+                    0 0 10px #86dc3d,
+                    0 0 25px #86dc3d,
+                    0 0 45px #65a82c;
+                margin: 0;
+            }
+            .idle-screen p {
+                color: #ccc;
+                font-size: 1.3em;
+                letter-spacing: 6px;
+                margin-top: 15px;
+                font-family: "Rajdhani", sans-serif;
+                text-transform: uppercase;
+                font-weight: bold;
+            }
+            @keyframes pulseNeon {
+                0% {
+                    transform: scale(1);
+                    box-shadow: 0 0 20px rgba(134, 220, 61, 0.4);
+                }
+                100% {
+                    transform: scale(1.03);
+                    box-shadow:
+                        0 0 40px rgba(134, 220, 61, 0.8),
+                        0 0 80px rgba(134, 220, 61, 0.5);
+                }
+            }
+            webview {
+                display: none;
+                width: 100vw;
+                height: 100vh;
+                border: none;
+                background-color: black;
+            }
+            #watermark {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                display: flex;
+                align-items: center;
+                z-index: 9999;
+                pointer-events: none;
+                opacity: 0.75;
+                transition: opacity 0.5s;
+            }
+            #watermark span {
+                color: #fff;
+                font-family: "Impact", sans-serif;
+                font-size: 14px;
+                letter-spacing: 3px;
+                margin-right: 15px;
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9);
+            }
+            #watermark img {
+                height: 100px;
+                filter: drop-shadow(0px 0px 10px rgba(255, 0, 0, 0.8));
+            }
+
+            #tvLogo {
+                position: fixed;
+                top: 15px;
+                left: 15px;
+                height: 147px;
+                z-index: 9999;
+                pointer-events: none;
+                opacity: 0.85;
+                filter: drop-shadow(0px 0px 8px rgba(134, 220, 61, 0.6));
+                display: none;
+            }
+
+            /* --- PERBAIKAN: HUD Diperbesar 3x dan Membentang Dari Tengah Layar (50vw) --- */
+            #nextSongWrapper {
+                position: fixed;
+                top: 15px;
+                right: 0;
+                width: 50vw; /* KUNCI: Awalan tepat di garis vertikal tengah layar menuju kanan */
+                background: linear-gradient(
+                    90deg,
+                    rgba(10, 5, 8, 0.95) 0%,
+                    rgba(242, 19, 117, 0.2) 100%
+                );
+                border-top: 2px solid rgba(242, 19, 117, 0.4);
+                border-bottom: 2px solid rgba(242, 19, 117, 0.4);
+                border-left: 9px solid #f21375; /* Dipertebal 3x */
+                box-shadow:
+                    -10px 0 35px rgba(242, 19, 117, 0.4),
+                    inset -10px 0 25px rgba(242, 19, 117, 0.15);
+                backdrop-filter: blur(10px);
+                padding: 24px 45px; /* Diperbesar 3x */
+                border-radius: 12px 0 0 12px;
+                z-index: 9999;
+                display: none;
+                align-items: center;
+                overflow: hidden;
+            }
+            .next-label {
+                color: #fff;
+                font-family: "Righteous", cursive;
+                font-size: 39px; /* Diperbesar 3x dari 13px */
+                letter-spacing: 5px;
+                text-shadow:
+                    0 0 15px #f21375,
+                    0 0 30px #f21375;
+                margin-right: 30px;
+                z-index: 2;
+            }
+            .marquee-container {
+                flex-grow: 1;
+                overflow: hidden;
+                white-space: nowrap;
+                position: relative;
+                -webkit-mask-image: linear-gradient(
+                    to right,
+                    transparent,
+                    black 10%,
+                    black 90%,
+                    transparent
+                );
+                mask-image: linear-gradient(
+                    to right,
+                    transparent,
+                    black 10%,
+                    black 90%,
+                    transparent
+                );
+            }
+            .marquee-text {
+                display: inline-block;
+                color: #ffb3d1;
+                font-family: "Rajdhani", sans-serif;
+                font-weight: 700;
+                font-size: 48px; /* Diperbesar 3x dari 16px */
+                letter-spacing: 2px;
+                text-shadow: 0 0 15px rgba(242, 19, 117, 0.8);
+                padding-left: 100%;
+                animation: scrollNext 12s linear infinite;
+            }
+            @keyframes scrollNext {
+                0% {
+                    transform: translateX(0%);
+                }
+                100% {
+                    transform: translateX(-100%);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="idle-screen" id="idleScreen">
+            <img src="sendana-logo.png" alt="Sendana Logo" class="main-logo" />
+            <h1>Welcome to Sendana Cafe</h1>
+            <p>AWAITING NEXT TRACK</p>
+        </div>
+
+        <img src="sendana-logo.png" id="tvLogo" alt="TV Logo" />
+        <webview id="ytPlayer" src=""></webview>
+
+        <div id="watermark">
+            <span>DEVELOPED BY</span>
+            <img src="logo.png" alt="Developer Logo" />
+        </div>
+
+        <div id="nextSongWrapper">
+            <div class="next-label">NEXT:</div>
+            <div class="marquee-container">
+                <div class="marquee-text" id="nextSongText"></div>
+            </div>
+        </div>
+
+        <script>
+            const { ipcRenderer } = require("electron");
+            const ytPlayer = document.getElementById("ytPlayer");
+            const idleScreen = document.getElementById("idleScreen");
+            const tvLogo = document.getElementById("tvLogo");
+            const nextSongWrapper = document.getElementById("nextSongWrapper");
+            const nextSongText = document.getElementById("nextSongText");
+
+            let currentVol = 1.0;
+            window.isEndingSent = false;
+            let currentNextSong = "";
+
+            // Cukup perbarui variabel, HUD sekarang dikendalikan oleh waktu
+            ipcRenderer.on("sync-queue", (event, queue) => {
+                currentNextSong = queue.length > 1 ? queue[1].title : "";
+            });
+
+            ipcRenderer.on("play-video", (event, videoId) => {
+                idleScreen.style.display = "none";
+                ytPlayer.style.display = "flex";
+                tvLogo.style.display = "block";
+                nextSongWrapper.style.display = "none"; // Reset HUD di awal lagu
+                ytPlayer.src = `https://www.youtube.com/watch?v=${videoId}`;
+            });
+
+            ipcRenderer.on("control-player", (event, action) => {
+                if (action === "idle") {
+                    ytPlayer.src = "about:blank";
+                    ytPlayer.style.display = "none";
+                    tvLogo.style.display = "none";
+                    nextSongWrapper.style.display = "none";
+                    idleScreen.style.display = "flex";
+                }
+                if (!ytPlayer.src || ytPlayer.src === "about:blank") return;
+
+                if (action === "vol-up")
+                    currentVol = Math.min(currentVol + 0.05, 1);
+                if (action === "vol-down")
+                    currentVol = Math.max(currentVol - 0.05, 0);
+
+                if (action === "vol-up" || action === "vol-down") {
+                    ipcRenderer.send(
+                        "volume-changed",
+                        Math.round(currentVol * 100),
+                    );
+                    ytPlayer.executeJavaScript(
+                        `var v = document.querySelector('video'); if(v) v.volume = ${currentVol};`,
+                    );
+                }
+                // Menangkap tembakan data dari Slider PC Controller
+                if (
+                    typeof action === "string" &&
+                    action.startsWith("set-vol:")
+                ) {
+                    currentVol = parseInt(action.split(":")[1]) / 100;
+                    ipcRenderer.send(
+                        "volume-changed",
+                        Math.round(currentVol * 100),
+                    );
+                    ytPlayer.executeJavaScript(
+                        `var v = document.querySelector('video'); if(v) v.volume = ${currentVol};`,
+                    );
+                }
+                if (action === "toggle-pause")
+                    ytPlayer.executeJavaScript(
+                        `var v = document.querySelector('video'); if(v) { if(v.paused) v.play(); else v.pause(); }`,
+                    );
+                if (action === "restart")
+                    ytPlayer.executeJavaScript(
+                        `var v = document.querySelector('video'); if(v) { v.currentTime = 0; v.play(); }`,
+                    );
+            });
+
+            ytPlayer.addEventListener("dom-ready", () => {
+                ytPlayer.insertCSS(`
+                        ytd-masthead, #masthead-container, #secondary, #comments, #related, #below { display: none !important; }
+                        #page-manager { margin-top: 0 !important; } ytd-watch-flexy { padding-top: 0 !important; }
+                        #primary, #primary-inner { max-width: 100vw !important; min-width: 100vw !important; margin: 0 !important; padding: 0 !important; }
+                        #player, #player-container-outer, #player-container-inner, .html5-video-player { max-width: 100vw !important; width: 100vw !important; height: 100vh !important; margin: 0 !important; padding: 0 !important; }
+                        .html5-video-container video { width: 100vw !important; height: 100vh !important; object-fit: contain !important; left: 0 !important; top: 0 !important; position: absolute !important; transform: none !important; }
+                        body, html { overflow: hidden !important; background-color: black !important; margin: 0 !important; padding: 0 !important; }
+                    `);
+
+                setInterval(() => {
+                    ytPlayer.executeJavaScript(`
+                        (function() {
+                            var vid = document.querySelector('video');
+                            if (vid) { vid.volume = ${currentVol}; }
+
+                            var skipBtn = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');
+                            if (skipBtn) { skipBtn.click(); }
+                            var adShowing = document.querySelector('.ad-showing');
+                            if (adShowing && vid && vid.duration) { vid.currentTime = vid.duration - 0.1; }
+                            var adOverlay = document.querySelector('.ytp-ad-overlay-container');
+                            if (adOverlay) { adOverlay.style.display = 'none'; }
+                            var ytAutoPlayToggle = document.querySelector('.ytp-autonav-toggle-button');
+                            if (ytAutoPlayToggle && ytAutoPlayToggle.getAttribute('aria-checked') === 'true') { ytAutoPlayToggle.click(); }
+                        })();
+                    `);
+
+                    ytPlayer
+                        .executeJavaScript(
+                            `
+                        (function() {
+                            var v = document.querySelector('video');
+                            var isAd = document.querySelector('.ad-showing') !== null;
+                            if (v && !isAd && v.duration > 10) { return v.duration - v.currentTime; }
+                            return 999;
+                        })();
+                    `,
+                        )
+                        .then((timeLeft) => {
+                            // --- LOGIKA HUD 60 DETIK ---
+                            if (timeLeft <= 90 && currentNextSong) {
+                                // Cek apakah teksnya berubah, agar tidak me-reset animasi berjalannya
+                                if (
+                                    nextSongText.innerText !== currentNextSong
+                                ) {
+                                    nextSongText.innerText = currentNextSong;
+                                }
+                                nextSongWrapper.style.display = "flex";
+                            } else {
+                                // Sembunyikan jika masih di atas 60 detik atau antrean kosong
+                                nextSongWrapper.style.display = "none";
+                            }
+
+                            // --- LOGIKA AUTO-NEXT 5 DETIK ---
+                            if (timeLeft <= 5 && timeLeft > 0) {
+                                if (!window.isEndingSent) {
+                                    window.isEndingSent = true;
+                                    nextSongWrapper.style.display = "none"; // Bersihkan HUD saat pergantian lagu
+                                    ytPlayer.executeJavaScript(
+                                        `var v = document.querySelector('video'); if(v) v.pause();`,
+                                    );
+                                    ipcRenderer.send("song-ended");
+                                }
+                            } else if (timeLeft > 5) {
+                                window.isEndingSent = false;
+                            }
+                        })
+                        .catch((e) => {});
+                }, 1000);
+            });
+
+            ytPlayer.addEventListener("console-message", (e) => {
+                if (e.message === "KARAOKE_VIDEO_ENDED")
+                    ipcRenderer.send("song-ended");
+            });
+        </script>
+    </body>
+</html>

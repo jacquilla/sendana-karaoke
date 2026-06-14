@@ -8,139 +8,108 @@
         />
         <style>
             :root {
-                --bg-matte: #050505;
+                --bg-matte: #0a0a0a;
+                --panel-bg: linear-gradient(145deg, #161616, #111111);
                 --henson-pink: #f21375;
                 --text-main: #e0e0e0;
-                --text-dim: #777;
+                --text-dim: #666;
+                --border-dark: #050505;
             }
 
-            /* --- LATAR BELAKANG GLOBAL GELAP (ESTETIKA KABINET) --- */
             body {
+                background-color: var(--bg-matte);
+                color: var(--text-main);
                 margin: 0;
                 padding: 30px;
                 font-family: "Inter", sans-serif;
                 display: flex;
-                gap: 30px;
+                gap: 25px;
                 height: 100vh;
                 box-sizing: border-box;
-                align-items: flex-start;
-
-                /* KUNCI: Kembalikan warna teks utama agar tidak hitam */
-                color: var(--text-main);
-
-                background-image:
-                    radial-gradient(
-                        circle at center,
-                        rgba(10, 10, 10, 0.8) 0%,
-                        rgba(0, 0, 0, 0.95) 100%
-                    ),
-                    linear-gradient(to bottom, #111, #000);
-                background-color: #000;
+                background-image: radial-gradient(
+                    circle at center,
+                    #1a1a1a 0%,
+                    #050505 100%
+                );
             }
 
-            /* --- ARSITEKTUR FRAME KABINET RACK-MOUNT (BEZEL NEON) --- */
             .panel {
-                position: relative;
+                background: var(--panel-bg);
+                padding: 25px;
+                border-radius: 12px;
                 width: 50%;
-                background-color: #111;
-                background-image: linear-gradient(
-                    145deg,
-                    #161616 0%,
-                    #0c0c0c 100%
-                );
-                border-radius: 10px;
-                box-shadow:
-                    0 25px 60px rgba(0, 0, 0, 0.95),
-                    inset 0 2px 2px rgba(255, 255, 255, 0.05),
-                    inset 0 -2px 5px rgba(0, 0, 0, 0.8);
                 display: flex;
-                padding: 6px;
-                box-sizing: border-box;
-                border: 1px solid #000;
-                z-index: 5;
+                flex-direction: column;
+                box-shadow:
+                    0 20px 50px rgba(0, 0, 0, 0.8),
+                    inset 0 1px 1px rgba(255, 255, 255, 0.05);
+                border: 1px solid var(--border-dark);
+                position: relative;
                 height: 100%;
+                box-sizing: border-box;
             }
 
             .panel::before {
                 content: "";
                 position: absolute;
-                top: 6px;
-                left: 6px;
-                right: 6px;
-                bottom: 6px;
-                border-radius: 7px;
+                top: 4px;
+                left: 4px;
+                right: 4px;
+                bottom: 4px;
+                border: 1px solid rgba(242, 19, 117, 0.15);
+                border-radius: 10px;
                 pointer-events: none;
-                z-index: 1;
-                border: 1px solid rgba(242, 19, 117, 0.4);
                 box-shadow:
-                    0 0 10px rgba(242, 19, 117, 0.7),
-                    inset 0 0 5px rgba(242, 19, 117, 0.3);
-            }
-
-            /* --- AREA KONTEN DALAM FRAME --- */
-            .panel-inner {
-                position: relative;
-                z-index: 2;
-                flex-grow: 1;
-                display: flex;
-                flex-direction: column;
-                padding: 30px;
-                background-color: #050505;
-                border-radius: 7px;
-                overflow: hidden;
-                box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
-                box-sizing: border-box;
+                    0 0 10px rgba(242, 19, 117, 0.1),
+                    inset 0 0 10px rgba(242, 19, 117, 0.05);
             }
 
             h2 {
                 margin-top: 0;
-                color: var(--text-main);
+                margin-bottom: 20px;
                 font-weight: 800;
-                letter-spacing: 3px;
-                font-size: 1rem;
+                letter-spacing: 2px;
+                color: #fff;
+                font-size: 1.1rem;
                 border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                padding-bottom: 15px;
+                padding-bottom: 12px;
                 display: flex;
                 align-items: center;
-                gap: 10px;
-                margin-bottom: 20px;
+                gap: 8px;
             }
+
             h2::before {
                 content: "";
                 display: inline-block;
-                width: 8px;
-                height: 8px;
+                width: 6px;
+                height: 6px;
+                background-color: var(--henson-pink);
                 border-radius: 50%;
-                background: var(--henson-pink);
-                box-shadow: 0 0 10px var(--henson-pink);
+                box-shadow: 0 0 8px var(--henson-pink);
             }
 
             webview {
-                width: 100%;
                 flex-grow: 1;
-                border-radius: 8px;
+                border-radius: 6px;
                 background-color: #000;
-                border: 2px solid #111;
+                border: 1px solid var(--border-dark);
             }
 
-            /* --- DASHBOARD KONTROL HORIZONTAL --- */
+            /* --- DASHBOARD HORIZONTAL & RESPONSIF --- */
             .controls {
                 display: flex;
-                flex-direction: row;
-                gap: 20px;
                 align-items: center;
-                padding: 20px 25px;
-                border-radius: 10px;
-                border: 1px solid rgba(255, 255, 255, 0.03);
-                border-top: 1px solid rgba(255, 255, 255, 0.06);
-                box-shadow:
-                    inset 0 5px 15px rgba(0, 0, 0, 0.8),
-                    0 10px 20px rgba(0, 0, 0, 0.5);
+                gap: 20px;
                 margin-bottom: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                box-shadow:
+                    inset 0 2px 5px rgba(0, 0, 0, 0.5),
+                    0 4px 10px rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.02);
                 width: 100%;
                 box-sizing: border-box;
 
-                /* BACKROUND SKIN.PNG KHUSUS DASHBOARD */
                 background-image: url("skin.png");
                 background-size: 100% 100%;
                 background-position: center;
@@ -152,30 +121,26 @@
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                gap: 12px;
-                z-index: 5;
+                gap: 8px;
+                flex-shrink: 0;
             }
+
             .knob {
-                width: 48px;
-                height: 48px;
+                width: 44px;
+                height: 44px;
                 border-radius: 50%;
                 background: conic-gradient(
                     from 0deg,
                     #111,
-                    #333,
+                    #2c2c2c,
                     #111,
-                    #333,
-                    #111,
-                    #333,
-                    #111,
-                    #333,
+                    #2c2c2c,
                     #111
                 );
-                border: 2px solid #050505;
+                border: 1px solid var(--border-dark);
                 box-shadow:
-                    0 8px 15px rgba(0, 0, 0, 0.8),
-                    inset 0 2px 4px rgba(255, 255, 255, 0.2),
-                    inset 0 -2px 4px rgba(0, 0, 0, 0.8);
+                    0 4px 8px rgba(0, 0, 0, 0.6),
+                    inset 0 1px 2px rgba(255, 255, 255, 0.1);
                 position: relative;
                 cursor: pointer;
                 transition: transform 0.1s;
@@ -183,48 +148,45 @@
                 justify-content: center;
                 align-items: center;
             }
+
             .knob::before {
                 content: "";
                 position: absolute;
-                top: 8%;
-                left: 8%;
-                right: 8%;
-                bottom: 8%;
+                top: 10%;
+                left: 10%;
+                right: 10%;
+                bottom: 10%;
                 border-radius: 50%;
-                background: linear-gradient(135deg, #222, #0a0a0a);
-                box-shadow:
-                    inset 0 2px 3px rgba(0, 0, 0, 0.8),
-                    0 1px 2px rgba(255, 255, 255, 0.1);
-                z-index: 1;
+                background: linear-gradient(135deg, #1f1f1f, #0d0d0d);
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
             }
 
             .knob-icon {
-                width: 24px;
-                height: 24px;
-                background-color: #f21375;
+                width: 20px;
+                height: 20px;
+                background-color: var(--henson-pink);
                 -webkit-mask-size: contain;
                 mask-size: contain;
                 -webkit-mask-repeat: no-repeat;
                 mask-repeat: no-repeat;
                 -webkit-mask-position: center;
                 mask-position: center;
-                box-shadow:
-                    0 0 15px #f21375,
-                    0 0 30px #f21375;
                 z-index: 2;
-                position: relative;
+                box-shadow: 0 0 10px var(--henson-pink);
             }
+
+            /* SVG MASKING ICONS */
             .knob-icon.icon-playpause {
-                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.983 7.633a.5.5 0 0 1 .184.734l-.088.08-9.06 6.342a.5.5 0 0 1-.778-.316l-.008-.09V1.617a.5.5 0 0 1 .715-.46l.071.054 9.06 6.342a.5.5 0 0 1-.1.1z'/%3E%3C/svg%3E");
-                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.983 7.633a.5.5 0 0 1 .184.734l-.088.08-9.06 6.342a.5.5 0 0 1-.778-.316l-.008-.09V1.617a.5.5 0 0 1 .715-.46l.071.054 9.06 6.342a.5.5 0 0 1-.1.1z'/%3E%3C/svg%3E");
+                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11.5 1a.5.5 0 0 1 .5.5v13a.5.5 0 0 1-1 0v-13a.5.5 0 0 1 .5-.5zM4.5 1a.5.5 0 0 1 .5.5v13a.5.5 0 0 1-1 0v-13a.5.5 0 0 1 .5-.5z'/%3E%3C/svg%3E");
+                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11.5 1a.5.5 0 0 1 .5.5v13a.5.5 0 0 1-1 0v-13a.5.5 0 0 1 .5-.5zM4.5 1a.5.5 0 0 1 .5.5v13a.5.5 0 0 1-1 0v-13a.5.5 0 0 1 .5-.5z'/%3E%3C/svg%3E");
             }
             .knob-icon.icon-restart {
                 -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'/%3E%3C/svg%3E");
                 mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'/%3E%3C/svg%3E");
             }
             .knob-icon.icon-skip {
-                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.983 7.633a.5.5 0 0 1 .184.734l-.088.08-9.06 6.342a.5.5 0 0 1-.778-.316l-.008-.09V1.617a.5.5 0 0 1 .715-.46l.071.054 9.06 6.342a.5.5 0 0 1-.1.1z'/%3E%3Cpath d='M13.5 1.75a.75.75 0 0 1 .75.75v11a.75.75 0 0 1-1.5 0v-11a.75.75 0 0 1 .75-.75z'/%3E%3C/svg%3E");
-                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.983 7.633a.5.5 0 0 1 .184.734l-.088.08-9.06 6.342a.5.5 0 0 1-.778-.316l-.008-.09V1.617a.5.5 0 0 1 .715-.46l.071.054 9.06 6.342a.5.5 0 0 1-.1.1z'/%3E%3Cpath d='M13.5 1.75a.75.75 0 0 1 .75.75v11a.75.75 0 0 1-1.5 0v-11a.75.75 0 0 1 .75-.75z'/%3E%3C/svg%3E");
+                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 4a.5.5 0 0 0-1 0v3.248L5.233 3.612A.5.5 0 0 0 4.5 4.008v7.984a.5.5 0 0 0 .733.4l6.267-3.636V12a.5.5 0 0 0 1 0V4z'/%3E%3C/svg%3E");
+                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 4a.5.5 0 0 0-1 0v3.248L5.233 3.612A.5.5 0 0 0 4.5 4.008v7.984a.5.5 0 0 0 .733.4l6.267-3.636V12a.5.5 0 0 0 1 0V4z'/%3E%3C/svg%3E");
             }
             .knob-icon.icon-trash {
                 -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.75 1.75 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75 1.75 0 1 1 1.492-.149ZM6.5 1.75v1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z'/%3E%3C/svg%3E");
@@ -232,256 +194,310 @@
             }
 
             .knob:active {
-                transform: scale(0.92);
+                transform: scale(0.95);
             }
             .knob:hover .knob-icon {
                 background-color: #fff;
-                box-shadow:
-                    0 0 20px var(--henson-pink),
-                    0 0 40px var(--henson-pink);
+                box-shadow: 0 0 15px #fff;
             }
             .knob-label {
-                font-size: 10px;
-                font-weight: 800;
-                color: #bbb;
-                letter-spacing: 2px;
-                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-                transition: 0.2s;
-                cursor: default;
-            }
-            .knob-wrapper:hover .knob-label {
-                color: #fff;
-                text-shadow: 0 0 5px var(--henson-pink);
+                font-size: 9px;
+                font-weight: 700;
+                color: #aaa;
+                letter-spacing: 1px;
+                text-shadow: 0 1px 2px #000;
             }
 
+            /* --- SIFAT FLUID SLIDER VOLUME --- */
             .vol-wrapper {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 margin-left: auto;
-                gap: 12px;
-                padding-left: 25px;
-                border-left: 2px solid rgba(255, 255, 255, 0.05);
+                gap: 8px;
+                padding-left: 20px;
+                border-left: 1px solid rgba(255, 255, 255, 0.05);
+                flex: 1;
+                min-width: 80px;
+                max-width: 140px;
             }
+
             input[type="range"] {
                 -webkit-appearance: none;
-                width: 130px;
+                width: 100%;
                 background: transparent;
             }
+
             input[type="range"]::-webkit-slider-thumb {
                 -webkit-appearance: none;
-                height: 22px;
-                width: 12px;
-                border-radius: 3px;
-                background: #e0e0e0;
+                height: 18px;
+                width: 10px;
+                border-radius: 2px;
+                background: #fff;
                 cursor: pointer;
-                margin-top: -9px;
-                box-shadow:
-                    0 0 10px var(--henson-pink),
-                    inset 0 0 2px #000;
-                border: 1px solid #111;
+                margin-top: -7px;
+                box-shadow: 0 0 8px var(--henson-pink);
+                border: 1px solid #000;
             }
+
             input[type="range"]::-webkit-slider-runnable-track {
                 width: 100%;
                 height: 4px;
-                cursor: pointer;
                 background: #000;
                 border-radius: 2px;
-                border: 1px solid #222;
-                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
             }
+
             input[type="range"]:focus {
                 outline: none;
             }
+
             .vol-badge {
                 color: #86dc3d;
                 font-weight: 800;
-                font-size: 11px;
-                letter-spacing: 2px;
-                padding: 6px 12px;
-                border-radius: 6px;
-                background: rgba(0, 0, 0, 0.8);
-                border: 1px solid rgba(134, 220, 61, 0.3);
-                text-shadow: 0 0 5px rgba(134, 220, 61, 0.5);
-                box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+                font-size: 10px;
+                letter-spacing: 1px;
+                padding: 4px 8px;
+                border-radius: 4px;
+                background: #000;
+                border: 1px solid rgba(134, 220, 61, 0.2);
+                white-space: nowrap;
             }
 
-            /* --- AREA DAFTAR LAGU --- */
+            /* --- PLAYLIST & TRACK ITEMS --- */
             .queue-list {
-                background-color: rgba(0, 0, 0, 0.4);
+                background-color: rgba(0, 0, 0, 0.3);
                 flex-grow: 1;
-                padding: 15px;
-                border-radius: 8px;
+                padding: 12px;
+                border-radius: 6px;
                 overflow-y: auto;
-                border: 1px solid rgba(255, 255, 255, 0.02);
+                border: 1px solid rgba(255, 255, 255, 0.01);
                 box-sizing: border-box;
             }
+
             .queue-item {
-                background: linear-gradient(
-                    90deg,
-                    rgba(20, 20, 20, 0.8) 0%,
-                    rgba(10, 10, 10, 0.8) 100%
-                );
-                border: 1px solid rgba(255, 255, 255, 0.03);
-                padding: 12px 15px;
-                margin-bottom: 8px;
-                border-radius: 6px;
-                font-size: 13px;
+                background: rgba(20, 20, 20, 0.6);
+                border: 1px solid rgba(255, 255, 255, 0.02);
+                padding: 10px 14px;
+                margin-bottom: 6px;
+                border-radius: 4px;
+                font-size: 12px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                transition:
-                    opacity 0.2s,
-                    background 0.2s;
             }
+
             .queue-item.playing {
                 border-left: 3px solid var(--henson-pink);
                 background: linear-gradient(
                     90deg,
-                    rgba(242, 19, 117, 0.15) 0%,
-                    rgba(10, 10, 10, 0.8) 100%
+                    rgba(242, 19, 117, 0.1) 0%,
+                    rgba(20, 20, 20, 0.6) 100%
                 );
-                border-color: rgba(242, 19, 117, 0.3);
-            }
-            .queue-item.drag-over {
-                border: 1px dashed var(--henson-pink) !important;
-                background: rgba(242, 19, 117, 0.2) !important;
             }
 
-            .action-btn {
-                transition: 0.2s;
+            .track-title {
+                font-weight: 600;
+                color: #ffffff !important;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
             }
-            .action-btn:hover {
-                color: #fff !important;
-                text-shadow: 0 0 5px var(--henson-pink);
-                transform: scale(1.1);
+
+            /* TOMBOL HAPUS INDIVIDUAL */
+            .delete-btn {
+                color: #888;
+                cursor: pointer;
+                font-weight: bold;
+                font-size: 15px;
+                transition: 0.2s ease;
+                padding: 0 5px;
+            }
+            .delete-btn:hover {
+                color: var(--henson-pink);
+                text-shadow: 0 0 10px var(--henson-pink);
+                transform: scale(1.3);
             }
 
             .branding {
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding-top: 20px;
+                padding-top: 15px;
                 border-top: 1px solid rgba(255, 255, 255, 0.05);
                 margin-top: auto;
-                font-size: 10px;
-                color: #555;
-                font-weight: 800;
-                letter-spacing: 2px;
-                width: 100%;
-                position: fixed;
-                bottom: 15px;
-                left: 0;
-                z-index: 99;
+                font-size: 9px;
+                color: var(--text-dim);
+                font-weight: 700;
+                letter-spacing: 1px;
             }
+
             ::-webkit-scrollbar {
-                width: 8px;
+                width: 6px;
             }
             ::-webkit-scrollbar-thumb {
-                background: #333;
-                border-radius: 4px;
+                background: #222;
+                border-radius: 3px;
+            }
+
+            /* --- MEDIA QUERIES STRATEGIS UNTUK SCREEN RESOLUSI KECIL ---- */
+            @media (max-width: 1366px) {
+                body {
+                    padding: 15px;
+                    gap: 15px;
+                }
+                .panel {
+                    padding: 15px;
+                }
+                h2 {
+                    font-size: 0.95rem;
+                    margin-bottom: 12px;
+                    padding-bottom: 8px;
+                }
+                .controls {
+                    gap: 12px;
+                    padding: 10px 15px;
+                    margin-bottom: 15px;
+                }
+                .knob {
+                    width: 36px;
+                    height: 36px;
+                }
+                .knob-icon {
+                    width: 16px;
+                    height: 16px;
+                }
+                .knob-label {
+                    font-size: 8px;
+                }
+                .vol-wrapper {
+                    padding-left: 12px;
+                    gap: 6px;
+                }
+                .queue-item {
+                    padding: 8px 12px;
+                    font-size: 11px;
+                }
+            }
+
+            @media (max-width: 1024px) {
+                body {
+                    padding: 10px;
+                    gap: 10px;
+                }
+                .panel {
+                    padding: 12px;
+                }
+                h2 {
+                    font-size: 0.85rem;
+                }
+                .controls {
+                    gap: 8px;
+                    padding: 8px 10px;
+                }
+                .knob {
+                    width: 32px;
+                    height: 32px;
+                }
+                .knob-icon {
+                    width: 14px;
+                    height: 14px;
+                }
+                .vol-wrapper {
+                    min-width: 65px;
+                }
+                .vol-badge {
+                    font-size: 8px;
+                    padding: 2px 6px;
+                }
             }
         </style>
     </head>
     <body>
         <div class="panel" id="panelSearch">
-            <div class="panel-inner">
-                <h2>SEARCH ENGINE</h2>
-                <webview
-                    id="ytWebview"
-                    src="https://m.youtube.com/results?search_query=karaoke"
-                ></webview>
-            </div>
+            <h2>SEARCH ENGINE</h2>
+            <webview
+                id="ytWebview"
+                src="https://m.youtube.com/results?search_query=karaoke"
+            ></webview>
         </div>
 
         <div class="panel" id="panelTrack">
-            <div class="panel-inner">
-                <h2>DSP TRACK LIST</h2>
+            <h2>TRACK LIST</h2>
 
-                <div class="controls">
-                    <div class="knob-wrapper">
-                        <div class="knob" id="pauseBtn" title="Play/Pause">
-                            <div class="knob-icon icon-playpause"></div>
-                        </div>
-                        <span class="knob-label">PAUSE</span>
+            <div class="controls">
+                <div class="knob-wrapper">
+                    <div class="knob" id="pauseBtn" title="Play/Pause">
+                        <div class="knob-icon icon-playpause"></div>
                     </div>
-                    <div class="knob-wrapper">
-                        <div class="knob" id="restartBtn" title="Restart">
-                            <div class="knob-icon icon-restart"></div>
-                        </div>
-                        <span class="knob-label">RESTART</span>
+                    <span class="knob-label">PAUSE</span>
+                </div>
+                <div class="knob-wrapper">
+                    <div class="knob" id="restartBtn" title="Restart">
+                        <div class="knob-icon icon-restart"></div>
                     </div>
-                    <div class="knob-wrapper">
-                        <div class="knob" id="nextBtn" title="Skip">
-                            <div class="knob-icon icon-skip"></div>
-                        </div>
-                        <span class="knob-label">SKIP TRK</span>
+                    <span class="knob-label">RESTART</span>
+                </div>
+                <div class="knob-wrapper">
+                    <div class="knob" id="nextBtn" title="Skip">
+                        <div class="knob-icon icon-skip"></div>
                     </div>
-                    <div class="knob-wrapper">
-                        <div
-                            class="knob"
-                            id="clearBtn"
-                            onclick="clearAll()"
-                            title="Purge All"
-                        >
-                            <div class="knob-icon icon-trash"></div>
-                        </div>
-                        <span class="knob-label">PURGE</span>
-                    </div>
-
-                    <div class="vol-wrapper">
-                        <span id="controlVol" class="vol-badge">VOL: 100%</span>
-                        <input
-                            type="range"
-                            id="volumeSlider"
-                            min="0"
-                            max="100"
-                            value="100"
-                            step="1"
-                        />
-                    </div>
+                    <span class="knob-label">NEXT</span>
                 </div>
 
-                <div class="queue-list" id="queueList"></div>
-            </div>
-        </div>
+                <div class="knob-wrapper">
+                    <div
+                        class="knob"
+                        id="clearBtn"
+                        onclick="clearAll()"
+                        title="Purge All"
+                    >
+                        <div class="knob-icon icon-trash"></div>
+                    </div>
+                    <span class="knob-label">PURGE</span>
+                </div>
 
-        <div class="branding">
-            <div id="remote-url">SYSTEM: OFFLINE</div>
-            <div style="margin-left: 20px">SYSTEM DEVELOPED BY</div>
-            <img
-                src="logo.png"
-                alt="Logo"
-                style="height: 30px; margin-left: 10px"
-            />
+                <div class="vol-wrapper">
+                    <span id="controlVol" class="vol-badge">VOL: 100%</span>
+                    <input
+                        type="range"
+                        id="volumeSlider"
+                        min="0"
+                        max="100"
+                        value="100"
+                        step="1"
+                    />
+                </div>
+            </div>
+
+            <div class="queue-list" id="queueList"></div>
+
+            <div class="branding" id="remote-url">SYSTEM: OFFLINE</div>
         </div>
 
         <script>
             const { ipcRenderer } = require("electron");
             let queue = [];
             let isPlaying = false;
-            let draggedIdx = null;
             const webview = document.getElementById("ytWebview");
 
             webview.addEventListener("dom-ready", () => {
                 webview.setAudioMuted(true);
                 webview.insertCSS(`
-                    ytm-mobile-video-player-renderer, video { display: none !important; }
-                    ytm-promoted-sparkles-web-renderer, ytm-companion-ad-renderer, ad-slot-renderer { display: none !important; }
-                    body { background-color: #0a0a0a !important; color: #aaa !important; }
-                `);
+                ytm-mobile-video-player-renderer, video { display: none !important; }
+                ytm-promoted-sparkles-web-renderer, ytm-companion-ad-renderer, ad-slot-renderer { display: none !important; }
+                body { background-color: #0a0a0a !important; color: #aaa !important; }
+            `);
                 webview.executeJavaScript(`
-                    document.addEventListener('click', function(e) {
-                        var link = e.target.closest('a');
-                        if (link && link.href && link.href.includes('watch?v=')) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            var url = new URL(link.href);
-                            var v = url.searchParams.get('v');
-                            if(v) console.log('KARAOKE_ADD_ID:' + v);
-                        }
-                    }, true);
-                `);
+                document.addEventListener('click', function(e) {
+                    var link = e.target.closest('a');
+                    if (link && link.href && link.href.includes('watch?v=')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        var url = new URL(link.href);
+                        var v = url.searchParams.get('v');
+                        if(v) console.log('KARAOKE_ADD_ID:' + v);
+                    }
+                }, true);
+            `);
             });
 
             webview.addEventListener("console-message", (e) => {
@@ -524,8 +540,9 @@
                 }
             };
 
+            // PENAMBAHAN FUNGSI UNTUK TOMBOL PURGE AGAR BEKERJA
             window.clearAll = function () {
-                if (confirm("Purge (Kosongkan) semua antrean?")) {
+                if (confirm("Kosongkan semua antrean lagu?")) {
                     queue = [];
                     isPlaying = false;
                     ipcRenderer.send("control-player", "idle");
@@ -533,96 +550,23 @@
                 }
             };
 
-            // LOGIKA PINDAH URUTAN (PANAH)
-            window.moveSong = function (index, dir) {
-                if (index <= 0 || index >= queue.length) return;
-                const targetIndex = index + dir;
-                if (targetIndex <= 0 || targetIndex >= queue.length) return;
-
-                const temp = queue[index];
-                queue[index] = queue[targetIndex];
-                queue[targetIndex] = temp;
-                renderQueue();
-            };
-
-            // LOGIKA DRAG AND DROP API
-            window.dragStart = function (e, index) {
-                if (index === 0) {
-                    e.preventDefault();
-                    return;
-                }
-                draggedIdx = index;
-                e.dataTransfer.effectAllowed = "move";
-                setTimeout(() => (e.target.style.opacity = "0.4"), 0);
-            };
-            window.dragOver = function (e) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                e.currentTarget.classList.add("drag-over");
-            };
-            window.dragLeave = function (e) {
-                e.currentTarget.classList.remove("drag-over");
-            };
-            window.drop = function (e, targetIdx) {
-                e.preventDefault();
-                e.currentTarget.classList.remove("drag-over");
-                if (
-                    draggedIdx === null ||
-                    draggedIdx === targetIdx ||
-                    targetIdx === 0
-                )
-                    return;
-
-                const item = queue.splice(draggedIdx, 1)[0];
-                queue.splice(targetIdx, 0, item);
-
-                draggedIdx = null;
-                renderQueue();
-            };
-            window.dragEnd = function (e) {
-                e.target.style.opacity = "1";
-                draggedIdx = null;
-                renderQueue();
-            };
-
             function renderQueue() {
                 const queueList = document.getElementById("queueList");
                 if (queue.length === 0) {
-                    /* KUNCI: Terangkan warna teks saat daftar kosong */
                     queueList.innerHTML =
-                        '<p style="color: #888; text-align: center; margin-top: 50px; font-weight: 600;">NO TRACKS LOADED</p>';
+                        '<p style="color: #666; text-align: center; margin-top: 50px; font-weight: 600;">NO TRACKS LOADED</p>';
                 } else {
                     queueList.innerHTML = queue
                         .map((item, index) => {
-                            let isPlayingNode = index === 0;
-
-                            let controls = "";
-                            if (!isPlayingNode) {
-                                controls = `
-                                <div style="display: flex; gap: 15px; align-items: center;">
-                                    <div style="display: flex; flex-direction: column; gap: 3px; font-size: 9px;">
-                                        <span class="action-btn" onclick="moveSong(${index}, -1)" title="Move Up" style="cursor:pointer; color: ${index === 1 ? "transparent" : "#888"}; pointer-events: ${index === 1 ? "none" : "auto"};">▲</span>
-                                        <span class="action-btn" onclick="moveSong(${index}, 1)" title="Move Down" style="cursor:pointer; color: ${index === queue.length - 1 ? "transparent" : "#888"}; pointer-events: ${index === queue.length - 1 ? "none" : "auto"};">▼</span>
-                                    </div>
-                                    <span class="action-btn" onclick="deleteSong(${index})" title="Delete" style="color:#888; cursor:pointer; font-weight:bold; font-size:16px;">✖</span>
-                                </div>
-                            `;
-                            } else {
-                                controls = `<span class="action-btn" onclick="deleteSong(${index})" title="Skip" style="color:#f21375; cursor:pointer; font-weight:bold; font-size:16px;">✖</span>`;
-                            }
-
-                            /* KUNCI: Tambahkan color: #ffffff; untuk judul lagu agar terang */
                             return `
-                            <div class="queue-item ${isPlayingNode ? "playing" : ""}"
-                                 ${!isPlayingNode ? `draggable="true" ondragstart="dragStart(event, ${index})" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="drop(event, ${index})" ondragend="dragEnd(event)"` : ""}>
-                                <div style="display: flex; gap: 10px; overflow: hidden; align-items: center;">
-                                    ${!isPlayingNode ? `<span title="Drag to reorder" style="color:#666; cursor:grab; font-size: 18px; margin-right: 5px;">⣿</span>` : ""}
-                                    <span style="color: var(--henson-pink); font-weight: 800; width: 65px;">${isPlayingNode ? "▶ STAGE" : "QUEUE " + index}</span>
-                                    <span style="font-weight: 600; color: #ffffff; letter-spacing: 0.5px;">${item.title}</span>
-                                </div>
-                                ${controls}
+                        <div class="queue-item ${index === 0 ? "playing" : ""}">
+                            <div style="display: flex; gap: 10px; overflow: hidden; align-items: center;">
+                                <span style="color: var(--henson-pink); font-weight: 800; min-width: 70px;">${index === 0 ? "PLAYING" : "ANTREAN " + index}</span>
+                                <span class="track-title">${item.title}</span>
                             </div>
-                        `;
+                            <span onclick="deleteSong(${index})" class="delete-btn" title="Hapus Lagu">✖</span>
+                        </div>
+                    `;
                         })
                         .join("");
                 }
@@ -642,14 +586,16 @@
 
             document
                 .getElementById("pauseBtn")
-                .addEventListener("click", () =>
-                    ipcRenderer.send("control-player", "toggle-pause"),
-                );
+                .addEventListener("click", () => {
+                    ipcRenderer.send("control-player", "toggle-pause");
+                });
+
             document
                 .getElementById("restartBtn")
-                .addEventListener("click", () =>
-                    ipcRenderer.send("control-player", "restart"),
-                );
+                .addEventListener("click", () => {
+                    ipcRenderer.send("control-player", "restart");
+                });
+
             document.getElementById("nextBtn").addEventListener("click", () => {
                 if (queue.length > 0) {
                     queue.shift();
@@ -671,25 +617,36 @@
                     playNext();
                 }
             });
+
             ipcRenderer.on("server-ip", (e, ip) => {
                 document.getElementById("remote-url").innerHTML =
-                    `<span style="color:var(--henson-pink);">📱 REMOTE: ${ip}</span> | SYSTEM DEVELOPED BY`;
+                    `<span style="color:var(--henson-pink); margin-right:14px;">📱 REMOTE: ${ip}</span> | BY POETRA ROBINSON`;
             });
+
             ipcRenderer.on("remote-add-song", (e, song) => {
                 addToQueue(song.id, song.title);
             });
+
             ipcRenderer.on("remote-next-song", () => {
                 if (queue.length > 0) {
                     queue.shift();
                     playNext();
                 }
             });
+
             ipcRenderer.on("remote-delete-song", (e, index) => {
                 deleteSong(index);
             });
 
             ipcRenderer.on("remote-move-song", (e, data) => {
-                window.moveSong(data.index, data.dir);
+                const { index, dir } = data;
+                if (index <= 0 || index >= queue.length) return;
+                const targetIndex = index + dir;
+                if (targetIndex <= 0 || targetIndex >= queue.length) return;
+                const temp = queue[index];
+                queue[index] = queue[targetIndex];
+                queue[targetIndex] = temp;
+                renderQueue();
             });
 
             ipcRenderer.on("volume-updated", (e, vol) => {

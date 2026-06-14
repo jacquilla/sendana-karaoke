@@ -16,7 +16,8 @@
       "output": "dist"
     },
     "win": {
-      "target": "dir"
+      "target": "dir",
+      "icon": "sendana-logo.ico"
     },
     "nsis": {
       "oneClick": false,

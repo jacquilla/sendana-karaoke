@@ -114,6 +114,7 @@ function createWindows() {
     width: 1100,
     height: 750,
     title: "Sendana Control Station",
+    icon: path.join(__dirname, "sendana-logo.ico"),
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
@@ -141,6 +142,7 @@ function createWindows() {
     width: 800,
     height: 600,
     title: "Sendana Player Stage",
+    icon: path.join(__dirname, "sendana-logo.png"),
     fullscreen: !!externalDisplay,
     webPreferences: {
       nodeIntegration: true,

@@ -32,22 +32,22 @@
                 background-position: center;
             }
             .header {
-                background: #0a0a0a;
-                padding: 1px;
-                text-align: center;
-                border-bottom: 1px solid #111;
-                z-index: 1;
-                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.8);
+                background-image: url(pad.jpeg);
+                background-size: cover;
+                background-position: center;
+                padding: 0px 0;
             }
             .header img {
-                height: 60px;
+                height: 50px;
+                display: block;
+                margin: 0 auto;
             }
 
             .search-box {
                 padding: 1px;
                 background: rgba(10, 10, 10, 0.8);
                 display: flex;
-                gap: 5px;
+                gap: 1px;
                 z-index: 1;
                 border-bottom: 1px solid var(--border-dark);
             }
@@ -266,43 +266,48 @@
             }
 
             .control-pad {
-                background: #0a0a0a;
-                border-top: 1px solid #111;
-                padding: 15px 20px;
+                background-image: url(pad.jpeg);
+                background-size: cover;
+                background-position: center;
                 display: flex;
-                justify-content: space-around;
+                justify-content: space-evenly;
                 align-items: center;
-                box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.8);
             }
             .pad-btn {
                 display: flex;
-                flex-direction: column;
                 align-items: center;
-                gap: 6px;
-                color: var(--henson-pink);
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                background: var(--henson-pink);
+                border-radius: 50%;
                 cursor: pointer;
                 transition: 0.2s;
                 -webkit-user-select: none;
                 user-select: none;
+                box-shadow: 0 0 10px rgba(242, 19, 117, 0.45);
             }
             .pad-btn svg {
-                width: 26px;
-                height: 26px;
-                fill: var(--henson-pink);
+                width: 20px;
+                height: 20px;
+                fill: #ffffff;
                 transition: 0.2s;
-                filter: drop-shadow(0 0 6px rgba(242, 19, 117, 0.5));
             }
             .pad-btn span {
-                font-size: 9px;
-                font-weight: 800;
-                letter-spacing: 1px;
-                text-transform: uppercase;
+                display: none;
             }
             .pad-btn:active {
-                transform: scale(0.95);
+                transform: scale(0.92);
+                box-shadow: 0 0 16px rgba(242, 19, 117, 0.8);
             }
-            .pad-btn:active svg {
-                filter: drop-shadow(0 0 10px var(--henson-pink));
+            .pad-btn.big {
+                width: 60px;
+                height: 60px;
+                box-shadow: 0 0 16px rgba(242, 19, 117, 0.7);
+            }
+            .pad-btn.big svg {
+                width: 28px;
+                height: 28px;
             }
 
             #toast {
@@ -384,11 +389,13 @@
         </div>
 
         <div class="control-pad">
-            <div class="pad-btn" onclick="sendCtrl('toggle-pause')">
+            <div class="pad-btn" onclick="sendCtrl('vol-down')">
                 <svg viewBox="0 0 24 24">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    <path
+                        d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"
+                    />
                 </svg>
-                <span>PLAY/PAUSE</span>
+                <span>VOL -</span>
             </div>
             <div class="pad-btn" onclick="sendCtrl('restart')">
                 <svg viewBox="0 0 24 24">
@@ -398,19 +405,17 @@
                 </svg>
                 <span>RESTART</span>
             </div>
-            <div class="pad-btn" onclick="sendCtrl('next')">
+            <div class="pad-btn big" onclick="sendCtrl('next')">
                 <svg viewBox="0 0 24 24">
                     <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
                 </svg>
                 <span>NEXT</span>
             </div>
-            <div class="pad-btn" onclick="sendCtrl('vol-down')">
+            <div class="pad-btn" onclick="sendCtrl('toggle-pause')">
                 <svg viewBox="0 0 24 24">
-                    <path
-                        d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"
-                    />
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                 </svg>
-                <span>VOL -</span>
+                <span>PLAY/PAUSE</span>
             </div>
             <div class="pad-btn" onclick="sendCtrl('vol-up')">
                 <svg viewBox="0 0 24 24">

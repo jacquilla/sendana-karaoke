@@ -6,6 +6,10 @@
             href="https://fonts.googleapis.com/css2?family=Righteous&family=Rajdhani:wght@500;700&display=swap"
             rel="stylesheet"
         />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap"
+            rel="stylesheet"
+        />
         <style>
             body {
                 margin: 0;
@@ -18,43 +22,139 @@
                 height: 100vh;
             }
             .idle-screen {
-                text-align: center;
                 width: 100%;
                 height: 100%;
                 display: flex;
-                flex-direction: column;
                 justify-content: center;
                 align-items: center;
-                background: radial-gradient(circle, #0a1505 0%, #000000 100%);
+                background: #0d0d0d;
+                overflow: hidden;
+                perspective: 1440px;
+                --Foreground: #f0f0f0;
+                --Background: #0d0d0d;
+                --ForegroundT: #f0f0f0af;
+                position: relative;
             }
-            .idle-screen img.main-logo {
-                height: 180px;
-                border-radius: 20px;
-                box-shadow:
-                    0 0 30px rgba(134, 220, 61, 0.5),
-                    0 0 60px rgba(134, 220, 61, 0.3);
-                margin-bottom: 35px;
-                animation: pulseNeon 3s ease-in-out infinite alternate;
+            /* === VIDEO BACKGROUND - STRETCH MENGIKUTI RESOLUSI === */
+            #idleScreen .bg-video {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                object-fit: fill;
+                z-index: 1;
+                pointer-events: none;
             }
-            .idle-screen h1 {
-                font-family: "Righteous", cursive;
-                font-size: 4.5em;
-                letter-spacing: 5px;
-                color: #fff;
-                text-shadow:
-                    0 0 10px #86dc3d,
-                    0 0 25px #86dc3d,
-                    0 0 45px #65a82c;
-                margin: 0;
+            /* === IDLE ANIMATION - CREST === */
+            #idleScreen .container {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                display: flex;
+                transform-style: preserve-3d;
+                z-index: 5;
             }
-            .idle-screen p {
-                color: #ccc;
-                font-size: 1.3em;
-                letter-spacing: 6px;
-                margin-top: 15px;
-                font-family: "Rajdhani", sans-serif;
-                text-transform: uppercase;
-                font-weight: bold;
+            #idleScreen .crest {
+                position: relative;
+                height: 50vh;
+                aspect-ratio: 1/1;
+                transform-style: preserve-3d;
+                animation: rotate 10s linear infinite 5s;
+                margin: auto;
+                z-index: 5;
+            }
+            #idleScreen .tri {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                translate: 0vh -5vh 0vh;
+            }
+            #idleScreen .tri .line {
+                position: absolute;
+                width: 112.5%;
+                height: 4px;
+                background: var(--Foreground);
+                bottom: 0;
+                opacity: 0;
+                translate: 0 50% 0;
+                border-radius: 4px;
+                animation:
+                    renderOpacityOn 0.2s linear infinite 4s,
+                    revealFlicker 0.5s linear 6 0.3s;
+            }
+            #idleScreen .tri .line.left {
+                transform-origin: left;
+                rotate: -63.435deg;
+                width: 125%;
+                animation-delay: 4.1s, 0.5s;
+                transform: translate(-11%, 11%);
+            }
+            #idleScreen .tri .line.right {
+                transform-origin: right;
+                rotate: 63.435deg;
+                right: 0;
+                width: 125%;
+                animation-delay: 4.2s, 0.7s;
+            }
+            #idleScreen .tri .line::after {
+                content: "";
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                background: inherit;
+                filter: blur(15px);
+            }
+            #idleScreen .sqHolder {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                top: 0;
+                opacity: 0;
+                translate: 0vh -5vh 0vh;
+                animation: revealOpacity 0.2s linear 4s forwards;
+            }
+            #idleScreen .sq {
+                position: absolute;
+                width: 15%;
+                top: 100%;
+                aspect-ratio: 1/1;
+                background: var(--Background);
+                border: 1px solid var(--Foreground);
+                box-shadow: 0 0 15px var(--ForegroundT);
+                translate: -50% -50%;
+                border-radius: 50%;
+                animation-duration: 2s, 0.2s, 0.2s;
+                animation-timing-function: linear;
+                animation-iteration-count: infinite;
+            }
+            #idleScreen .sq.left {
+                animation-name: sqLeft, renderBoxShadow, renderBorder;
+                animation-delay: 5s, 0s, 0s;
+            }
+            #idleScreen .sq.top {
+                top: 0;
+                left: 50%;
+                animation-name: sqTop, renderBoxShadow, renderBorder;
+                animation-delay: 5s, 0s, 0s;
+            }
+            #idleScreen .sq.right {
+                left: 100%;
+                animation-name: sqRight, renderBoxShadow, renderBorder;
+                animation-delay: 5s, 0s, 0s;
+            }
+            #idleScreen .center-logo {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                height: 42vh;
+                z-index: 20;
+                filter: drop-shadow(0 0 12px rgba(134, 220, 61, 0.85))
+                    drop-shadow(0 0 22px rgba(134, 220, 61, 0.5))
+                    drop-shadow(0 0 32px rgba(134, 220, 61, 0.3));
+                pointer-events: none;
+                animation: logoPulse 3s ease-in-out infinite alternate;
             }
             @keyframes pulseNeon {
                 0% {
@@ -66,6 +166,125 @@
                     box-shadow:
                         0 0 40px rgba(134, 220, 61, 0.8),
                         0 0 80px rgba(134, 220, 61, 0.5);
+                }
+            }
+            /* keyframes untuk crest */
+            @keyframes rotate {
+                100% {
+                    rotate: 360deg;
+                }
+            }
+            @keyframes renderOpacityOn {
+                100% {
+                    opacity: 1;
+                }
+            }
+            @keyframes renderBoxShadow {
+                100% {
+                    box-shadow: 0 0 15px transparent;
+                }
+            }
+            @keyframes renderBorder {
+                100% {
+                    border-color: transparent;
+                }
+            }
+            @keyframes revealOpacity {
+                100% {
+                    opacity: 1;
+                }
+            }
+            @keyframes revealFlicker {
+                0% {
+                    opacity: 0;
+                }
+                50% {
+                    opacity: 1;
+                }
+                100% {
+                    opacity: 0;
+                }
+            }
+            @keyframes sqLeft {
+                0%,
+                100% {
+                    transform: translate(0, 0);
+                }
+                33.3% {
+                    transform: translate(25vh, -50vh);
+                }
+                66.6% {
+                    transform: translate(50vh, 0);
+                }
+            }
+            @keyframes sqTop {
+                0%,
+                100% {
+                    transform: translate(0, 0);
+                }
+                33.3% {
+                    transform: translate(25vh, 50vh);
+                }
+                66.6% {
+                    transform: translate(-25vh, 50vh);
+                }
+            }
+            @keyframes sqRight {
+                0%,
+                100% {
+                    transform: translate(0, 0);
+                }
+                33.3% {
+                    transform: translate(-50vh, 0);
+                }
+                66.6% {
+                    transform: translate(-25vh, -50vh);
+                }
+            }
+            @keyframes flicker {
+                0% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                5% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                5.5% {
+                    opacity: 0;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                6% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                6.5% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                7% {
+                    opacity: 0;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                8% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
+                }
+                50% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(13deg);
+                }
+                100% {
+                    opacity: 1;
+                    transform: translate(0.04em, 0.18em) rotate(10deg)
+                        scale(0.8);
                 }
             }
             webview {
@@ -116,7 +335,7 @@
                 position: fixed;
                 top: 15px;
                 right: 0;
-                width: 50vw; /* KUNCI: Awalan tepat di garis vertikal tengah layar menuju kanan */
+                width: 50vw;
                 background: linear-gradient(
                     90deg,
                     rgba(10, 5, 8, 0.95) 0%,
@@ -124,12 +343,12 @@
                 );
                 border-top: 2px solid rgba(242, 19, 117, 0.4);
                 border-bottom: 2px solid rgba(242, 19, 117, 0.4);
-                border-left: 9px solid #f21375; /* Dipertebal 3x */
+                border-left: 9px solid #f21375;
                 box-shadow:
                     -10px 0 35px rgba(242, 19, 117, 0.4),
                     inset -10px 0 25px rgba(242, 19, 117, 0.15);
                 backdrop-filter: blur(10px);
-                padding: 24px 45px; /* Diperbesar 3x */
+                padding: 24px 45px;
                 border-radius: 12px 0 0 12px;
                 z-index: 9999;
                 display: none;
@@ -139,7 +358,7 @@
             .next-label {
                 color: #fff;
                 font-family: "Righteous", cursive;
-                font-size: 39px; /* Diperbesar 3x dari 13px */
+                font-size: 39px;
                 letter-spacing: 5px;
                 text-shadow:
                     0 0 15px #f21375,
@@ -172,7 +391,7 @@
                 color: #ffb3d1;
                 font-family: "Rajdhani", sans-serif;
                 font-weight: 700;
-                font-size: 48px; /* Diperbesar 3x dari 16px */
+                font-size: 48px;
                 letter-spacing: 2px;
                 text-shadow: 0 0 15px rgba(242, 19, 117, 0.8);
                 padding-left: 100%;
@@ -186,13 +405,95 @@
                     transform: translateX(-100%);
                 }
             }
+
+            @font-face {
+                font-family: "Liberty";
+                src: url("https://s3-us-west-2.amazonaws.com/s.cdpn.io/907368/liberty.otf")
+                    format("opentype");
+            }
+            /* === WELCOME TEXT NEON GREEN ACID === */
+            #idleScreen .welcome-text {
+                position: absolute;
+                font-family: "Liberty", "Montserrat", sans-serif;
+                font-weight: 100;
+                font-size: clamp(2.4rem, 6.4vw, 5.6rem);
+                letter-spacing: -0.02em;
+                color: #e4ffe4;
+                text-shadow:
+                    0 0 0.8rem #86dc3d,
+                    0 0 1.8rem #86dc3d,
+                    0 0 3.5rem rgba(134, 220, 61, 0.6);
+                z-index: 25;
+                pointer-events: none;
+                width: 100%;
+                text-align: center;
+                margin: 0;
+                line-height: 1;
+            }
+            #idleScreen .welcome-top {
+                top: 6%;
+            }
+            #idleScreen .welcome-bottom {
+                bottom: 6%;
+            }
+            #idleScreen .welcome-text .flicker {
+                display: inline-block;
+                color: #f0fff0;
+                text-shadow:
+                    0 0 1.5rem #86dc3d,
+                    0 0 2.5rem #aaff6b;
+                transform: translate(0.04em, 0.18em) rotate(10deg) scale(0.8);
+            }
+            #idleScreen .welcome-text .flicker-top {
+                animation: flicker 2s ease-in-out infinite alternate;
+            }
+            #idleScreen .welcome-text .flicker-bottom {
+                animation: flicker 3.1s ease-in-out infinite alternate;
+                animation-delay: 0.4s;
+            }
+
+            @keyframes logoPulse {
+                0% {
+                    filter: drop-shadow(0 0 10px rgba(134, 220, 61, 0.7))
+                        drop-shadow(0 0 20px rgba(134, 220, 61, 0.4))
+                        drop-shadow(0 0 28px rgba(134, 220, 61, 0.25));
+                    transform: translate(-50%, -50%) scale(1);
+                }
+                100% {
+                    filter: drop-shadow(0 0 14px rgba(134, 220, 61, 0.9))
+                        drop-shadow(0 0 24px rgba(134, 220, 61, 0.55))
+                        drop-shadow(0 0 34px rgba(134, 220, 61, 0.35));
+                    transform: translate(-50%, -50%) scale(1.02);
+                }
+            }
         </style>
     </head>
     <body>
         <div class="idle-screen" id="idleScreen">
-            <img src="sendana-logo.png" alt="Sendana Logo" class="main-logo" />
-            <h1>Welcome to Sendana Cafe</h1>
-            <p>AWAITING NEXT TRACK</p>
+            <video class="bg-video" autoplay muted loop playsinline>
+                <source src="bg.mp4" type="video/mp4" />
+            </video>
+            <div class="container">
+                <div class="crest">
+                    <div class="tri">
+                        <div class="line"></div>
+                        <div class="line left"></div>
+                        <div class="line right"></div>
+                    </div>
+                    <div class="sqHolder">
+                        <div class="sq left"></div>
+                        <div class="sq top"></div>
+                        <div class="sq right"></div>
+                    </div>
+                </div>
+            </div>
+            <img src="sendana-logo.png" class="center-logo" alt="TV Logo" />
+            <h1 class="welcome-text welcome-top">
+                WE<span class="flicker flicker-top">L</span>COME TO
+            </h1>
+            <h1 class="welcome-text welcome-bottom">
+                SENDANA C<span class="flicker flicker-bottom">A</span>FE
+            </h1>
         </div>
 
         <img src="sendana-logo.png" id="tvLogo" alt="TV Logo" />
@@ -222,7 +523,6 @@
             window.isEndingSent = false;
             let currentNextSong = "";
 
-            // Cukup perbarui variabel, HUD sekarang dikendalikan oleh waktu
             ipcRenderer.on("sync-queue", (event, queue) => {
                 currentNextSong = queue.length > 1 ? queue[1].title : "";
             });
@@ -231,7 +531,7 @@
                 idleScreen.style.display = "none";
                 ytPlayer.style.display = "flex";
                 tvLogo.style.display = "block";
-                nextSongWrapper.style.display = "none"; // Reset HUD di awal lagu
+                nextSongWrapper.style.display = "none";
                 ytPlayer.src = `https://www.youtube.com/watch?v=${videoId}`;
             });
 
@@ -259,7 +559,6 @@
                         `var v = document.querySelector('video'); if(v) v.volume = ${currentVol};`,
                     );
                 }
-                // Menangkap tembakan data dari Slider PC Controller
                 if (
                     typeof action === "string" &&
                     action.startsWith("set-vol:")
@@ -322,9 +621,7 @@
                     `,
                         )
                         .then((timeLeft) => {
-                            // --- LOGIKA HUD 60 DETIK ---
                             if (timeLeft <= 90 && currentNextSong) {
-                                // Cek apakah teksnya berubah, agar tidak me-reset animasi berjalannya
                                 if (
                                     nextSongText.innerText !== currentNextSong
                                 ) {
@@ -332,15 +629,13 @@
                                 }
                                 nextSongWrapper.style.display = "flex";
                             } else {
-                                // Sembunyikan jika masih di atas 60 detik atau antrean kosong
                                 nextSongWrapper.style.display = "none";
                             }
 
-                            // --- LOGIKA AUTO-NEXT 5 DETIK ---
                             if (timeLeft <= 5 && timeLeft > 0) {
                                 if (!window.isEndingSent) {
                                     window.isEndingSent = true;
-                                    nextSongWrapper.style.display = "none"; // Bersihkan HUD saat pergantian lagu
+                                    nextSongWrapper.style.display = "none";
                                     ytPlayer.executeJavaScript(
                                         `var v = document.querySelector('video'); if(v) v.pause();`,
                                     );

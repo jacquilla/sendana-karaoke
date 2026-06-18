@@ -22,7 +22,7 @@
                 padding: 0;
                 background-color: var(--bg-matte);
                 color: #fff;
-                font-family: "Inter", sans-serif;
+                font-family: "Chakra Petch", sans-serif;
                 display: flex;
                 flex-direction: column;
                 height: 100dvh;
@@ -35,25 +35,120 @@
                 background-image: url(pad.jpeg);
                 background-size: cover;
                 background-position: center;
-                padding: 0px 0;
+                padding: 5px 0;
             }
-            .header img {
+
+            /* --- MODIFIKASI: Efek Glitch pada Logo --- */
+            .logo-glitch {
+                position: relative;
+                width: max-content;
+                margin: 0 auto;
+                display: block;
+            }
+            .logo-glitch img {
                 height: 50px;
                 display: block;
-                margin: 0 auto;
+            }
+            .logo-glitch::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: url("logo.png") no-repeat center;
+                background-size: contain;
+                opacity: 0.5;
+                mix-blend-mode: hard-light;
+                animation: glitch2 10s linear infinite;
+                pointer-events: none;
+            }
+            .logo-glitch:hover::before,
+            .logo-glitch:active::before {
+                animation: glitch1 1s linear infinite;
+            }
+
+            @keyframes glitch1 {
+                0% {
+                    background-position: 0 0;
+                    filter: hue-rotate(0deg);
+                }
+                10% {
+                    background-position: 5px 0;
+                }
+                20% {
+                    background-position: -5px 0;
+                }
+                30% {
+                    background-position: 15px 0;
+                }
+                40% {
+                    background-position: -5px 0;
+                }
+                50% {
+                    background-position: -25px 0;
+                }
+                60% {
+                    background-position: -50px 0;
+                }
+                70% {
+                    background-position: 0 -20px;
+                }
+                80% {
+                    background-position: -60px -20px;
+                }
+                81% {
+                    background-position: 0 0;
+                }
+                100% {
+                    background-position: 0 0;
+                    filter: hue-rotate(360deg);
+                }
+            }
+
+            @keyframes glitch2 {
+                0% {
+                    background-position: 0 0;
+                    filter: hue-rotate(0deg);
+                }
+                10% {
+                    background-position: 15px 0;
+                }
+                15% {
+                    background-position: -15px 0;
+                }
+                20% {
+                    filter: hue-rotate(360deg);
+                }
+                25% {
+                    background-position: 0 0;
+                    filter: hue-rotate(0deg);
+                }
+                100% {
+                    background-position: 0 0;
+                    filter: hue-rotate(0deg);
+                }
             }
 
             .search-box {
-                padding: 1px;
+                padding: 8px 1px;
                 background: rgba(10, 10, 10, 0.8);
                 display: flex;
-                gap: 1px;
+                gap: 8px;
                 z-index: 1;
                 border-bottom: 1px solid var(--border-dark);
+                align-items: center;
+            }
+
+            .input-wrapper {
+                flex: 1;
+                position: relative;
+                display: flex;
             }
             .search-box input {
                 flex: 1;
-                padding: 12px 15px;
+                width: 100%;
+                padding: 12px 35px 12px 15px;
                 border-radius: 8px;
                 border: 1px solid #222;
                 background: #000;
@@ -61,20 +156,65 @@
                 font-size: 14px;
                 font-weight: 600;
                 outline: none;
+                box-sizing: border-box;
             }
             .search-box input:focus {
                 border-color: var(--henson-pink);
             }
+            .clear-btn {
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #888;
+                font-size: 16px;
+                cursor: pointer;
+                display: none;
+                font-weight: bold;
+            }
+            .clear-btn:hover {
+                color: var(--henson-pink);
+            }
+
             .search-box button {
                 padding: 0 20px;
-                background: var(--henson-pink);
+                height: 42px;
+                background: #7a0a3b;
                 color: #fff;
                 border: none;
                 border-radius: 8px;
                 font-weight: 800;
                 font-size: 13px;
                 cursor: pointer;
-                box-shadow: 0 0 10px rgba(242, 19, 117, 0.4);
+                box-shadow:
+                    0 6px 0 #4d0625,
+                    0 10px 15px rgba(0, 0, 0, 0.5);
+                transform: translateY(-3px);
+                transition:
+                    transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
+                    box-shadow 150ms,
+                    background 300ms linear,
+                    filter 200ms;
+                text-shadow:
+                    0 0 4px #fff,
+                    0 0 10px var(--henson-pink);
+                filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+                position: relative;
+                font-family: "Orbitron", sans-serif;
+                letter-spacing: 1px;
+            }
+            .search-box button:active {
+                background: #ff4d9a;
+                transform: translateY(1px);
+                box-shadow:
+                    0 2px 0 #4d0625,
+                    0 0 15px rgba(242, 19, 117, 0.8),
+                    inset 0 2px 5px rgba(255, 255, 255, 0.3);
+                text-shadow:
+                    0 0 6px #fff,
+                    0 0 16px var(--henson-pink);
+                filter: drop-shadow(0 0 5px #fff)
+                    drop-shadow(0 0 12px var(--henson-pink));
             }
 
             .main-content {
@@ -88,23 +228,30 @@
             }
 
             .section-title {
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: 800;
                 letter-spacing: 2px;
-                color: #666;
+                color: var(--henson-pink);
                 margin-bottom: 10px;
                 text-transform: uppercase;
                 display: flex;
                 align-items: center;
                 gap: 6px;
+                font-family: "Orbitron", sans-serif;
+                text-shadow:
+                    0 0 5px var(--henson-pink),
+                    0 0 12px var(--henson-pink);
             }
             .section-title::before {
                 content: "";
                 display: inline-block;
-                width: 5px;
-                height: 5px;
+                width: 6px;
+                height: 6px;
                 background: var(--henson-pink);
                 border-radius: 50%;
+                box-shadow:
+                    0 0 6px var(--henson-pink),
+                    0 0 12px var(--henson-pink);
             }
 
             .card {
@@ -127,11 +274,13 @@
             }
             .live-stage .title {
                 font-weight: 800;
-                font-size: 15px;
+                font-size: 16px;
                 color: #fff;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
+                font-family: "Orbitron", sans-serif;
+                letter-spacing: 0.5px;
             }
             .live-stage .status {
                 font-size: 10px;
@@ -163,13 +312,14 @@
             }
             .track-index {
                 font-size: 10px;
-                font-weight: 800;
+                font-weight: 700;
                 color: var(--henson-pink);
                 background: rgba(242, 19, 117, 0.1);
                 padding: 4px 6px;
                 border-radius: 4px;
                 min-width: 20px;
                 text-align: center;
+                font-family: "Orbitron", sans-serif;
             }
             .track-name {
                 font-weight: 600;
@@ -272,38 +422,83 @@
                 display: flex;
                 justify-content: space-evenly;
                 align-items: center;
+                padding: 15px 0;
             }
+
             .pad-btn {
+                position: relative;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 width: 44px;
                 height: 44px;
-                background: var(--henson-pink);
                 border-radius: 50%;
                 cursor: pointer;
-                transition: 0.2s;
                 -webkit-user-select: none;
                 user-select: none;
-                box-shadow: 0 0 10px rgba(242, 19, 117, 0.45);
+                -webkit-tap-highlight-color: transparent;
+                background: #7a0a3b;
+                box-shadow:
+                    0 6px 0 #4d0625,
+                    0 10px 15px rgba(0, 0, 0, 0.5);
+                transform: translateY(-6px);
+                transition:
+                    transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
+                    box-shadow 150ms,
+                    background 300ms linear;
             }
+
+            .pad-btn::before {
+                content: "";
+                position: absolute;
+                top: 20%;
+                left: 20%;
+                right: 20%;
+                bottom: 20%;
+                background: #fff;
+                border-radius: 50%;
+                filter: blur(6px);
+                opacity: 0;
+                transition: opacity 300ms linear;
+                z-index: 1;
+                pointer-events: none;
+            }
+
             .pad-btn svg {
                 width: 20px;
                 height: 20px;
                 fill: #ffffff;
-                transition: 0.2s;
+                filter: drop-shadow(0 0 4px #fff)
+                    drop-shadow(0 0 10px var(--henson-pink));
+                transition: filter 300ms linear;
+                z-index: 2;
+                position: relative;
             }
+
             .pad-btn span {
                 display: none;
             }
+
             .pad-btn:active {
-                transform: scale(0.92);
-                box-shadow: 0 0 16px rgba(242, 19, 117, 0.8);
+                background: #ff4d9a;
+                transform: translateY(0);
+                box-shadow:
+                    0 0px 0 #4d0625,
+                    0 0 15px rgba(242, 19, 117, 0.8),
+                    inset 0 2px 5px rgba(255, 255, 255, 0.3);
             }
+            .pad-btn:active svg {
+                fill: #ffffff;
+                filter: drop-shadow(0 0 6px #fff)
+                    drop-shadow(0 0 16px var(--henson-pink));
+            }
+            .pad-btn:active::before {
+                opacity: 0.8;
+            }
+
             .pad-btn.big {
                 width: 60px;
                 height: 60px;
-                box-shadow: 0 0 16px rgba(242, 19, 117, 0.7);
             }
             .pad-btn.big svg {
                 width: 28px;
@@ -331,15 +526,23 @@
         <div id="toast"></div>
 
         <div class="header">
-            <img src="logo.png" alt="Sendana Logo" />
+            <div class="logo-glitch">
+                <img src="logo.png" alt="Sendana Logo" />
+            </div>
         </div>
 
         <div class="search-box">
-            <input
-                type="text"
-                id="searchInput"
-                placeholder="Cari lagu karaoke di YouTube..."
-            />
+            <div class="input-wrapper">
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Cari lagu karaoke di YouTube..."
+                    oninput="toggleClearBtn()"
+                />
+                <span class="clear-btn" id="clearBtn" onclick="clearSearch()"
+                    >✖</span
+                >
+            </div>
             <button onclick="doSearch()">CARI</button>
         </div>
 
@@ -428,6 +631,19 @@
         </div>
 
         <script>
+            function toggleClearBtn() {
+                const input = document.getElementById("searchInput");
+                const btn = document.getElementById("clearBtn");
+                btn.style.display = input.value.length > 0 ? "block" : "none";
+            }
+
+            function clearSearch() {
+                const input = document.getElementById("searchInput");
+                input.value = "";
+                toggleClearBtn();
+                input.focus();
+            }
+
             async function fetchPlaylist() {
                 try {
                     const res = await fetch("/api/status");
@@ -449,7 +665,7 @@
                         document.getElementById("remoteQueue");
                     if (!data.queue || data.queue.length <= 1) {
                         queueContainer.innerHTML =
-                            '<p style="color:#444; text-align:center; font-size:12px; font-weight:600; margin-top:30px;">ANTREAN KOSONG</p>';
+                            '<p style="color:#888; text-align:center; font-size:12px; font-weight:600; margin-top:30px; letter-spacing:1px;">ANTREAN KOSONG</p>';
                     } else {
                         const queueList = data.queue.slice(1);
                         queueContainer.innerHTML = queueList
@@ -468,8 +684,7 @@
                                         <span class="reorder-btn" onclick="moveSong(${originalIndex}, 1)">▼</span>
                                     </div>
                                 </div>
-                            </div>
-                        `;
+                            </div>`;
                             })
                             .join("");
                     }
@@ -482,7 +697,7 @@
                 document.getElementById("searchSection").style.display =
                     "block";
                 document.getElementById("searchResults").innerHTML =
-                    '<p style="color:#666; font-size:12px; text-align:center;">Mencari...</p>';
+                    '<p style="color:#aaa; font-size:12px; text-align:center;">Mencari...</p>';
 
                 try {
                     const res = await fetch(
@@ -493,7 +708,7 @@
                     const container = document.getElementById("searchResults");
                     if (data.length === 0) {
                         container.innerHTML =
-                            '<p style="color:#666; font-size:12px; text-align:center;">Lagu tidak ditemukan.</p>';
+                            '<p style="color:#aaa; font-size:12px; text-align:center;">Lagu tidak ditemukan.</p>';
                         return;
                     }
                     container.innerHTML = data
@@ -505,8 +720,7 @@
                             <div class="search-result-title">${v.title}</div>
                         </div>
                         <button onclick="addSong('${v.id}', '${v.title.replace(/'/g, "\'")}')">ADD</button>
-                    </div>
-                `,
+                    </div>`,
                         )
                         .join("");
                 } catch (e) {}
@@ -524,6 +738,7 @@
                 showToast("Lagu ditambahkan ke antrean!");
                 document.getElementById("searchSection").style.display = "none";
                 document.getElementById("searchInput").value = "";
+                toggleClearBtn();
                 setTimeout(fetchPlaylist, 300);
             }
 

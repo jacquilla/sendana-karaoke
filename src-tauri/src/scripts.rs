@@ -1,6 +1,14 @@
 /// Seek-based YouTube ad-skipper (inspired by lusieakiquata/yt-lite)
 /// + Fullscreen Karaoke CSS + HUD (logo & NEXT marquee) + song-ended detector.
-pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
+pub fn player_yt_init_script(port: u16) -> String {
+    PLAYER_YT_INIT_SCRIPT.replace("__SENDANA_PORT__", &port.to_string())
+}
+
+pub fn controller_browse_init_script(port: u16) -> String {
+    CONTROLLER_BROWSE_INIT_SCRIPT.replace("__SENDANA_PORT__", &port.to_string())
+}
+
+const PLAYER_YT_INIT_SCRIPT: &str = r#"
 (function () {
   if (location.hostname !== 'www.youtube.com' && location.hostname !== 'youtube.com') return;
 
@@ -70,7 +78,7 @@ pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
     if (!document.getElementById('sendana-tv-logo')) {
       const logo = document.createElement('div');
       logo.id = 'sendana-tv-logo';
-      logo.innerHTML = '<img src="http://127.0.0.1:3000/sendana-logo.png" alt="Sendana" onerror="this.style.display=\'none\'"><span>SENDANA KTV</span>';
+      logo.innerHTML = '<img src="http://127.0.0.1:__SENDANA_PORT__/sendana-logo.png" alt="Sendana" onerror="this.style.display=\'none\'"><span>SENDANA KTV</span>';
       document.body.appendChild(logo);
     }
     if (!document.getElementById('sendana-next-wrapper')) {
@@ -164,7 +172,7 @@ pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
         window.__SENDANA_ENDING_SENT = true;
         if (nextWrap) nextWrap.style.display = 'none';
         try { video.pause(); } catch (_) {}
-        fetch('http://127.0.0.1:3000/internal/song-ended', { method: 'POST' }).catch(() => {});
+        fetch('http://127.0.0.1:__SENDANA_PORT__/internal/song-ended', { method: 'POST' }).catch(() => {});
       }
     } else if (timeLeft > 5) {
       window.__SENDANA_ENDING_SENT = false;
@@ -192,7 +200,7 @@ pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
 
 /// Script injected into the Controller's m.youtube.com browse webview.
 /// Completely disables all media playback and intercepts any video/Shorts click to add to queue.
-pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
+const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
 (function () {
   // Hard kill-switch: no video or audio can ever play inside Controller
   try {
@@ -245,7 +253,7 @@ pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      fetch('http://127.0.0.1:3000/internal/add-song', {
+      fetch('http://127.0.0.1:__SENDANA_PORT__/internal/add-song', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: v, title: 'Mengambil info...' })

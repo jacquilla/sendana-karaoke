@@ -13,30 +13,31 @@ use tauri::{
     WindowBuilder,
 };
 
-use crate::scripts::{CONTROLLER_BROWSE_INIT_SCRIPT, PLAYER_YT_INIT_SCRIPT};
-use crate::server::{start_http_server, QueueItem, SharedState};
+use crate::scripts::{controller_browse_init_script, player_yt_init_script};
+use crate::server::{is_valid_video_id, start_http_server, QueueItem, SharedState};
 
-const PORT: u16 = 3000;
+const DEFAULT_PORT: u16 = 3000;
+const PORT_RETRY_RANGE: u16 = 10;
 
 struct AppState {
     shared: Arc<Mutex<SharedState>>,
-    server_url: String,
+    actual_port: u16,
 }
 
 fn resolve_assets_dir() -> PathBuf {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            if dir.join("controller.html").exists() {
+            if dir.join("remote.html").exists() {
                 return dir.to_path_buf();
             }
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
-        if cwd.join("controller.html").exists() {
+        if cwd.join("remote.html").exists() {
             return cwd;
         }
         if let Some(parent) = cwd.parent() {
-            if parent.join("controller.html").exists() {
+            if parent.join("remote.html").exists() {
                 return parent.to_path_buf();
             }
         }
@@ -48,6 +49,25 @@ fn get_local_ip() -> String {
     local_ip_address::local_ip()
         .map(|ip| ip.to_string())
         .unwrap_or_else(|_| "127.0.0.1".to_string())
+}
+
+fn bind_http_server(preferred_port: u16) -> Result<(std::net::TcpListener, u16), String> {
+    let start = if preferred_port == 0 {
+        DEFAULT_PORT
+    } else {
+        preferred_port
+    };
+    let end = start.saturating_add(PORT_RETRY_RANGE);
+    let mut last_err = String::new();
+    for port in start..=end {
+        match std::net::TcpListener::bind(format!("0.0.0.0:{port}")) {
+            Ok(listener) => return Ok((listener, port)),
+            Err(e) => last_err = e.to_string(),
+        }
+    }
+    Err(format!(
+        "Gagal bind port {start}-{end} untuk server HTTP lokal: {last_err}"
+    ))
 }
 
 pub fn apply_player_control(app: &AppHandle, shared: &Arc<Mutex<SharedState>>, action: &str) {
@@ -104,7 +124,12 @@ pub fn apply_player_control(app: &AppHandle, shared: &Arc<Mutex<SharedState>>, a
 
 #[tauri::command]
 fn get_server_ip(state: tauri::State<'_, AppState>) -> String {
-    state.server_url.clone()
+    format!("http://{}:{}", get_local_ip(), state.actual_port)
+}
+
+#[tauri::command]
+fn get_server_port(state: tauri::State<'_, AppState>) -> u16 {
+    state.actual_port
 }
 
 #[tauri::command]
@@ -123,6 +148,9 @@ fn sync_queue(app: AppHandle, state: tauri::State<'_, AppState>, queue: Vec<Queu
 
 #[tauri::command]
 fn play_video(app: AppHandle, state: tauri::State<'_, AppState>, video_id: String) {
+    if !is_valid_video_id(&video_id) {
+        return;
+    }
     let vol_f = {
         let guard = state.shared.lock().unwrap();
         (guard.volume as f64) / 100.0
@@ -242,21 +270,30 @@ fn main() {
         );
     }
 
+    let (std_listener, actual_port) = match bind_http_server(DEFAULT_PORT) {
+        Ok(res) => res,
+        Err(err) => {
+            eprintln!("{err}");
+            std::process::exit(1);
+        }
+    };
+
     let shared = Arc::new(Mutex::new(SharedState {
         queue: Vec::new(),
         volume: 100,
     }));
-    let server_ip = get_local_ip();
-    let server_url = format!("http://{server_ip}:{PORT}");
     let assets_dir = resolve_assets_dir();
+    let browse_script = controller_browse_init_script(actual_port);
+    let player_script = player_yt_init_script(actual_port);
 
     tauri::Builder::default()
         .manage(AppState {
             shared: shared.clone(),
-            server_url: server_url.clone(),
+            actual_port,
         })
         .invoke_handler(tauri::generate_handler![
             get_server_ip,
+            get_server_port,
             sync_queue,
             play_video,
             control_player,
@@ -274,25 +311,29 @@ fn main() {
             let shared_srv = shared.clone();
             let dir_srv = assets_dir.clone();
 
-            let std_listener = std::net::TcpListener::bind(format!("0.0.0.0:{PORT}"))
-                .expect("Gagal bind port 3000 untuk server HTTP");
-
             tauri::async_runtime::spawn(async move {
                 start_http_server(handle, shared_srv, dir_srv, std_listener).await;
             });
 
-            // 1. Controller Window (multi-webview: UI + embedded m.youtube.com browse webview)
+            // 1. Controller Window (multi-webview: trusted local app UI + embedded m.youtube.com browse webview)
             let controller_window = WindowBuilder::new(app, "controller")
                 .title("Sendana Control Station")
                 .inner_size(1100.0, 750.0)
                 .build()?;
 
-            let controller_ui_url: tauri::Url =
-                format!("http://127.0.0.1:{PORT}/controller.html").parse()?;
+            let (ctrl_w, ctrl_h) = controller_window
+                .inner_size()
+                .ok()
+                .map(|size| {
+                    let scale = controller_window.scale_factor().unwrap_or(1.0);
+                    (size.width as f64 / scale, size.height as f64 / scale)
+                })
+                .unwrap_or((1100.0, 750.0));
+
             let _controller_ui = controller_window.add_child(
-                WebviewBuilder::new("controller-ui", WebviewUrl::External(controller_ui_url)),
+                WebviewBuilder::new("controller-ui", WebviewUrl::App("controller.html".into())),
                 LogicalPosition::new(0.0, 0.0),
-                LogicalSize::new(1100.0, 750.0),
+                LogicalSize::new(ctrl_w, ctrl_h),
             )?;
 
             let yt_browse_url: tauri::Url =
@@ -300,19 +341,21 @@ fn main() {
             let nav_handle = app.handle().clone();
             let yt_browse = controller_window.add_child(
                 WebviewBuilder::new("yt-browse", WebviewUrl::External(yt_browse_url))
-                    .initialization_script(CONTROLLER_BROWSE_INIT_SCRIPT)
+                    .initialization_script(&browse_script)
                     .on_navigation(move |url| {
                         // Kunci total: cegah navigasi ke /watch atau /shorts/ di Controller,
                         // langsung masukkan video ke antrean playlist.
                         if let Some(vid) = extract_yt_video_id(url) {
-                            let _ = nav_handle.emit_to(
-                                "controller-ui",
-                                "remote-add-song",
-                                QueueItem {
-                                    id: vid,
-                                    title: "Mengambil info...".to_string(),
-                                },
-                            );
+                            if is_valid_video_id(&vid) {
+                                let _ = nav_handle.emit_to(
+                                    "controller-ui",
+                                    "remote-add-song",
+                                    QueueItem {
+                                        id: vid,
+                                        title: "Mengambil info...".to_string(),
+                                    },
+                                );
+                            }
                             return false;
                         }
                         true
@@ -322,10 +365,10 @@ fn main() {
             )?;
             attach_adblock_hook(&yt_browse);
 
-            // Keep controller-ui full-size when window resizes
+            // Keep controller-ui full-size when window resizes & exit cleanly when controller closes
             let ctrl_handle = app.handle().clone();
-            controller_window.on_window_event(move |event| {
-                if let tauri::WindowEvent::Resized(size) = event {
+            controller_window.on_window_event(move |event| match event {
+                tauri::WindowEvent::Resized(size) => {
                     if let Some(win) = ctrl_handle.get_window("controller") {
                         let scale = win.scale_factor().unwrap_or(1.0);
                         if let Some(ui) = ctrl_handle.get_webview("controller-ui") {
@@ -336,19 +379,28 @@ fn main() {
                         }
                     }
                 }
+                tauri::WindowEvent::CloseRequested { .. } => {
+                    ctrl_handle.exit(0);
+                }
+                _ => {}
             });
 
-            // 2. Player Stage Window (external display fullscreen if available)
+            // 2. Player Stage Window (external display fullscreen if available, DPI-aware)
             let mut player_x = 0.0;
             let mut player_y = 0.0;
+            let mut player_w = 800.0;
+            let mut player_h = 600.0;
             let mut has_external = false;
             if let Ok(monitors) = controller_window.available_monitors() {
                 if let Some(ext) = monitors
                     .into_iter()
                     .find(|m| m.position().x != 0 || m.position().y != 0)
                 {
-                    player_x = ext.position().x as f64;
-                    player_y = ext.position().y as f64;
+                    let scale = ext.scale_factor();
+                    player_x = ext.position().x as f64 / scale;
+                    player_y = ext.position().y as f64 / scale;
+                    player_w = ext.size().width as f64 / scale;
+                    player_h = ext.size().height as f64 / scale;
                     has_external = true;
                 }
             }
@@ -356,25 +408,32 @@ fn main() {
             let player_window = WindowBuilder::new(app, "player")
                 .title("Sendana Player Stage")
                 .position(player_x, player_y)
-                .inner_size(800.0, 600.0)
+                .inner_size(player_w, player_h)
                 .fullscreen(has_external)
                 .build()?;
 
-            let player_ui_url: tauri::Url =
-                format!("http://127.0.0.1:{PORT}/player.html").parse()?;
+            let (init_w, init_h) = player_window
+                .inner_size()
+                .ok()
+                .map(|size| {
+                    let scale = player_window.scale_factor().unwrap_or(1.0);
+                    (size.width as f64 / scale, size.height as f64 / scale)
+                })
+                .unwrap_or((player_w, player_h));
+
             let _player_ui = player_window.add_child(
-                WebviewBuilder::new("player-ui", WebviewUrl::External(player_ui_url)),
+                WebviewBuilder::new("player-ui", WebviewUrl::App("player.html".into())),
                 LogicalPosition::new(0.0, 0.0),
-                LogicalSize::new(800.0, 600.0),
+                LogicalSize::new(init_w, init_h),
             )?;
 
             // YouTube Player child webview (starts offscreen until a song is played)
             let blank_url: tauri::Url = "about:blank".parse()?;
             let yt_player = player_window.add_child(
                 WebviewBuilder::new("yt-player", WebviewUrl::External(blank_url))
-                    .initialization_script(PLAYER_YT_INIT_SCRIPT),
+                    .initialization_script(&player_script),
                 LogicalPosition::new(-10000.0, -10000.0),
-                LogicalSize::new(800.0, 600.0),
+                LogicalSize::new(init_w, init_h),
             )?;
             attach_adblock_hook(&yt_player);
 

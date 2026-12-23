@@ -20,8 +20,6 @@
       "../sendana-logo.png"
     ],
     "resources": {
-      "../controller.html": "controller.html",
-      "../player.html": "player.html",
       "../remote.html": "remote.html",
       "../bg.mp4": "bg.mp4",
       "../logo.png": "logo.png",

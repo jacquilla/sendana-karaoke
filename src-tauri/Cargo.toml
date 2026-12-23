@@ -1,6 +1,6 @@
 [package]
 name = "sendana-karaoke"
-version = "2.2.0"
+version = "2.2.1"
 description = "Sendana Professional KTV System (Rust + Tauri v2)"
 authors = ["System Developer"]
 edition = "2021"

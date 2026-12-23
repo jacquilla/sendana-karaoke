@@ -136,6 +136,11 @@ fn get_server_port(state: tauri::State<'_, AppState>) -> u16 {
     state.actual_port
 }
 
+pub fn emit_config_updated(app: &AppHandle, cfg: &AppConfig) {
+    let _ = app.emit_to("controller-ui", "config-updated", cfg);
+    let _ = app.emit_to("player-ui", "config-updated", cfg);
+}
+
 #[tauri::command]
 fn get_config(state: tauri::State<'_, AppState>) -> AppConfig {
     state.config.lock().unwrap().clone()
@@ -164,8 +169,7 @@ fn save_config(
     if let Some(win) = app.get_window("player") {
         let _ = win.set_title(&format_window_title(&updated.venue_name, "Player Stage"));
     }
-    let _ = app.emit_to("controller-ui", "config-updated", &updated);
-    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    emit_config_updated(&app, &updated);
     Ok(updated)
 }
 
@@ -184,8 +188,7 @@ fn reset_idle_video(
         cfg.save(&state.data_dir)?;
         cfg.clone()
     };
-    let _ = app.emit_to("controller-ui", "config-updated", &updated);
-    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    emit_config_updated(&app, &updated);
     Ok(updated)
 }
 
@@ -219,8 +222,7 @@ fn set_venue_logo_mode(
         cfg.save(&state.data_dir)?;
         cfg.clone()
     };
-    let _ = app.emit_to("controller-ui", "config-updated", &updated);
-    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    emit_config_updated(&app, &updated);
     Ok(updated)
 }
 
@@ -239,14 +241,10 @@ fn sync_queue(app: AppHandle, state: tauri::State<'_, AppState>, queue: Vec<Queu
 }
 
 #[tauri::command]
-fn play_video(app: AppHandle, state: tauri::State<'_, AppState>, video_id: String) {
+fn play_video(app: AppHandle, video_id: String) {
     if !is_valid_video_id(&video_id) {
         return;
     }
-    let vol_f = {
-        let guard = state.shared.lock().unwrap();
-        (guard.volume as f64) / 100.0
-    };
     let _ = app.emit_to("player-ui", "play-video", &video_id);
     if let Some(player_win) = app.get_window("player") {
         if let Some(yt) = app.get_webview("yt-player") {
@@ -259,9 +257,7 @@ fn play_video(app: AppHandle, state: tauri::State<'_, AppState>, video_id: Strin
                 ));
             }
             let url = format!("https://www.youtube.com/watch?v={video_id}");
-            let _ = yt.eval(format!(
-                "window.__SENDANA_VOL = {vol_f}; window.__SENDANA_ENDING_SENT = false; window.location.href = {url:?};"
-            ));
+            let _ = yt.eval(format!("window.location.href = {url:?};"));
         }
     }
 }

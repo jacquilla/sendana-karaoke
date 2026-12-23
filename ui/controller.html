@@ -1012,15 +1012,12 @@
                     welcome_top: document.getElementById("cfgWelcomeTop").value,
                     welcome_bottom: document.getElementById("cfgWelcomeBottom").value,
                     credit_text: document.getElementById("cfgCreditText").value,
-                    venue_logo: currentConfig ? currentConfig.venue_logo : null,
-                    idle_video: currentConfig ? currentConfig.idle_video : null,
                     port: portVal,
                     default_volume: Number.isNaN(volVal) ? 100 : Math.min(100, Math.max(0, volVal)),
                     next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
                     end_trigger_secs: Number.isNaN(endVal) ? 5 : Math.min(30, Math.max(1, endVal)),
                     default_search_query: document.getElementById("cfgDefaultSearch").value,
                     append_karaoke_suffix: document.getElementById("cfgAppendKaraoke").checked,
-                    media_version: currentConfig ? currentConfig.media_version : 1,
                 };
                 try {
                     const updated = await invoke("save_config", { newConfig: payload });
@@ -1043,14 +1040,13 @@
                 btn.disabled = true;
                 setStatus(settingsStatus, "Mengunggah " + file.name + "...", "ok");
                 try {
-                    const buf = await file.arrayBuffer();
                     const res = await fetch("http://127.0.0.1:" + serverPort + endpoint, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/octet-stream",
                             "X-File-Ext": ext,
                         },
-                        body: buf,
+                        body: file,
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) {

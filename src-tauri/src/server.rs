@@ -306,7 +306,7 @@ async fn handle_player_state(
         let cfg = state.config.lock().unwrap();
         (
             cfg.venue_name.clone(),
-            cfg.has_venue_logo(&state.data_dir, &state.assets_dir),
+            cfg.has_venue_logo(),
             cfg.next_banner_secs,
             cfg.end_trigger_secs,
             cfg.media_version,
@@ -334,7 +334,7 @@ async fn handle_media_idle_video(State(state): State<ServerState>) -> Response {
         (cfg.idle_video.clone(), cfg.media_version)
     };
     let target = match custom_file {
-        Some(name) if AppConfig::media_dir(&state.data_dir).join(&name).exists() => {
+        Some(name) if AppConfig::custom_media_exists(&state.data_dir, &name) => {
             format!("/custom-media/{name}?v={version}")
         }
         _ => format!("/bg.mp4?v={version}"),
@@ -352,7 +352,7 @@ async fn handle_media_venue_logo(State(state): State<ServerState>) -> Response {
     };
     let target = match custom_logo {
         Some(s) if s.is_empty() => return StatusCode::NOT_FOUND.into_response(),
-        Some(name) if AppConfig::media_dir(&state.data_dir).join(&name).exists() => {
+        Some(name) if AppConfig::custom_media_exists(&state.data_dir, &name) => {
             format!("/custom-media/{name}?v={version}")
         }
         _ => format!("/sendana-logo.png?v={version}"),
@@ -363,16 +363,104 @@ async fn handle_media_venue_logo(State(state): State<ServerState>) -> Response {
     resp
 }
 
-fn remove_prefixed_media(media_dir: &PathBuf, prefix: &str) {
+fn app_json_response(req_headers: &HeaderMap, status: StatusCode, body: Value) -> Response {
+    let mut resp = (status, Json(body)).into_response();
+    attach_cors_pna(
+        req_headers,
+        resp.headers_mut(),
+        ALLOWED_APP_ORIGINS,
+        "Content-Type, X-File-Ext",
+    );
+    resp
+}
+
+fn remove_other_prefixed_media(media_dir: &PathBuf, prefix: &str, keep_name: &str) {
     if let Ok(entries) = std::fs::read_dir(media_dir) {
         for entry in entries.flatten() {
             if let Some(name) = entry.file_name().to_str() {
-                if name.starts_with(prefix) {
+                if name.starts_with(prefix) && name != keep_name {
                     let _ = std::fs::remove_file(entry.path());
                 }
             }
         }
     }
+}
+
+enum UploadKind {
+    IdleVideo,
+    VenueLogo,
+}
+
+async fn save_uploaded_media(
+    addr: SocketAddr,
+    req_headers: &HeaderMap,
+    state: &ServerState,
+    body: Bytes,
+    kind: UploadKind,
+) -> Response {
+    if !addr.ip().is_loopback() {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let (default_ext, prefix, ext_err, empty_err) = match kind {
+        UploadKind::IdleVideo => (
+            "mp4",
+            "idle-video.",
+            "Format video tidak didukung. Gunakan MP4, WebM, MOV, atau M4V.",
+            "File video kosong.",
+        ),
+        UploadKind::VenueLogo => (
+            "png",
+            "venue-logo.",
+            "Format gambar tidak didukung. Gunakan PNG, JPG, WEBP, atau GIF.",
+            "File logo kosong.",
+        ),
+    };
+    let ext_raw = req_headers
+        .get("x-file-ext")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or(default_ext);
+    let ext = match kind {
+        UploadKind::IdleVideo => normalize_video_ext(ext_raw),
+        UploadKind::VenueLogo => normalize_image_ext(ext_raw),
+    };
+    let Some(ext) = ext else {
+        return app_json_response(req_headers, StatusCode::BAD_REQUEST, json!({ "error": ext_err }));
+    };
+    if body.is_empty() {
+        return app_json_response(req_headers, StatusCode::BAD_REQUEST, json!({ "error": empty_err }));
+    }
+
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let _ = tokio::fs::create_dir_all(&media_dir).await;
+    let filename = format!("{prefix}{ext}");
+    let dest = media_dir.join(&filename);
+    // Write new file first so a failed write never destroys the previously working media.
+    if let Err(e) = tokio::fs::write(&dest, &body).await {
+        return app_json_response(
+            req_headers,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "error": format!("Gagal menyimpan file: {e}") }),
+        );
+    }
+    remove_other_prefixed_media(&media_dir, prefix, &filename);
+
+    let updated = {
+        let mut cfg = state.config.lock().unwrap();
+        match kind {
+            UploadKind::IdleVideo => cfg.idle_video = Some(filename),
+            UploadKind::VenueLogo => cfg.venue_logo = Some(filename),
+        }
+        cfg.media_version = cfg.media_version.wrapping_add(1);
+        let _ = cfg.save(&state.data_dir);
+        cfg.clone()
+    };
+    crate::emit_config_updated(&state.app, &updated);
+
+    app_json_response(
+        req_headers,
+        StatusCode::OK,
+        json!({ "success": true, "config": updated }),
+    )
 }
 
 async fn handle_upload_idle_video(
@@ -381,80 +469,7 @@ async fn handle_upload_idle_video(
     State(state): State<ServerState>,
     body: Bytes,
 ) -> Response {
-    if !addr.ip().is_loopback() {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    let ext_raw = req_headers
-        .get("x-file-ext")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("mp4");
-    let Some(ext) = normalize_video_ext(ext_raw) else {
-        let mut resp = (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Format video tidak didukung. Gunakan MP4, WebM, MOV, atau M4V." })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    };
-    if body.is_empty() {
-        let mut resp = (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "File video kosong." })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    }
-
-    let media_dir = AppConfig::media_dir(&state.data_dir);
-    let _ = tokio::fs::create_dir_all(&media_dir).await;
-    remove_prefixed_media(&media_dir, "idle-video.");
-    let filename = format!("idle-video.{ext}");
-    let dest = media_dir.join(&filename);
-    if let Err(e) = tokio::fs::write(&dest, &body).await {
-        let mut resp = (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": format!("Gagal menyimpan video: {e}") })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    }
-
-    let updated = {
-        let mut cfg = state.config.lock().unwrap();
-        cfg.idle_video = Some(filename);
-        cfg.media_version = cfg.media_version.wrapping_add(1);
-        let _ = cfg.save(&state.data_dir);
-        cfg.clone()
-    };
-    let _ = state.app.emit_to("controller-ui", "config-updated", &updated);
-    let _ = state.app.emit_to("player-ui", "config-updated", &updated);
-
-    let mut resp = Json(json!({ "success": true, "config": updated })).into_response();
-    attach_cors_pna(
-        &req_headers,
-        resp.headers_mut(),
-        ALLOWED_APP_ORIGINS,
-        "Content-Type, X-File-Ext",
-    );
-    resp
+    save_uploaded_media(addr, &req_headers, &state, body, UploadKind::IdleVideo).await
 }
 
 async fn handle_upload_venue_logo(
@@ -463,80 +478,7 @@ async fn handle_upload_venue_logo(
     State(state): State<ServerState>,
     body: Bytes,
 ) -> Response {
-    if !addr.ip().is_loopback() {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    let ext_raw = req_headers
-        .get("x-file-ext")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("png");
-    let Some(ext) = normalize_image_ext(ext_raw) else {
-        let mut resp = (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Format gambar tidak didukung. Gunakan PNG, JPG, WEBP, atau GIF." })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    };
-    if body.is_empty() {
-        let mut resp = (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "File logo kosong." })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    }
-
-    let media_dir = AppConfig::media_dir(&state.data_dir);
-    let _ = tokio::fs::create_dir_all(&media_dir).await;
-    remove_prefixed_media(&media_dir, "venue-logo.");
-    let filename = format!("venue-logo.{ext}");
-    let dest = media_dir.join(&filename);
-    if let Err(e) = tokio::fs::write(&dest, &body).await {
-        let mut resp = (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": format!("Gagal menyimpan logo: {e}") })),
-        )
-            .into_response();
-        attach_cors_pna(
-            &req_headers,
-            resp.headers_mut(),
-            ALLOWED_APP_ORIGINS,
-            "Content-Type, X-File-Ext",
-        );
-        return resp;
-    }
-
-    let updated = {
-        let mut cfg = state.config.lock().unwrap();
-        cfg.venue_logo = Some(filename);
-        cfg.media_version = cfg.media_version.wrapping_add(1);
-        let _ = cfg.save(&state.data_dir);
-        cfg.clone()
-    };
-    let _ = state.app.emit_to("controller-ui", "config-updated", &updated);
-    let _ = state.app.emit_to("player-ui", "config-updated", &updated);
-
-    let mut resp = Json(json!({ "success": true, "config": updated })).into_response();
-    attach_cors_pna(
-        &req_headers,
-        resp.headers_mut(),
-        ALLOWED_APP_ORIGINS,
-        "Content-Type, X-File-Ext",
-    );
-    resp
+    save_uploaded_media(addr, &req_headers, &state, body, UploadKind::VenueLogo).await
 }
 
 async fn handle_action(

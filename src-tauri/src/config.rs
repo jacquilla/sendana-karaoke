@@ -7,93 +7,46 @@ const CONFIG_FILENAME: &str = "config.json";
 pub const ALLOWED_VIDEO_EXTS: &[&str] = &["mp4", "webm", "mov", "m4v"];
 pub const ALLOWED_IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif"];
 
-fn default_venue_name() -> String {
-    "SENDANA KTV".to_string()
-}
-fn default_welcome_top() -> String {
-    "WELCOME TO".to_string()
-}
-fn default_welcome_bottom() -> String {
-    "SENDANA CAFE".to_string()
-}
-fn default_remote_title() -> String {
-    "Poetra Robinson".to_string()
-}
-fn default_credit_text() -> String {
-    "BY POETRA ROBINSON".to_string()
-}
-fn default_port() -> u16 {
-    3000
-}
-fn default_volume() -> u8 {
-    100
-}
-fn default_next_banner_secs() -> u32 {
-    90
-}
-fn default_end_trigger_secs() -> u32 {
-    5
-}
-fn default_search_query() -> String {
-    "karaoke".to_string()
-}
-fn default_true() -> bool {
-    true
-}
-
 /// Persistent app configuration stored in `app_local_data_dir/config.json`.
 /// Empty strings are intentionally preserved so users can leave branding fields blank.
 /// Note: `logo.png` (developer watermark) is intentionally NOT configurable.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
 pub struct AppConfig {
-    #[serde(default = "default_venue_name")]
     pub venue_name: String,
-    #[serde(default = "default_welcome_top")]
     pub welcome_top: String,
-    #[serde(default = "default_welcome_bottom")]
     pub welcome_bottom: String,
-    /// `None` = default bundled `sendana-logo.png`, `Some("")` = hidden/empty, `Some(file)` = custom file in data_dir.
-    #[serde(default)]
+    /// `None` = default bundled `sendana-logo.png`, `Some("")` = hidden/empty, `Some(file)` = custom file in data_dir/media.
     pub venue_logo: Option<String>,
-    /// `None` = default bundled `bg.mp4`, `Some(file)` = custom video file in data_dir.
-    #[serde(default)]
+    /// `None` = default bundled `bg.mp4`, `Some(file)` = custom video file in data_dir/media.
     pub idle_video: Option<String>,
-    #[serde(default = "default_remote_title")]
     pub remote_title: String,
-    #[serde(default = "default_credit_text")]
     pub credit_text: String,
-    #[serde(default = "default_port")]
     pub port: u16,
-    #[serde(default = "default_volume")]
     pub default_volume: u8,
-    #[serde(default = "default_next_banner_secs")]
     pub next_banner_secs: u32,
-    #[serde(default = "default_end_trigger_secs")]
     pub end_trigger_secs: u32,
-    #[serde(default = "default_search_query")]
     pub default_search_query: String,
-    #[serde(default = "default_true")]
     pub append_karaoke_suffix: bool,
     /// Monotonic counter bumped whenever idle_video or venue_logo changes to bust caches.
-    #[serde(default)]
     pub media_version: u64,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            venue_name: default_venue_name(),
-            welcome_top: default_welcome_top(),
-            welcome_bottom: default_welcome_bottom(),
+            venue_name: "SENDANA KTV".to_string(),
+            welcome_top: "WELCOME TO".to_string(),
+            welcome_bottom: "SENDANA CAFE".to_string(),
             venue_logo: None,
             idle_video: None,
-            remote_title: default_remote_title(),
-            credit_text: default_credit_text(),
-            port: default_port(),
-            default_volume: default_volume(),
-            next_banner_secs: default_next_banner_secs(),
-            end_trigger_secs: default_end_trigger_secs(),
-            default_search_query: default_search_query(),
+            remote_title: "Poetra Robinson".to_string(),
+            credit_text: "BY POETRA ROBINSON".to_string(),
+            port: 3000,
+            default_volume: 100,
+            next_banner_secs: 90,
+            end_trigger_secs: 5,
+            default_search_query: "karaoke".to_string(),
             append_karaoke_suffix: true,
             media_version: 1,
         }
@@ -110,7 +63,7 @@ impl AppConfig {
         self.default_search_query = self.default_search_query.chars().take(100).collect();
 
         if self.port < 1024 {
-            self.port = default_port();
+            self.port = 3000;
         }
         self.default_volume = self.default_volume.min(100);
         self.next_banner_secs = self.next_banner_secs.min(600);
@@ -152,33 +105,12 @@ impl AppConfig {
         data_dir.join("media")
     }
 
-    pub fn idle_video_path(&self, data_dir: &Path, assets_dir: &Path) -> PathBuf {
-        if let Some(ref filename) = self.idle_video {
-            let candidate = Self::media_dir(data_dir).join(filename);
-            if candidate.exists() {
-                return candidate;
-            }
-        }
-        assets_dir.join("bg.mp4")
+    pub fn custom_media_exists(data_dir: &Path, filename: &str) -> bool {
+        Self::media_dir(data_dir).join(filename).exists()
     }
 
-    pub fn has_venue_logo(&self, data_dir: &Path, assets_dir: &Path) -> bool {
-        self.venue_logo_path(data_dir, assets_dir).is_some()
-    }
-
-    pub fn venue_logo_path(&self, data_dir: &Path, assets_dir: &Path) -> Option<PathBuf> {
-        match &self.venue_logo {
-            Some(s) if s.is_empty() => None,
-            Some(filename) => {
-                let candidate = Self::media_dir(data_dir).join(filename);
-                if candidate.exists() {
-                    Some(candidate)
-                } else {
-                    Some(assets_dir.join("sendana-logo.png"))
-                }
-            }
-            None => Some(assets_dir.join("sendana-logo.png")),
-        }
+    pub fn has_venue_logo(&self) -> bool {
+        !matches!(self.venue_logo.as_deref(), Some(""))
     }
 }
 

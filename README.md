@@ -55,10 +55,10 @@ Versi sebelumnya menggunakan Electron + Node.js (`express` + `yt-search`) yang m
 flowchart LR
     HP["Remote HP (remote.html)"] <-->|HTTP / JSON :3000| Axum["Rust Axum Server (server.rs)"]
     Axum <-->|Innertube API| YTAPI["YouTube Search (yt_search.rs)"]
-    Axum <-->|Tauri Events| Ctrl["Control Station (controller.html + yt-browse)"]
+    Axum <-->|Tauri Events| Ctrl["Control Station (ui/controller.html + yt-browse)"]
     Ctrl -->|Tauri IPC| Core["Tauri v2 Core (main.rs)"]
     Core <-->|Auto-Update 24h| AdBlock["uBlock + AdGuard Engine (adguard.rs)"]
-    Core -->|Full-Screen + Ad-Skipper| Stage["Player Stage (player.html + yt-player)"]
+    Core -->|Full-Screen + Ad-Skipper| Stage["Player Stage (ui/player.html + yt-player)"]
     Stage -->|POST /internal/song-ended| Axum
 ```
 
@@ -68,6 +68,7 @@ sendana-karaoke/
 ├─ src-tauri/
 │  ├─ src/
 │  │  ├─ main.rs         # Multi-window Tauri v2, WebView2 AdBlock hook, No-Play guard & IPC
+│  │  ├─ config.rs       # Konfigurasi persisten (video idle, branding, port, pemutar)
 │  │  ├─ adguard.rs      # Auto-updating uBlock Origin + AdGuard engine (adblock-rust)
 │  │  ├─ server.rs       # Server HTTP Axum (:3000) untuk Remote HP & callback webview
 │  │  ├─ scripts.rs      # Seek-based YouTube ad-skipper, HUD overlay & No-Play kill-switch
@@ -75,8 +76,9 @@ sendana-karaoke/
 │  ├─ capabilities/      # Izin IPC Tauri v2 untuk controller-ui & player-ui
 │  ├─ Cargo.toml         # Konfigurasi crate Rust (profile release LTO + strip)
 │  └─ tauri.conf.json    # Konfigurasi NSIS Windows 10 installer & bundle assets
-├─ controller.html       # UI Control Station (Operator PC) + tombol Update Adblock
-├─ player.html           # UI Player Stage (TV / Proyektor)
+├─ ui/
+│  ├─ controller.html    # UI Control Station (Operator PC) + Pengaturan & Update Adblock
+│  └─ player.html        # UI Player Stage (TV / Proyektor)
 ├─ remote.html           # UI Remote Kontrol HP
 └─ package.json          # Skrip Tauri CLI (dev / build)
 ```

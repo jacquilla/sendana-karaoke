@@ -583,3 +583,20 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Sendana Karaoke Pro");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_youtube_video_ids() {
+        let watch = tauri::Url::parse("https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=abc").unwrap();
+        assert_eq!(extract_yt_video_id(&watch).as_deref(), Some("dQw4w9WgXcQ"));
+
+        let shorts = tauri::Url::parse("https://m.youtube.com/shorts/AbCdEf12345").unwrap();
+        assert_eq!(extract_yt_video_id(&shorts).as_deref(), Some("AbCdEf12345"));
+
+        let search = tauri::Url::parse("https://m.youtube.com/results?search_query=karaoke").unwrap();
+        assert_eq!(extract_yt_video_id(&search), None);
+    }
+}

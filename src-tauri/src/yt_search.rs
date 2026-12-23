@@ -116,3 +116,43 @@ fn extract_videos(node: &Value, out: &mut Vec<SearchResult>, limit: usize) {
         _ => {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_videos_parses_and_limits_results() {
+        let sample = json!({
+            "contents": [
+                {
+                    "videoRenderer": {
+                        "videoId": "abc123XYZ01",
+                        "title": { "runs": [{ "text": "Lagu Karaoke 1" }] },
+                        "lengthText": { "simpleText": "4:12" }
+                    }
+                },
+                {
+                    "videoRenderer": {
+                        "videoId": "def456XYZ02",
+                        "title": { "runs": [{ "text": "Lagu Karaoke 2" }] },
+                        "thumbnail": { "thumbnails": [{ "url": "https://img.example/2.jpg" }] }
+                    }
+                }
+            ]
+        });
+        let mut out = Vec::new();
+        extract_videos(&sample, &mut out, 1);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].id, "abc123XYZ01");
+        assert_eq!(out[0].title, "Lagu Karaoke 1");
+        assert_eq!(out[0].thumb, "https://i.ytimg.com/vi/abc123XYZ01/hqdefault.jpg");
+        assert_eq!(out[0].timestamp, "4:12");
+
+        let mut all = Vec::new();
+        extract_videos(&sample, &mut all, 10);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[1].thumb, "https://img.example/2.jpg");
+        assert_eq!(all[1].timestamp, "");
+    }
+}

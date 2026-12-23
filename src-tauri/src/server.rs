@@ -681,3 +681,28 @@ async fn handle_internal_song_ended(
     attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_YT_ORIGINS, "Content-Type");
     resp
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_video_ids() {
+        assert!(is_valid_video_id("dQw4w9WgXcQ"));
+        assert!(is_valid_video_id("abc_12-3"));
+        assert!(!is_valid_video_id("short"));
+        assert!(!is_valid_video_id("abc&autoplay=1"));
+        assert!(!is_valid_video_id("../secret"));
+    }
+
+    #[test]
+    fn validates_control_commands() {
+        assert!(is_valid_control_cmd("next"));
+        assert!(is_valid_control_cmd("toggle-pause"));
+        assert!(is_valid_control_cmd("set-vol:0"));
+        assert!(is_valid_control_cmd("set-vol:100"));
+        assert!(!is_valid_control_cmd("set-vol:101"));
+        assert!(!is_valid_control_cmd("set-vol:-5"));
+        assert!(!is_valid_control_cmd("eval:alert(1)"));
+    }
+}

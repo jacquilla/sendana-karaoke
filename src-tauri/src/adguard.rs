@@ -206,3 +206,21 @@ pub fn should_block(url: &str, source_url: &str, request_type: &str) -> bool {
     let res = engine.check_network_request(&req);
     res.filter.is_some() && res.exception.is_none()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whitelist_allows_expected_hosts_and_blocks_spoofed_urls() {
+        assert!(is_whitelisted_url("http://127.0.0.1:3000/api/status"));
+        assert!(is_whitelisted_url("http://localhost:3005/logo.png"));
+        assert!(is_whitelisted_url("https://rr1---sn-test.googlevideo.com/videoplayback"));
+        assert!(is_whitelisted_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assert!(is_whitelisted_url("https://m.youtube.com/results?search_query=karaoke"));
+
+        assert!(!is_whitelisted_url("https://ads.example.com/?ref=youtube.com/watch"));
+        assert!(!is_whitelisted_url("https://www.youtube.com/pagead/viewthroughconversion"));
+        assert!(!is_whitelisted_url("https://fake-googlevideo.com/ad.mp4"));
+    }
+}

@@ -216,3 +216,63 @@ pub fn format_window_title(venue_name: &str, suffix: &str) -> String {
         format!("{trimmed} - {suffix}")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_branding_fields_are_preserved() {
+        let mut cfg = AppConfig {
+            venue_name: String::new(),
+            welcome_top: String::new(),
+            welcome_bottom: String::new(),
+            venue_logo: Some(String::new()),
+            idle_video: None,
+            remote_title: String::new(),
+            credit_text: String::new(),
+            default_search_query: String::new(),
+            ..Default::default()
+        };
+        cfg.sanitize();
+        let raw = serde_json::to_string(&cfg).unwrap();
+        let decoded: AppConfig = serde_json::from_str(&raw).unwrap();
+        assert_eq!(decoded.venue_name, "");
+        assert_eq!(decoded.welcome_top, "");
+        assert_eq!(decoded.welcome_bottom, "");
+        assert_eq!(decoded.venue_logo, Some(String::new()));
+        assert_eq!(decoded.remote_title, "");
+        assert_eq!(decoded.credit_text, "");
+        assert_eq!(decoded.default_search_query, "");
+        assert_eq!(format_window_title(&decoded.venue_name, "Control Station"), "Control Station");
+    }
+
+    #[test]
+    fn sanitize_clamps_invalid_values() {
+        let mut cfg = AppConfig {
+            port: 80,
+            default_volume: 150,
+            next_banner_secs: 9999,
+            end_trigger_secs: 0,
+            idle_video: Some("../evil.mp4".to_string()),
+            venue_logo: Some("sub/logo.png".to_string()),
+            ..Default::default()
+        };
+        cfg.sanitize();
+        assert_eq!(cfg.port, 3000);
+        assert_eq!(cfg.default_volume, 100);
+        assert_eq!(cfg.next_banner_secs, 600);
+        assert_eq!(cfg.end_trigger_secs, 1);
+        assert_eq!(cfg.idle_video, None);
+        assert_eq!(cfg.venue_logo, None);
+    }
+
+    #[test]
+    fn extensions_are_strictly_allowlisted() {
+        assert_eq!(normalize_video_ext(".MP4"), Some("mp4"));
+        assert_eq!(normalize_video_ext("webm"), Some("webm"));
+        assert_eq!(normalize_video_ext("exe"), None);
+        assert_eq!(normalize_image_ext("PNG"), Some("png"));
+        assert_eq!(normalize_image_ext("svg"), None);
+    }
+}

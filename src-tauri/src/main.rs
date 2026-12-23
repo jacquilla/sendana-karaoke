@@ -4,6 +4,7 @@ mod adguard;
 mod config;
 mod scripts;
 mod server;
+mod updater;
 mod yt_search;
 
 use std::path::PathBuf;
@@ -14,7 +15,7 @@ use tauri::{
     WindowBuilder,
 };
 
-use crate::config::{format_window_title, AppConfig, ThemeConfig};
+use crate::config::{format_window_title, AppConfig, StageVisualState, ThemeConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
 use crate::server::{
     broadcast_status, is_valid_video_id, start_http_server, QueueItem, SharedState,
@@ -175,6 +176,7 @@ fn save_config(
         let _ = win.set_title(&format_window_title(&updated.venue_name, "Player Stage"));
     }
     emit_config_updated(&app, &updated);
+    broadcast_status(&state.shared, &state.config, &state.sse_tx);
     Ok(updated)
 }
 
@@ -320,21 +322,73 @@ fn sync_queue(app: AppHandle, state: tauri::State<'_, AppState>, queue: Vec<Queu
     }
 }
 
+pub fn apply_stage_visual(
+    app: &AppHandle,
+    shared: &Arc<Mutex<SharedState>>,
+    config: &Arc<Mutex<AppConfig>>,
+    sse_tx: &tokio::sync::broadcast::Sender<String>,
+    mut next_visual: StageVisualState,
+) -> StageVisualState {
+    next_visual.sanitize();
+    let (dj_mode, has_active_song) = {
+        let mut guard = shared.lock().unwrap();
+        guard.visual = next_visual.clone();
+        (guard.visual.dj_mode, !guard.queue.is_empty())
+    };
+
+    if let Some(yt) = app.get_webview("yt-player") {
+        if dj_mode {
+            // Keep YouTube audio playing in background while hiding its video layer
+            let _ = yt.set_position(LogicalPosition::new(-10000.0, -10000.0));
+        } else if has_active_song {
+            let _ = yt.set_position(LogicalPosition::new(0.0, 0.0));
+            sync_player_webview_sizes(app);
+        }
+    }
+
+    let _ = app.emit_to("player-ui", "visual-updated", &next_visual);
+    let _ = app.emit_to("controller-ui", "visual-updated", &next_visual);
+    broadcast_status(shared, config, sse_tx);
+    next_visual
+}
+
 #[tauri::command]
-fn play_video(app: AppHandle, video_id: String) {
+fn get_stage_visual(state: tauri::State<'_, AppState>) -> StageVisualState {
+    state.shared.lock().unwrap().visual.clone()
+}
+
+#[tauri::command]
+fn set_stage_visual(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    visual: StageVisualState,
+) -> StageVisualState {
+    apply_stage_visual(&app, &state.shared, &state.config, &state.sse_tx, visual)
+}
+
+#[tauri::command]
+fn list_dj_videos(state: tauri::State<'_, AppState>) -> Vec<String> {
+    state.config.lock().unwrap().list_dj_videos()
+}
+
+#[tauri::command]
+fn play_video(app: AppHandle, state: tauri::State<'_, AppState>, video_id: String) {
     if !is_valid_video_id(&video_id) {
         return;
     }
+    let dj_mode = state.shared.lock().unwrap().visual.dj_mode;
     let _ = app.emit_to("player-ui", "play-video", &video_id);
     if let Some(player_win) = app.get_window("player") {
         if let Some(yt) = app.get_webview("yt-player") {
-            if let Ok(size) = player_win.inner_size() {
-                let scale = player_win.scale_factor().unwrap_or(1.0);
-                let _ = yt.set_position(LogicalPosition::new(0.0, 0.0));
-                let _ = yt.set_size(LogicalSize::new(
-                    size.width as f64 / scale,
-                    size.height as f64 / scale,
-                ));
+            if !dj_mode {
+                if let Ok(size) = player_win.inner_size() {
+                    let scale = player_win.scale_factor().unwrap_or(1.0);
+                    let _ = yt.set_position(LogicalPosition::new(0.0, 0.0));
+                    let _ = yt.set_size(LogicalSize::new(
+                        size.width as f64 / scale,
+                        size.height as f64 / scale,
+                    ));
+                }
             }
             let url = format!("https://www.youtube.com/watch?v={video_id}");
             let _ = yt.eval(format!("window.location.href = {url:?};"));
@@ -428,6 +482,22 @@ async fn force_update_adblock() -> Result<usize, String> {
 #[tauri::command]
 async fn get_video_title(video_id: String) -> Result<String, String> {
     crate::yt_search::fetch_video_title(&video_id).await
+}
+
+#[tauri::command]
+async fn check_app_update() -> Result<updater::UpdateInfo, String> {
+    updater::check_for_update().await
+}
+
+#[tauri::command]
+async fn install_app_update(app: AppHandle, download_url: String) -> Result<String, String> {
+    let path = updater::download_and_launch_installer(&download_url).await?;
+    let exit_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(800)).await;
+        exit_handle.exit(0);
+    });
+    Ok(path)
 }
 
 fn extract_yt_video_id(url: &tauri::Url) -> Option<String> {
@@ -548,6 +618,7 @@ fn main() {
     let shared = Arc::new(Mutex::new(SharedState {
         queue: Vec::new(),
         volume: 100,
+        visual: StageVisualState::default(),
     }));
     let assets_dir = resolve_assets_dir();
     let browse_script = controller_browse_init_script(actual_port);
@@ -565,13 +636,18 @@ fn main() {
             save_theme_config,
             delete_theme_asset,
             reset_theme_config,
+            get_stage_visual,
+            set_stage_visual,
+            list_dj_videos,
             sync_queue,
             play_video,
             control_player,
             resize_browse_webview,
             move_player_to_secondary,
             force_update_adblock,
-            get_video_title
+            get_video_title,
+            check_app_update,
+            install_app_update
         ])
         .setup(move |app| {
             let cache_dir = app

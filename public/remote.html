@@ -703,15 +703,24 @@
                 <span class="dot"></span>
                 <span>Sendana Remote</span>
             </div>
-            <button class="icon-btn" id="openThemeBtn" title="Ganti Tema">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
-                    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
-                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
-                </svg>
-            </button>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="icon-btn" id="openDjBtn" title="DJ Visual &amp; Teks Videotron" style="width: auto; padding: 0 11px; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; border-color: rgba(232, 121, 249, 0.45); color: #f0abfc;">
+                    <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span id="remoteDjBadge">DJ</span>
+                </button>
+                <button class="icon-btn" id="openThemeBtn" title="Ganti Tema">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                    </svg>
+                </button>
+            </div>
         </header>
 
         <!-- SEARCH BAR -->
@@ -722,7 +731,9 @@
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
                 <input
-                    type="search"
+                    type="text"
+                    inputmode="search"
+                    enterkeyhint="search"
                     id="searchInput"
                     placeholder="Cari lagu karaoke di YouTube..."
                     autocomplete="off"
@@ -831,6 +842,81 @@
             <div class="preset-row" id="presetRow"></div>
         </div>
 
+        <!-- BOTTOM SHEET DJ VISUAL & VIDEOTRON -->
+        <div class="theme-sheet" id="djSheet" style="max-height: 82dvh; overflow-y: auto; gap: 12px;">
+            <div class="sheet-handle"></div>
+            <div class="section-head" style="margin-bottom: 0;">
+                <span class="section-label" style="color: #f0abfc;">DJ Visual Loop &amp; Videotron</span>
+                <button class="text-btn" id="closeDjBtn">Tutup</button>
+            </div>
+
+            <label style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; background:rgba(168,85,247,0.14); border:1px solid rgba(168,85,247,0.35); cursor:pointer;">
+                <div>
+                    <div style="font-size:13px; font-weight:700; color:#fff;">Mode DJ Visual (Loop Muted)</div>
+                    <div style="font-size:11px; color:var(--muted);">Audio YouTube tetap jalan di background</div>
+                </div>
+                <input type="checkbox" id="rDjMode" style="width:20px; height:20px; accent-color:#e879f9;" />
+            </label>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+                <span style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase;">Video Loop (Folder PC)</span>
+                <select id="rDjVideo" style="height:40px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 10px; font-size:13px;">
+                    <option value="">-- Idle Video Default --</option>
+                </select>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px solid var(--border);">
+                <span style="font-size:11px; font-weight:700; color:#f0abfc; text-transform:uppercase;">Teks Videotron</span>
+                <input type="text" id="rVtText" maxlength="200" placeholder="Ketik ucapan / request teks..." style="height:42px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 12px; font-size:13px;" />
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <select id="rVtMode" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
+                        <option value="off">Teks: Mati</option>
+                        <option value="marquee">Mode: Marquee</option>
+                        <option value="static">Mode: Statis</option>
+                    </select>
+                    <select id="rVtEffect" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
+                        <option value="neon">Efek: Neon Glow</option>
+                        <option value="rgb">Efek: RGB Club</option>
+                        <option value="pulse">Efek: Pulse Beat</option>
+                        <option value="clean">Efek: Clean Bold</option>
+                    </select>
+                    <select id="rVtFont" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
+                        <option value="Orbitron">Font: Orbitron</option>
+                        <option value="Audiowide">Font: Audiowide</option>
+                        <option value="Bebas Neue">Font: Bebas Neue</option>
+                        <option value="Anton">Font: Anton</option>
+                        <option value="Righteous">Font: Righteous</option>
+                        <option value="Bungee">Font: Bungee</option>
+                        <option value="Monoton">Font: Monoton</option>
+                        <option value="Tilt Neon">Font: Tilt Neon</option>
+                        <option value="Cinzel">Font: Cinzel</option>
+                        <option value="Syne">Font: Syne</option>
+                    </select>
+                    <select id="rVtPos" class="r-mq-only" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
+                        <option value="bottom">Posisi: Bawah</option>
+                        <option value="center">Posisi: Tengah</option>
+                        <option value="top">Posisi: Atas</option>
+                    </select>
+                    <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
+                        <span>Warna</span>
+                        <input type="color" id="rVtColor" value="#f21375" style="width:28px; height:24px; border:none; background:transparent; cursor:pointer;" />
+                    </label>
+                    <label class="r-mq-only" style="display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
+                        <span>Ukuran</span>
+                        <input type="number" id="rVtSize" min="32" max="140" value="72" style="width:52px; background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:6px; color:#fff; padding:3px 6px; font-size:12px; text-align:center;" />
+                    </label>
+                    <label class="r-mq-only" style="grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
+                        <span>Kecepatan Marquee</span>
+                        <input type="range" id="rVtSpeed" min="1" max="10" value="5" style="flex:1; accent-color:#e879f9;" />
+                    </label>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" id="rVtOffBtn" style="flex:1; height:40px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; font-weight:700; font-size:12px; cursor:pointer;">Matikan Teks</button>
+                    <button type="button" id="rVtApplyBtn" style="flex:2; height:40px; border-radius:10px; border:none; background:linear-gradient(135deg, #c026d3, var(--accent)); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">Kirim ke Layar</button>
+                </div>
+            </div>
+        </div>
+
         <script>
             const THEMES = [
                 { id: "neon", name: "Sendana Neon", hex: "#f21375", rgb: "242, 19, 117", bg: "#08080c" },
@@ -898,13 +984,113 @@
             });
 
             function toggleThemeSheet(open) {
+                document.getElementById("djSheet").classList.remove("open");
                 document.getElementById("sheetBackdrop").classList.toggle("open", open);
                 document.getElementById("themeSheet").classList.toggle("open", open);
             }
 
+            let djSheetOpen = false;
+            let remoteVisual = {
+                djMode: false,
+                video: "",
+                text: "",
+                textMode: "off",
+                textEffect: "neon",
+                textFont: "Orbitron",
+                textColor: "#f21375",
+                textSize: 72,
+                marqueeSpeed: 5,
+                textPosition: "bottom",
+            };
+            let lastDjVideosHash = "";
+
+            function toggleDjSheet(open) {
+                djSheetOpen = open;
+                document.getElementById("themeSheet").classList.remove("open");
+                document.getElementById("sheetBackdrop").classList.toggle("open", open);
+                document.getElementById("djSheet").classList.toggle("open", open);
+                if (open) syncRemoteDjForm();
+            }
+
+            function toggleRemoteMarqueeOnly() {
+                const isStatic = document.getElementById("rVtMode").value === "static";
+                document.querySelectorAll(".r-mq-only").forEach((el) => {
+                    el.style.display = isStatic ? "none" : "";
+                });
+            }
+
+            function syncRemoteDjForm() {
+                document.getElementById("rDjMode").checked = Boolean(remoteVisual.djMode);
+                document.getElementById("rDjVideo").value = remoteVisual.video || "";
+                document.getElementById("rVtText").value = remoteVisual.text || "";
+                document.getElementById("rVtMode").value = remoteVisual.textMode || "off";
+                document.getElementById("rVtEffect").value = remoteVisual.textEffect || "neon";
+                document.getElementById("rVtFont").value = remoteVisual.textFont || "Orbitron";
+                document.getElementById("rVtPos").value = remoteVisual.textPosition || "bottom";
+                document.getElementById("rVtColor").value = remoteVisual.textColor || "#f21375";
+                document.getElementById("rVtSize").value = remoteVisual.textSize || 72;
+                document.getElementById("rVtSpeed").value = remoteVisual.marqueeSpeed || 5;
+                toggleRemoteMarqueeOnly();
+            }
+
+            async function pushRemoteVisual(override = {}) {
+                haptic();
+                const payload = {
+                    ...remoteVisual,
+                    djMode: document.getElementById("rDjMode").checked,
+                    video: document.getElementById("rDjVideo").value,
+                    text: document.getElementById("rVtText").value,
+                    textMode: document.getElementById("rVtMode").value,
+                    textEffect: document.getElementById("rVtEffect").value,
+                    textFont: document.getElementById("rVtFont").value,
+                    textPosition: document.getElementById("rVtPos").value,
+                    textColor: document.getElementById("rVtColor").value,
+                    textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("rVtSize").value, 10) || 72)),
+                    marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("rVtSpeed").value, 10) || 5)),
+                    ...override,
+                };
+                remoteVisual = payload;
+                await fetch("/api/action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "set-visual", payload }),
+                }).catch(() => {});
+            }
+
+            document.getElementById("rVtMode").onchange = toggleRemoteMarqueeOnly;
+
             document.getElementById("openThemeBtn").onclick = () => toggleThemeSheet(true);
             document.getElementById("closeThemeBtn").onclick = () => toggleThemeSheet(false);
-            document.getElementById("sheetBackdrop").onclick = () => toggleThemeSheet(false);
+            document.getElementById("openDjBtn").onclick = () => toggleDjSheet(true);
+            document.getElementById("closeDjBtn").onclick = () => toggleDjSheet(false);
+            document.getElementById("sheetBackdrop").onclick = () => {
+                toggleThemeSheet(false);
+                toggleDjSheet(false);
+            };
+            document.getElementById("rDjMode").onchange = () => {
+                pushRemoteVisual();
+                showToast(document.getElementById("rDjMode").checked ? "Mode DJ Visual aktif" : "Kembali ke Mode Karaoke");
+            };
+            document.getElementById("rDjVideo").onchange = () => {
+                pushRemoteVisual({ djMode: true });
+                document.getElementById("rDjMode").checked = true;
+                showToast("Video loop DJ diganti");
+            };
+            document.getElementById("rVtApplyBtn").onclick = () => {
+                const txt = document.getElementById("rVtText").value.trim();
+                let mode = document.getElementById("rVtMode").value;
+                if (txt && mode === "off") {
+                    mode = "marquee";
+                    document.getElementById("rVtMode").value = "marquee";
+                }
+                pushRemoteVisual({ textMode: mode });
+                showToast("Teks Videotron dikirim ke layar");
+            };
+            document.getElementById("rVtOffBtn").onclick = () => {
+                document.getElementById("rVtMode").value = "off";
+                pushRemoteVisual({ textMode: "off" });
+                showToast("Teks Videotron dimatikan");
+            };
 
             // --- SMOOTH 1:1 MASTER VOLUME SLIDER ---
             const volSlider = document.getElementById("volumeSlider");
@@ -1063,6 +1249,26 @@
                 if (!isDraggingVol && typeof data.volume === "number") {
                     if (data.volume > 0) lastNonZeroVol = data.volume;
                     renderVolume(data.volume);
+                }
+                if (data.visual && typeof data.visual === "object") {
+                    remoteVisual = { ...remoteVisual, ...data.visual };
+                    const badge = document.getElementById("remoteDjBadge");
+                    if (badge) badge.textContent = remoteVisual.djMode ? "DJ ON" : "DJ";
+                    if (!djSheetOpen) syncRemoteDjForm();
+                }
+                if (Array.isArray(data.dj_videos)) {
+                    const vHash = JSON.stringify(data.dj_videos);
+                    if (vHash !== lastDjVideosHash) {
+                        lastDjVideosHash = vHash;
+                        const sel = document.getElementById("rDjVideo");
+                        const cur = remoteVisual.video || "";
+                        sel.innerHTML =
+                            '<option value="">-- Idle Video Default --</option>' +
+                            data.dj_videos
+                                .map((f) => `<option value="${esc(f)}">${esc(f)}</option>`)
+                                .join("");
+                        sel.value = cur;
+                    }
                 }
 
                 const q = Array.isArray(data.queue) ? data.queue : [];

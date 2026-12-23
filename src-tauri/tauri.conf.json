@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Sendana Karaoke Pro",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "identifier": "com.sendana.karaokepro",
   "build": {
     "frontendDist": "../ui"
@@ -21,7 +21,7 @@
     ],
     "resources": {
       "../public/remote.html": "remote.html",
-      "../public/bg.mp4": "bg.mp4",
+      "../public/fonts/*": "fonts/",
       "../public/logo.png": "logo.png",
       "../public/sendana-logo.png": "sendana-logo.png",
       "../public/sendana-logo.ico": "sendana-logo.ico"

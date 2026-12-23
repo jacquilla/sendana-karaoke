@@ -55,19 +55,28 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
           has_venue_logo: data.has_venue_logo !== false,
           next_banner_secs: typeof data.next_banner_secs === 'number' ? data.next_banner_secs : 90,
           end_trigger_secs: typeof data.end_trigger_secs === 'number' ? data.end_trigger_secs : 5,
-          media_version: typeof data.media_version === 'number' ? data.media_version : 1
+          media_version: typeof data.media_version === 'number' ? data.media_version : 1,
+          visual: data.visual || null
         };
         updateHudBranding();
+        updateVideotronOverlay();
       })
       .catch(() => {})
       .finally(() => { stateFetching = false; });
   }
 
-  // 1. Fullscreen Karaoke CSS + HUD styles
+  // 1. Fullscreen Karaoke CSS + HUD + Videotron styles
   function injectStyle() {
-    if (document.getElementById('sendana-karaoke-style')) return;
     const host = document.head || document.documentElement;
     if (!host) return;
+    if (!document.getElementById('sendana-fonts-link')) {
+      const link = document.createElement('link');
+      link.id = 'sendana-fonts-link';
+      link.rel = 'stylesheet';
+      link.href = API_BASE + '/fonts/fonts.css';
+      host.appendChild(link);
+    }
+    if (document.getElementById('sendana-karaoke-style')) return;
     const style = document.createElement('style');
     style.id = 'sendana-karaoke-style';
     style.textContent = `
@@ -92,7 +101,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       body, html { overflow: hidden !important; background-color: #000 !important; margin: 0 !important; padding: 0 !important; }
 
       #sendana-tv-logo {
-        position: fixed; top: 24px; right: 32px; z-index: 2147483646;
+        position: fixed; top: 24px; right: 32px; z-index: 2147483645;
         display: flex; align-items: center; gap: 10px; pointer-events: none;
         font-family: 'Segoe UI', Roboto, Arial, sans-serif;
         color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
@@ -101,7 +110,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       #sendana-tv-logo img { height: 42px; width: auto; filter: drop-shadow(0 0 8px rgba(134,220,61,0.6)); }
 
       #sendana-next-wrapper {
-        position: fixed; bottom: 36px; right: 0; z-index: 2147483647;
+        position: fixed; bottom: 36px; right: 0; z-index: 2147483646;
         display: none; align-items: center; gap: 16px;
         background: linear-gradient(90deg, rgba(15,15,20,0.95), rgba(35,10,25,0.92));
         border-left: 5px solid #f21375; border-radius: 12px 0 0 12px;
@@ -116,8 +125,97 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
         color: #fff; font-weight: 700; font-size: 22px; white-space: nowrap;
         overflow: hidden; text-overflow: ellipsis;
       }
+
+      #sendana-vt-layer {
+        position: fixed; left: 0; right: 0; z-index: 2147483647;
+        pointer-events: none; display: none; overflow: hidden; padding: 18px 0;
+      }
+      #sendana-vt-layer.pos-top { top: 32px; bottom: auto; transform: none; }
+      #sendana-vt-layer.pos-center, #sendana-vt-layer.mode-static { top: 50%; bottom: auto; transform: translateY(-50%); }
+      #sendana-vt-layer.pos-bottom { top: auto; bottom: 48px; transform: none; }
+      #sendana-vt-mq { display: none; width: 100%; overflow: hidden; white-space: nowrap; }
+      #sendana-vt-mq-track {
+        display: inline-block; padding-left: 100vw; will-change: transform;
+        animation: sendanaVtScroll var(--svt-dur, 14s) linear infinite;
+      }
+      @keyframes sendanaVtScroll { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-100%,0,0); } }
+      #sendana-vt-static {
+        display: none; width: 100%; max-width: 90vw; margin: 0 auto; text-align: center;
+        padding: 0 3vw; box-sizing: border-box; overflow-wrap: break-word; word-wrap: break-word;
+        text-wrap: balance; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .svt-text {
+        font-family: var(--svt-font, 'Orbitron'), sans-serif;
+        font-size: var(--svt-size, 72px); font-weight: 800; letter-spacing: 3px;
+        line-height: 1.15; color: #fff; text-transform: uppercase;
+      }
+      .svt-effect-neon {
+        color: #fff;
+        text-shadow: 0 0 8px #fff, 0 0 18px var(--svt-color, #f21375), 0 0 36px var(--svt-color, #f21375), 0 0 64px var(--svt-color, #f21375);
+      }
+      .svt-effect-rgb {
+        background: linear-gradient(90deg, #ff007f, #ffae00, #00ff88, #00d4ff, #9d4edd, #ff007f);
+        background-size: 200% auto; -webkit-background-clip: text; background-clip: text;
+        color: transparent; filter: drop-shadow(0 0 14px rgba(255,255,255,0.35));
+        animation: sendanaVtRgb 3s linear infinite;
+      }
+      @keyframes sendanaVtRgb { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+      .svt-effect-pulse {
+        color: #fff;
+        text-shadow: 0 0 12px var(--svt-color, #f21375), 0 0 32px var(--svt-color, #f21375), 0 4px 16px rgba(0,0,0,0.9);
+        animation: sendanaVtPulse 0.65s ease-in-out infinite alternate;
+      }
+      @keyframes sendanaVtPulse { 0% { opacity: 0.72; transform: scale(0.97); } 100% { opacity: 1; transform: scale(1.03); } }
+      .svt-effect-clean {
+        color: var(--svt-color, #fff);
+        text-shadow: 0 4px 18px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.9);
+      }
     `;
     host.appendChild(style);
+  }
+
+  function updateVideotronOverlay() {
+    const layer = document.getElementById('sendana-vt-layer');
+    const mq = document.getElementById('sendana-vt-mq');
+    const mqTrack = document.getElementById('sendana-vt-mq-track');
+    const stEl = document.getElementById('sendana-vt-static');
+    if (!layer || !mq || !mqTrack || !stEl) return;
+    const v = window.__SENDANA_STATE.visual;
+    const txt = v && typeof v.text === 'string' ? v.text.trim() : '';
+    const mode = v && v.textMode ? v.textMode : 'off';
+    if (!v || mode === 'off' || !txt) {
+      layer.style.display = 'none';
+      return;
+    }
+    layer.style.display = 'block';
+    const root = document.documentElement;
+    root.style.setProperty('--svt-font', '"' + (v.textFont || 'Orbitron') + '"');
+    root.style.setProperty('--svt-color', v.textColor || '#f21375');
+    const speed = Math.max(1, Math.min(10, Number(v.marqueeSpeed) || 5));
+    root.style.setProperty('--svt-dur', Math.max(4, 24 - speed * 2) + 's');
+    const effClass = 'svt-text svt-effect-' + (v.textEffect || 'neon');
+
+    if (mode === 'marquee') {
+      layer.className = 'pos-' + (v.textPosition || 'bottom');
+      root.style.setProperty('--svt-size', (v.textSize || 72) + 'px');
+      stEl.style.display = 'none';
+      mq.style.display = 'block';
+      mqTrack.className = effClass;
+      if (mqTrack.textContent !== txt) mqTrack.textContent = txt;
+    } else {
+      layer.className = 'mode-static';
+      const len = txt.length;
+      let autoSize = 'clamp(28px, 3.8vw, 56px)';
+      if (len <= 12) autoSize = 'clamp(64px, 11vw, 150px)';
+      else if (len <= 28) autoSize = 'clamp(52px, 8.5vw, 120px)';
+      else if (len <= 60) autoSize = 'clamp(42px, 6.5vw, 92px)';
+      else if (len <= 110) autoSize = 'clamp(34px, 5vw, 72px)';
+      root.style.setProperty('--svt-size', autoSize);
+      mq.style.display = 'none';
+      stEl.style.display = '-webkit-box';
+      stEl.className = effClass;
+      stEl.textContent = txt;
+    }
   }
 
   function updateHudBranding() {
@@ -172,6 +270,21 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       wrap.appendChild(label);
       wrap.appendChild(text);
       document.body.appendChild(wrap);
+    }
+    if (!document.getElementById('sendana-vt-layer')) {
+      const layer = document.createElement('div');
+      layer.id = 'sendana-vt-layer';
+      const mq = document.createElement('div');
+      mq.id = 'sendana-vt-mq';
+      const mqTrack = document.createElement('span');
+      mqTrack.id = 'sendana-vt-mq-track';
+      mq.appendChild(mqTrack);
+      const stEl = document.createElement('div');
+      stEl.id = 'sendana-vt-static';
+      layer.appendChild(mq);
+      layer.appendChild(stEl);
+      document.body.appendChild(layer);
+      updateVideotronOverlay();
     }
   }
 

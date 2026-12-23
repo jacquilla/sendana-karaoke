@@ -2859,7 +2859,7 @@ dependencies = [
 
 [[package]]
 name = "sendana-karaoke"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "adblock",
  "axum",
@@ -2871,6 +2871,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tokio",
+ "tower",
  "tower-http",
  "webview2-com",
  "windows",

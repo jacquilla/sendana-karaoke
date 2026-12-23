@@ -1576,6 +1576,31 @@
                     </button>
                     <button
                         class="adblock-btn"
+                        id="djVisualBtn"
+                        style="border-color: rgba(168, 85, 247, 0.55); color: #e879f9;"
+                        title="Mode DJ Visual Loop & Teks Videotron Club"
+                    >
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span id="djVisualBtnLabel">DJ &amp; Teks</span>
+                    </button>
+                    <button
+                        class="adblock-btn"
+                        id="appUpdateBtn"
+                        style="display: none; border-color: rgba(16, 185, 129, 0.55); color: #34d399;"
+                        title="Update aplikasi Sendana Karaoke Pro"
+                    >
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span id="appUpdateLabel">Update</span>
+                    </button>
+                    <button
+                        class="adblock-btn"
                         id="updateAdblockBtn"
                         title="Update Filter uBlock Origin & AdGuard"
                     >
@@ -1638,13 +1663,116 @@
                             <label style="display:flex; flex-direction:column; gap:4px;"><span>Banner NEXT (detik sebelum habis)</span><input type="number" id="cfgNextBannerSecs" min="0" max="600" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
                             <label style="display:flex; flex-direction:column; gap:4px;"><span>Trigger Lagu Selesai (detik)</span><input type="number" id="cfgEndTriggerSecs" min="1" max="30" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
                             <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;"><span>Kata Kunci Awal YouTube (boleh kosong)</span><input type="text" id="cfgDefaultSearch" placeholder="karaoke" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
+                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;"><span>Folder Video DJ Loop di PC (untuk daftar di Remote HP)</span><input type="text" id="cfgDjVideoDir" placeholder="Contoh: D:\DJ-Visuals" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
                         </div>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="cfgAppendKaraoke" /><span>Otomatis tambahkan "karaoke" saat pencarian dari Remote HP</span></label>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08);">
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="cfgAutoCheckUpdate" /><span>Cek update otomatis saat aplikasi dibuka</span></label>
+                            <button type="button" id="manualCheckUpdateBtn" class="adblock-btn" style="padding:5px 12px;">Cek Update Sekarang</button>
+                        </div>
                     </div>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid rgba(255,255,255,0.08);">
                     <button id="closeAppSettingsBtn" class="adblock-btn">Tutup</button>
                     <button id="saveAppSettingsBtn" class="adblock-btn" style="border-color:var(--accent, #f21375);">Simpan Pengaturan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DJ Visual Loop & Videotron Text Modal -->
+        <div id="djVisualModal" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,0.75); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:20px;">
+            <div style="width:100%; max-width:560px; max-height:88vh; overflow-y:auto; background:rgba(16,16,24,0.96); border:1px solid rgba(168,85,247,0.35); border-radius:16px; color:#fff; font-family:inherit; box-shadow:0 24px 60px rgba(0,0,0,0.7);">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid rgba(255,255,255,0.08);">
+                    <strong style="font-size:15px; letter-spacing:0.5px;">DJ Visual Loop &amp; Videotron Club</strong>
+                    <button id="closeDjVisualX" style="background:none; border:none; color:#9ca3af; font-size:20px; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:16px 20px; display:flex; flex-direction:column; gap:14px; font-size:12px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:12px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3);">
+                        <div>
+                            <div style="font-weight:700; font-size:13px;">Mode DJ Visual (Seamless Loop)</div>
+                            <div style="font-size:11px; color:#9ca3af;">Video visual selalu muted; audio YouTube tetap berjalan di background.</div>
+                        </div>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
+                            <input type="checkbox" id="djModeToggle" style="width:18px; height:18px; accent-color:#e879f9;" />
+                            <span>AKTIF</span>
+                        </label>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="color:#9ca3af; font-weight:600;">Pilih Video Loop (dari Folder PC)</span>
+                            <button type="button" id="refreshDjVideosBtn" class="adblock-btn" style="padding:3px 10px; font-size:11px;">Refresh List</button>
+                        </div>
+                        <select id="djVideoSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:8px 10px;">
+                            <option value="">-- Gunakan Idle Video Default --</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+                        <strong style="font-size:12px; color:#e879f9;">Teks Videotron (Marquee / Statis)</strong>
+                        <input type="text" id="vtTextInput" maxlength="200" placeholder="Contoh: HAPPY BIRTHDAY RINA! · LIVE DJ SET TONIGHT" style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:9px 12px; font-size:13px;" />
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Mode Teks</span>
+                                <select id="vtModeSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
+                                    <option value="off">Mati (Off)</option>
+                                    <option value="marquee">Marquee (Running Text)</option>
+                                    <option value="static">Statis (Diam)</option>
+                                </select>
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Efek Club</span>
+                                <select id="vtEffectSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
+                                    <option value="neon">Neon Glow</option>
+                                    <option value="rgb">RGB Club</option>
+                                    <option value="pulse">Strobe / Pulse</option>
+                                    <option value="clean">Clean Bold</option>
+                                </select>
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Font Nightlife (Offline)</span>
+                                <select id="vtFontSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
+                                    <option value="Orbitron">Orbitron (Cyberpunk)</option>
+                                    <option value="Audiowide">Audiowide (Electro)</option>
+                                    <option value="Bebas Neue">Bebas Neue (Videotron)</option>
+                                    <option value="Anton">Anton (Heavy Rave)</option>
+                                    <option value="Righteous">Righteous (Retro Lounge)</option>
+                                    <option value="Bungee">Bungee (Street Club)</option>
+                                    <option value="Monoton">Monoton (Neon Tube)</option>
+                                    <option value="Tilt Neon">Tilt Neon (Modern Sign)</option>
+                                    <option value="Cinzel">Cinzel (VIP Luxury)</option>
+                                    <option value="Syne">Syne (EDM Festival)</option>
+                                </select>
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Posisi Layar</span>
+                                <select id="vtPositionSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
+                                    <option value="bottom">Bawah (Videotron)</option>
+                                    <option value="center">Tengah Layar</option>
+                                    <option value="top">Atas Layar</option>
+                                </select>
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Warna Teks / Neon</span>
+                                <input type="color" id="vtColorInput" value="#f21375" style="width:100%; height:34px; border:1px solid rgba(255,255,255,0.16); border-radius:8px; background:transparent; cursor:pointer;" />
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:4px;">
+                                <span>Ukuran Font (32-140 px)</span>
+                                <input type="number" id="vtSizeInput" min="32" max="140" value="72" style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;" />
+                            </label>
+                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;">
+                                <span>Kecepatan Marquee (1 = lambat, 10 = cepat)</span>
+                                <input type="range" id="vtSpeedInput" min="1" max="10" value="5" class="styled-range" />
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:8px; padding:12px 20px; border-top:1px solid rgba(255,255,255,0.08);">
+                    <button id="clearVtTextBtn" class="adblock-btn">Matikan Teks</button>
+                    <div style="display:flex; gap:8px;">
+                        <button id="closeDjVisualBtn" class="adblock-btn">Tutup</button>
+                        <button id="applyDjVisualBtn" class="adblock-btn" style="border-color:#e879f9; color:#f5d0fe;">Terapkan ke Layar</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2529,7 +2657,9 @@
                 document.getElementById("cfgNextBannerSecs").value = cfg.next_banner_secs ?? 90;
                 document.getElementById("cfgEndTriggerSecs").value = cfg.end_trigger_secs ?? 5;
                 document.getElementById("cfgDefaultSearch").value = cfg.default_search_query || "";
+                document.getElementById("cfgDjVideoDir").value = cfg.dj_video_dir || "";
                 document.getElementById("cfgAppendKaraoke").checked = cfg.append_karaoke_suffix !== false;
+                document.getElementById("cfgAutoCheckUpdate").checked = cfg.auto_check_update !== false;
             }
 
             function setAppSettingsOpen(open) {
@@ -2572,7 +2702,9 @@
                     next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
                     end_trigger_secs: Number.isNaN(endVal) ? 5 : Math.min(30, Math.max(1, endVal)),
                     default_search_query: document.getElementById("cfgDefaultSearch").value,
+                    dj_video_dir: document.getElementById("cfgDjVideoDir").value,
                     append_karaoke_suffix: document.getElementById("cfgAppendKaraoke").checked,
+                    auto_check_update: document.getElementById("cfgAutoCheckUpdate").checked,
                 };
                 try {
                     const updated = await invoke("save_config", { newConfig: payload });
@@ -2645,6 +2777,161 @@
 
             listen("config-updated", (e) => applyAppConfigToUi(e.payload));
 
+            // --- DJ VISUAL LOOP & VIDEOTRON CLUB MODAL ---
+            const djVisualModal = document.getElementById("djVisualModal");
+            let stageVisual = {
+                djMode: false,
+                video: "",
+                text: "",
+                textMode: "off",
+                textEffect: "neon",
+                textFont: "Orbitron",
+                textColor: "#f21375",
+                textSize: 72,
+                marqueeSpeed: 5,
+                textPosition: "bottom",
+            };
+
+            function toggleCtrlMarqueeOnly() {
+                const isStatic = document.getElementById("vtModeSelect").value === "static";
+                ["vtPositionSelect", "vtSizeInput", "vtSpeedInput"].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el && el.closest("label")) {
+                        el.closest("label").style.display = isStatic ? "none" : "flex";
+                    }
+                });
+            }
+
+            document.getElementById("vtModeSelect").addEventListener("change", toggleCtrlMarqueeOnly);
+
+            function syncDjVisualUi(vis) {
+                if (!vis) return;
+                stageVisual = { ...stageVisual, ...vis };
+                document.getElementById("djModeToggle").checked = Boolean(stageVisual.djMode);
+                document.getElementById("djVideoSelect").value = stageVisual.video || "";
+                document.getElementById("vtTextInput").value = stageVisual.text || "";
+                document.getElementById("vtModeSelect").value = stageVisual.textMode || "off";
+                document.getElementById("vtEffectSelect").value = stageVisual.textEffect || "neon";
+                document.getElementById("vtFontSelect").value = stageVisual.textFont || "Orbitron";
+                document.getElementById("vtPositionSelect").value = stageVisual.textPosition || "bottom";
+                document.getElementById("vtColorInput").value = stageVisual.textColor || "#f21375";
+                document.getElementById("vtSizeInput").value = stageVisual.textSize || 72;
+                document.getElementById("vtSpeedInput").value = stageVisual.marqueeSpeed || 5;
+                toggleCtrlMarqueeOnly();
+                const lbl = document.getElementById("djVisualBtnLabel");
+                if (lbl) lbl.textContent = stageVisual.djMode ? "DJ: ON" : "DJ & Teks";
+            }
+
+            async function refreshDjVideoOptions() {
+                if (!hasTauri) return;
+                try {
+                    const list = await invoke("list_dj_videos");
+                    const sel = document.getElementById("djVideoSelect");
+                    const cur = stageVisual.video || "";
+                    sel.innerHTML =
+                        '<option value="">-- Gunakan Idle Video Default --</option>' +
+                        (Array.isArray(list) ? list : [])
+                            .map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
+                            .join("");
+                    sel.value = cur;
+                } catch (_) {}
+            }
+
+            function setDjVisualOpen(open) {
+                appSettingsOpen = open;
+                if (open) {
+                    refreshDjVideoOptions();
+                    syncDjVisualUi(stageVisual);
+                }
+                djVisualModal.style.display = open ? "flex" : "none";
+                syncBrowseBounds();
+            }
+
+            document.getElementById("djVisualBtn").addEventListener("click", () => setDjVisualOpen(true));
+            document.getElementById("closeDjVisualBtn").addEventListener("click", () => setDjVisualOpen(false));
+            document.getElementById("closeDjVisualX").addEventListener("click", () => setDjVisualOpen(false));
+            document.getElementById("refreshDjVideosBtn").addEventListener("click", async () => {
+                await refreshDjVideoOptions();
+                showToast("Daftar video DJ diperbarui");
+            });
+
+            async function pushDjVisualFromForm() {
+                const next = {
+                    djMode: document.getElementById("djModeToggle").checked,
+                    video: document.getElementById("djVideoSelect").value,
+                    text: document.getElementById("vtTextInput").value,
+                    textMode: document.getElementById("vtModeSelect").value,
+                    textEffect: document.getElementById("vtEffectSelect").value,
+                    textFont: document.getElementById("vtFontSelect").value,
+                    textPosition: document.getElementById("vtPositionSelect").value,
+                    textColor: document.getElementById("vtColorInput").value,
+                    textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("vtSizeInput").value, 10) || 72)),
+                    marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("vtSpeedInput").value, 10) || 5)),
+                };
+                if (hasTauri) {
+                    const updated = await invoke("set_stage_visual", { visual: next });
+                    syncDjVisualUi(updated);
+                }
+            }
+
+            document.getElementById("applyDjVisualBtn").addEventListener("click", async () => {
+                await pushDjVisualFromForm();
+                showToast("Tampilan DJ & Videotron diterapkan");
+            });
+            document.getElementById("clearVtTextBtn").addEventListener("click", async () => {
+                document.getElementById("vtModeSelect").value = "off";
+                await pushDjVisualFromForm();
+                showToast("Teks Videotron dimatikan");
+            });
+            listen("visual-updated", (e) => syncDjVisualUi(e.payload));
+
+            // --- LEAN UPDATE CHECKER (OPTIONAL AUTO + MANUAL) ---
+            async function runUpdateCheck(manual = false) {
+                if (!hasTauri) return;
+                const manualBtn = document.getElementById("manualCheckUpdateBtn");
+                if (manual && manualBtn) {
+                    manualBtn.disabled = true;
+                    manualBtn.textContent = "Memeriksa...";
+                }
+                try {
+                    const info = await invoke("check_app_update");
+                    if (info && info.available && info.downloadUrl) {
+                        const btn = document.getElementById("appUpdateBtn");
+                        const lbl = document.getElementById("appUpdateLabel");
+                        lbl.textContent = "Update v" + info.latestVersion;
+                        btn.style.display = "";
+                        btn.onclick = async () => {
+                            if (btn.disabled) return;
+                            btn.disabled = true;
+                            lbl.textContent = "Mengunduh...";
+                            showToast("Mengunduh installer v" + info.latestVersion + "...");
+                            try {
+                                await invoke("install_app_update", { downloadUrl: info.downloadUrl });
+                                lbl.textContent = "Memasang...";
+                            } catch (err) {
+                                btn.disabled = false;
+                                lbl.textContent = "Update v" + info.latestVersion;
+                                showToast("Gagal update: " + String(err));
+                            }
+                        };
+                        if (manual) {
+                            showToast("Versi baru v" + info.latestVersion + " tersedia! Klik tombol Update di atas.");
+                        }
+                    } else if (manual) {
+                        showToast("Aplikasi sudah versi terbaru (v" + (info?.currentVersion || "2.1.0") + ")");
+                    }
+                } catch (err) {
+                    if (manual) showToast("Gagal cek update: " + String(err));
+                } finally {
+                    if (manual && manualBtn) {
+                        manualBtn.disabled = false;
+                        manualBtn.textContent = "Cek Update Sekarang";
+                    }
+                }
+            }
+
+            document.getElementById("manualCheckUpdateBtn").addEventListener("click", () => runUpdateCheck(true));
+
             // --- INIT ---
             applyVolumeUI(100);
             renderQueue();
@@ -2657,11 +2944,18 @@
                 applyThemeVars();
                 applyThemeAssetsFromPrefs();
                 try {
-                    const cfg = await invoke("get_config");
+                    const [cfg, vis] = await Promise.all([
+                        invoke("get_config"),
+                        invoke("get_stage_visual"),
+                    ]);
                     if (cfg) {
                         applyAppConfigToUi(cfg);
                         if (typeof cfg.default_volume === "number") applyVolumeUI(cfg.default_volume);
+                        if (cfg.auto_check_update !== false) {
+                            setTimeout(() => runUpdateCheck(false), 2000);
+                        }
                     }
+                    if (vis) syncDjVisualUi(vis);
                 } catch (_) {}
             })();
         </script>

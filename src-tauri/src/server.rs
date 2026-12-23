@@ -21,9 +21,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::broadcast;
+use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
-use crate::config::{detect_image_format, normalize_video_ext, AppConfig, ThemeConfig};
+use crate::config::{detect_image_format, normalize_video_ext, AppConfig, StageVisualState, ThemeConfig};
 use crate::yt_search::search_youtube;
 
 const MAX_IDLE_VIDEO_BYTES: usize = 200 * 1024 * 1024; // 200 MB
@@ -70,6 +71,7 @@ pub struct QueueItem {
 pub struct SharedState {
     pub queue: Vec<QueueItem>,
     pub volume: u8,
+    pub visual: StageVisualState,
 }
 
 impl SharedState {
@@ -151,25 +153,33 @@ struct StatusResponse {
     volume: u8,
     remote_title: String,
     append_karaoke_suffix: bool,
+    visual: StageVisualState,
+    dj_videos: Vec<String>,
 }
 
 fn build_status_snapshot(
     shared: &Arc<Mutex<SharedState>>,
     config: &Arc<Mutex<AppConfig>>,
 ) -> StatusResponse {
-    let (queue, volume) = {
+    let (queue, volume, visual) = {
         let guard = shared.lock().unwrap();
-        (guard.queue.clone(), guard.volume)
+        (guard.queue.clone(), guard.volume, guard.visual.clone())
     };
-    let (remote_title, append_karaoke_suffix) = {
+    let (remote_title, append_karaoke_suffix, dj_videos) = {
         let cfg = config.lock().unwrap();
-        (cfg.remote_title.clone(), cfg.append_karaoke_suffix)
+        (
+            cfg.remote_title.clone(),
+            cfg.append_karaoke_suffix,
+            cfg.list_dj_videos(),
+        )
     };
     StatusResponse {
         queue,
         volume,
         remote_title,
         append_karaoke_suffix,
+        visual,
+        dj_videos,
     }
 }
 
@@ -196,6 +206,7 @@ struct PlayerStateResponse {
     next_banner_secs: u32,
     end_trigger_secs: u32,
     media_version: u64,
+    visual: StageVisualState,
 }
 
 async fn add_cache_control(req: axum::extract::Request, next: Next) -> Response {
@@ -290,7 +301,7 @@ pub async fn start_http_server(
             "/sendana-logo.ico",
             ServeFile::new(assets_dir.join("sendana-logo.ico")),
         )
-        .route_service("/bg.mp4", ServeFile::new(assets_dir.join("bg.mp4")))
+        .nest_service("/fonts", ServeDir::new(assets_dir.join("fonts")))
         .layer(middleware::from_fn(add_cache_control));
 
     let router = Router::new()
@@ -305,6 +316,7 @@ pub async fn start_http_server(
         .route("/api/action", post(handle_action))
         .route("/media/idle-video", get(handle_media_idle_video))
         .route("/media/venue-logo", get(handle_media_venue_logo))
+        .route("/media/dj-video/{filename}", get(handle_media_dj_video))
         .nest_service("/custom-media", ServeDir::new(media_dir))
         .route(
             "/internal/add-song",
@@ -420,10 +432,10 @@ async fn handle_player_state(
     req_headers: HeaderMap,
     State(state): State<ServerState>,
 ) -> Response {
-    let (volume, next_song) = {
+    let (volume, next_song, visual) = {
         let guard = state.shared.lock().unwrap();
         let next = guard.queue.get(1).map(|q| q.title.clone()).unwrap_or_default();
-        (guard.volume, next)
+        (guard.volume, next, guard.visual.clone())
     };
     let (venue_name, has_venue_logo, next_banner_secs, end_trigger_secs, media_version) = {
         let cfg = state.config.lock().unwrap();
@@ -443,6 +455,7 @@ async fn handle_player_state(
         next_banner_secs,
         end_trigger_secs,
         media_version,
+        visual,
     })
     .into_response();
     attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_YT_ORIGINS, "Content-Type");
@@ -460,12 +473,45 @@ async fn handle_media_idle_video(State(state): State<ServerState>) -> Response {
         Some(name) if AppConfig::custom_media_exists(&state.data_dir, &name) => {
             format!("/custom-media/{name}?v={version}")
         }
-        _ => format!("/bg.mp4?v={version}"),
+        _ => return StatusCode::NOT_FOUND.into_response(),
     };
     let mut resp = Redirect::temporary(&target).into_response();
     resp.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     resp
+}
+
+async fn handle_media_dj_video(
+    AxumPath(filename): AxumPath<String>,
+    State(state): State<ServerState>,
+    req: axum::extract::Request,
+) -> Response {
+    if filename.is_empty()
+        || filename.contains('/')
+        || filename.contains('\\')
+        || filename.contains("..")
+    {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let dj_dir = {
+        state.config.lock().unwrap().dj_video_dir.trim().to_string()
+    };
+    if dj_dir.is_empty() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let path = PathBuf::from(&dj_dir).join(&filename);
+    let valid_ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .and_then(normalize_video_ext)
+        .is_some();
+    if !valid_ext || !path.is_file() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match ServeFile::new(path).oneshot(req).await {
+        Ok(resp) => resp.into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
 }
 
 async fn handle_media_venue_logo(State(state): State<ServerState>) -> Response {
@@ -789,6 +835,22 @@ async fn handle_action(
             let _ = state
                 .app
                 .emit_to("controller-ui", "remote-delete-song", idx);
+        }
+        "set-visual" => {
+            let Ok(next_visual) = serde_json::from_value::<StageVisualState>(body.payload) else {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "error": "Payload visual DJ tidak valid" })),
+                )
+                    .into_response();
+            };
+            crate::apply_stage_visual(
+                &state.app,
+                &state.shared,
+                &state.config,
+                &state.sse_tx,
+                next_visual,
+            );
         }
         _ => {
             return (

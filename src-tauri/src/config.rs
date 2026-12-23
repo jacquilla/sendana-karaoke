@@ -28,6 +28,9 @@ pub struct AppConfig {
     pub end_trigger_secs: u32,
     pub default_search_query: String,
     pub append_karaoke_suffix: bool,
+    pub auto_check_update: bool,
+    /// Local PC folder path scanned for DJ seamless loop videos (.mp4/.webm/.mov/.m4v).
+    pub dj_video_dir: String,
     /// Monotonic counter bumped whenever idle_video or venue_logo changes to bust caches.
     pub media_version: u64,
 }
@@ -36,8 +39,8 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             venue_name: "SENDANA KTV".to_string(),
-            welcome_top: "WELCOME TO".to_string(),
-            welcome_bottom: "SENDANA CAFE".to_string(),
+            welcome_top: String::new(),
+            welcome_bottom: String::new(),
             venue_logo: None,
             idle_video: None,
             remote_title: "Poetra Robinson".to_string(),
@@ -48,6 +51,8 @@ impl Default for AppConfig {
             end_trigger_secs: 5,
             default_search_query: "karaoke".to_string(),
             append_karaoke_suffix: true,
+            auto_check_update: true,
+            dj_video_dir: String::new(),
             media_version: 1,
         }
     }
@@ -61,6 +66,7 @@ impl AppConfig {
         self.remote_title = self.remote_title.chars().take(80).collect();
         self.credit_text = self.credit_text.chars().take(100).collect();
         self.default_search_query = self.default_search_query.chars().take(100).collect();
+        self.dj_video_dir = self.dj_video_dir.trim().chars().take(400).collect();
 
         if self.port < 1024 {
             self.port = 3000;
@@ -79,6 +85,39 @@ impl AppConfig {
                 self.venue_logo = None;
             }
         }
+    }
+
+    /// Scans `dj_video_dir` (non-recursive) and returns sorted safe video filenames.
+    pub fn list_dj_videos(&self) -> Vec<String> {
+        let dir = self.dj_video_dir.trim();
+        if dir.is_empty() {
+            return Vec::new();
+        }
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return Vec::new();
+        };
+        let mut list: Vec<String> = entries
+            .flatten()
+            .filter_map(|e| {
+                let path = e.path();
+                if !path.is_file() {
+                    return None;
+                }
+                let name = e.file_name().to_str()?.to_string();
+                let ext = path.extension().and_then(|s| s.to_str())?;
+                if normalize_video_ext(ext).is_some()
+                    && !name.contains('/')
+                    && !name.contains('\\')
+                    && !name.contains("..")
+                {
+                    Some(name)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        list.sort_by_key(|s| s.to_lowercase());
+        list
     }
 
     pub fn load(data_dir: &Path) -> Self {
@@ -348,5 +387,115 @@ mod tests {
         assert_eq!(theme.bg_asset, None);
         assert_eq!(theme.deck_asset.as_deref(), Some("theme-deck.png"));
         assert_eq!(theme.logo_asset, None);
+    }
+
+    #[test]
+    fn stage_visual_state_sanitizes_inputs() {
+        let mut st = StageVisualState {
+            dj_mode: true,
+            video: "../evil.mp4".to_string(),
+            text: "Happy Birthday!".to_string(),
+            text_mode: "invalid".to_string(),
+            text_effect: "hack".to_string(),
+            text_font: "Comic Sans".to_string(),
+            text_color: "not-a-color".to_string(),
+            text_size: 250,
+            marquee_speed: 99,
+            text_position: "left".to_string(),
+        };
+        st.sanitize();
+        assert_eq!(st.video, "");
+        assert_eq!(st.text_mode, "off");
+        assert_eq!(st.text_effect, "neon");
+        assert_eq!(st.text_font, "Orbitron");
+        assert_eq!(st.text_color, "#f21375");
+        assert_eq!(st.text_size, 140);
+        assert_eq!(st.marquee_speed, 10);
+        assert_eq!(st.text_position, "bottom");
+    }
+}
+
+pub const ALLOWED_DJ_FONTS: &[&str] = &[
+    "Orbitron",
+    "Audiowide",
+    "Bebas Neue",
+    "Anton",
+    "Righteous",
+    "Bungee",
+    "Monoton",
+    "Tilt Neon",
+    "Cinzel",
+    "Syne",
+];
+
+/// Real-time DJ / Videotron stage state (synced via SSE to Remote HP & Tauri events to Player/Controller).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct StageVisualState {
+    /// When true, Player Stage displays the muted seamless loop video while YouTube audio continues in background.
+    pub dj_mode: bool,
+    /// Selected video filename from `AppConfig::dj_video_dir` (empty = use custom idle video if set).
+    pub video: String,
+    /// Videotron text message (guest request, birthday shoutout, DJ name, promo).
+    pub text: String,
+    /// "off" | "marquee" | "static"
+    pub text_mode: String,
+    /// "neon" | "rgb" | "pulse" | "clean"
+    pub text_effect: String,
+    /// One of the 10 bundled offline nightlife fonts.
+    pub text_font: String,
+    /// Hex color (#RRGGBB) used for Neon / Clean / Pulse effects.
+    pub text_color: String,
+    /// Font size in px (32..=140).
+    pub text_size: u8,
+    /// Marquee speed level (1..=10).
+    pub marquee_speed: u8,
+    /// "top" | "center" | "bottom"
+    pub text_position: String,
+}
+
+impl Default for StageVisualState {
+    fn default() -> Self {
+        Self {
+            dj_mode: false,
+            video: String::new(),
+            text: String::new(),
+            text_mode: "off".to_string(),
+            text_effect: "neon".to_string(),
+            text_font: "Orbitron".to_string(),
+            text_color: "#f21375".to_string(),
+            text_size: 72,
+            marquee_speed: 5,
+            text_position: "bottom".to_string(),
+        }
+    }
+}
+
+impl StageVisualState {
+    pub fn sanitize(&mut self) {
+        self.text = self.text.trim().chars().take(200).collect();
+        let v = self.video.trim();
+        if v.contains('/') || v.contains('\\') || v.contains("..") {
+            self.video = String::new();
+        } else {
+            self.video = v.chars().take(200).collect();
+        }
+        if !matches!(self.text_mode.as_str(), "off" | "marquee" | "static") {
+            self.text_mode = "off".to_string();
+        }
+        if !matches!(self.text_effect.as_str(), "neon" | "rgb" | "pulse" | "clean") {
+            self.text_effect = "neon".to_string();
+        }
+        if !ALLOWED_DJ_FONTS.contains(&self.text_font.as_str()) {
+            self.text_font = "Orbitron".to_string();
+        }
+        if !is_valid_hex_color(&self.text_color) {
+            self.text_color = "#f21375".to_string();
+        }
+        self.text_size = self.text_size.clamp(32, 140);
+        self.marquee_speed = self.marquee_speed.clamp(1, 10);
+        if !matches!(self.text_position.as_str(), "top" | "center" | "bottom") {
+            self.text_position = "bottom".to_string();
+        }
     }
 }

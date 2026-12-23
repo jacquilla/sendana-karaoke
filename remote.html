@@ -6,11 +6,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
         />
-        <title>Poetra Robinson</title>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
-            rel="stylesheet"
-        />
+        <title></title>
         <style>
             :root {
                 --bg-matte: #050505;
@@ -22,7 +18,7 @@
                 padding: 0;
                 background-color: var(--bg-matte);
                 color: #fff;
-                font-family: "Chakra Petch", sans-serif;
+                font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
                 display: flex;
                 flex-direction: column;
                 height: 100dvh;
@@ -531,20 +527,20 @@
             </div>
         </div>
 
-        <div class="search-box">
+        <form class="search-box" id="searchForm">
             <div class="input-wrapper">
                 <input
-                    type="text"
+                    type="search"
                     id="searchInput"
                     placeholder="Cari lagu karaoke di YouTube..."
-                    oninput="toggleClearBtn()"
+                    enterkeyhint="search"
                 />
-                <span class="clear-btn" id="clearBtn" onclick="clearSearch()"
+                <span class="clear-btn" id="clearBtn" role="button" aria-label="Hapus pencarian"
                     >✖</span
                 >
             </div>
-            <button onclick="doSearch()">CARI</button>
-        </div>
+            <button type="submit">CARI</button>
+        </form>
 
         <div class="main-content">
             <div id="searchSection" style="display: none">
@@ -631,164 +627,249 @@
         </div>
 
         <script>
+            let lastQueueSignature = "";
+            let appendKaraokeSuffix = true;
+            let toastTimer = null;
+
+            const searchForm = document.getElementById("searchForm");
+            const searchInput = document.getElementById("searchInput");
+            const clearBtn = document.getElementById("clearBtn");
+            const searchSection = document.getElementById("searchSection");
+            const searchResults = document.getElementById("searchResults");
+            const remoteQueue = document.getElementById("remoteQueue");
+
             function toggleClearBtn() {
-                const input = document.getElementById("searchInput");
-                const btn = document.getElementById("clearBtn");
-                btn.style.display = input.value.length > 0 ? "block" : "none";
+                clearBtn.style.display = searchInput.value.length > 0 ? "block" : "none";
             }
 
             function clearSearch() {
-                const input = document.getElementById("searchInput");
-                input.value = "";
+                searchInput.value = "";
                 toggleClearBtn();
-                input.focus();
+                searchInput.focus();
+            }
+
+            searchInput.addEventListener("input", toggleClearBtn);
+            clearBtn.addEventListener("click", clearSearch);
+            searchForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                doSearch();
+            });
+
+            function renderMessage(container, text, color) {
+                container.textContent = "";
+                const p = document.createElement("p");
+                p.style.cssText =
+                    "color:" + color + "; text-align:center; font-size:12px; font-weight:600; margin:16px 0; letter-spacing:0.5px;";
+                p.textContent = text;
+                container.appendChild(p);
             }
 
             async function fetchPlaylist() {
                 try {
-                    const res = await fetch("/api/status");
+                    const res = await fetch("/api/status", { cache: "no-store" });
+                    if (!res.ok) return;
                     const data = await res.json();
 
-                    if (data.queue && data.queue.length > 0) {
-                        document.getElementById("currentTitle").innerText =
-                            data.queue[0].title;
-                        document.getElementById("currentStatus").innerText =
-                            `VOL: ${data.volume}% | LIVE STAGE`;
-                    } else {
-                        document.getElementById("currentTitle").innerText =
-                            "BELUM ADA LAGU";
-                        document.getElementById("currentStatus").innerText =
-                            `VOL: ${data.volume}% | IDLE STAGE`;
+                    if (typeof data.remote_title === "string" && document.title !== data.remote_title) {
+                        document.title = data.remote_title;
+                    }
+                    if (typeof data.append_karaoke_suffix === "boolean") {
+                        appendKaraokeSuffix = data.append_karaoke_suffix;
                     }
 
-                    const queueContainer =
-                        document.getElementById("remoteQueue");
-                    if (!data.queue || data.queue.length <= 1) {
-                        queueContainer.innerHTML =
-                            '<p style="color:#888; text-align:center; font-size:12px; font-weight:600; margin-top:30px; letter-spacing:1px;">ANTREAN KOSONG</p>';
+                    const queue = Array.isArray(data.queue) ? data.queue : [];
+                    if (queue.length > 0) {
+                        document.getElementById("currentTitle").textContent = queue[0].title;
+                        document.getElementById("currentStatus").textContent =
+                            "VOL: " + data.volume + "% | LIVE STAGE";
                     } else {
-                        const queueList = data.queue.slice(1);
-                        queueContainer.innerHTML = queueList
-                            .map((item, idx) => {
-                                const originalIndex = idx + 1;
-                                return `
-                            <div class="track-item">
-                                <div class="track-info">
-                                    <span class="track-index">${originalIndex}</span>
-                                    <span class="track-name">${item.title}</span>
-                                </div>
-                                <div class="track-actions">
-                                    <span class="delete-btn" onclick="deleteSong(${originalIndex})" title="Hapus Lagu">✖</span>
-                                    <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
-                                        <span class="reorder-btn" onclick="moveSong(${originalIndex}, -1)">▲</span>
-                                        <span class="reorder-btn" onclick="moveSong(${originalIndex}, 1)">▼</span>
-                                    </div>
-                                </div>
-                            </div>`;
-                            })
-                            .join("");
+                        document.getElementById("currentTitle").textContent = "BELUM ADA LAGU";
+                        document.getElementById("currentStatus").textContent =
+                            "VOL: " + data.volume + "% | IDLE STAGE";
                     }
-                } catch (e) {}
+
+                    const nextQueue = queue.slice(1);
+                    const sig = JSON.stringify(nextQueue);
+                    if (sig === lastQueueSignature) return;
+                    lastQueueSignature = sig;
+
+                    if (nextQueue.length === 0) {
+                        renderMessage(remoteQueue, "ANTREAN KOSONG", "#888");
+                        return;
+                    }
+
+                    remoteQueue.textContent = "";
+                    nextQueue.forEach((item, idx) => {
+                        const originalIndex = idx + 1;
+                        const row = document.createElement("div");
+                        row.className = "track-item";
+
+                        const info = document.createElement("div");
+                        info.className = "track-info";
+                        const idxSpan = document.createElement("span");
+                        idxSpan.className = "track-index";
+                        idxSpan.textContent = String(originalIndex);
+                        const nameSpan = document.createElement("span");
+                        nameSpan.className = "track-name";
+                        nameSpan.textContent = item.title;
+                        info.appendChild(idxSpan);
+                        info.appendChild(nameSpan);
+
+                        const actions = document.createElement("div");
+                        actions.className = "track-actions";
+                        const delSpan = document.createElement("span");
+                        delSpan.className = "delete-btn";
+                        delSpan.title = "Hapus Lagu";
+                        delSpan.textContent = "✖";
+                        delSpan.addEventListener("click", () => deleteSong(originalIndex));
+
+                        const moveWrap = document.createElement("div");
+                        moveWrap.style.cssText = "display:flex; flex-direction:column; gap:4px; align-items:center;";
+                        const upBtn = document.createElement("span");
+                        upBtn.className = "reorder-btn";
+                        upBtn.textContent = "▲";
+                        upBtn.addEventListener("click", () => moveSong(originalIndex, -1));
+                        const downBtn = document.createElement("span");
+                        downBtn.className = "reorder-btn";
+                        downBtn.textContent = "▼";
+                        downBtn.addEventListener("click", () => moveSong(originalIndex, 1));
+                        moveWrap.appendChild(upBtn);
+                        moveWrap.appendChild(downBtn);
+
+                        actions.appendChild(delSpan);
+                        actions.appendChild(moveWrap);
+                        row.appendChild(info);
+                        row.appendChild(actions);
+                        remoteQueue.appendChild(row);
+                    });
+                } catch (_) {}
             }
 
             async function doSearch() {
-                const query = document.getElementById("searchInput").value;
-                if (!query) return;
-                document.getElementById("searchSection").style.display =
-                    "block";
-                document.getElementById("searchResults").innerHTML =
-                    '<p style="color:#aaa; font-size:12px; text-align:center;">Mencari...</p>';
+                const rawQuery = searchInput.value.trim();
+                if (!rawQuery) return;
+                searchSection.style.display = "block";
+                renderMessage(searchResults, "Mencari...", "#aaa");
+
+                const finalQuery =
+                    appendKaraokeSuffix && !rawQuery.toLowerCase().includes("karaoke")
+                        ? rawQuery + " karaoke"
+                        : rawQuery;
 
                 try {
-                    const res = await fetch(
-                        "/api/search?q=" +
-                            encodeURIComponent(query + " karaoke"),
-                    );
-                    const data = await res.json();
-                    const container = document.getElementById("searchResults");
-                    if (data.length === 0) {
-                        container.innerHTML =
-                            '<p style="color:#aaa; font-size:12px; text-align:center;">Lagu tidak ditemukan.</p>';
+                    const res = await fetch("/api/search?q=" + encodeURIComponent(finalQuery));
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok) {
+                        const errMsg = data && data.error ? data.error : "Pencarian gagal (HTTP " + res.status + ")";
+                        renderMessage(searchResults, errMsg, "#ff5c77");
                         return;
                     }
-                    container.innerHTML = data
-                        .map(
-                            (v) => `
-                    <div class="search-result-item">
-                        <img src="${v.thumb}" alt="thumb">
-                        <div class="search-result-info">
-                            <div class="search-result-title">${v.title}</div>
-                        </div>
-                        <button onclick="addSong('${v.id}', '${v.title.replace(/'/g, "\'")}')">ADD</button>
-                    </div>`,
-                        )
-                        .join("");
-                } catch (e) {}
+                    if (!Array.isArray(data) || data.length === 0) {
+                        renderMessage(searchResults, "Lagu tidak ditemukan.", "#aaa");
+                        return;
+                    }
+
+                    searchResults.textContent = "";
+                    data.forEach((v) => {
+                        const item = document.createElement("div");
+                        item.className = "search-result-item";
+
+                        const img = document.createElement("img");
+                        img.src = v.thumb || "";
+                        img.alt = "thumb";
+                        img.loading = "lazy";
+
+                        const info = document.createElement("div");
+                        info.className = "search-result-info";
+                        const titleEl = document.createElement("div");
+                        titleEl.className = "search-result-title";
+                        titleEl.textContent = v.title || "Tanpa Judul";
+                        info.appendChild(titleEl);
+
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.textContent = "ADD";
+                        btn.addEventListener("click", () => addSong(v.id, v.title || "Mengambil info..."));
+
+                        item.appendChild(img);
+                        item.appendChild(info);
+                        item.appendChild(btn);
+                        searchResults.appendChild(item);
+                    });
+                } catch (_) {
+                    renderMessage(searchResults, "Gagal terhubung ke server karaoke.", "#ff5c77");
+                }
+            }
+
+            async function postAction(action, payload) {
+                const res = await fetch("/api/action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action, payload }),
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.error || "Perintah gagal");
+                }
             }
 
             async function addSong(id, title) {
-                await fetch("/api/action", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action: "add-song",
-                        payload: { id, title },
-                    }),
-                });
-                showToast("Lagu ditambahkan ke antrean!");
-                document.getElementById("searchSection").style.display = "none";
-                document.getElementById("searchInput").value = "";
-                toggleClearBtn();
-                setTimeout(fetchPlaylist, 300);
+                try {
+                    await postAction("add-song", { id, title });
+                    showToast("Lagu ditambahkan ke antrean!");
+                    searchSection.style.display = "none";
+                    searchInput.value = "";
+                    toggleClearBtn();
+                    lastQueueSignature = "";
+                    setTimeout(fetchPlaylist, 250);
+                } catch (err) {
+                    showToast(String(err.message || err));
+                }
             }
 
             async function deleteSong(index) {
-                await fetch("/api/action", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action: "delete-song",
-                        payload: index,
-                    }),
-                });
-                showToast("Lagu berhasil dihapus!");
-                setTimeout(fetchPlaylist, 200);
+                try {
+                    await postAction("delete-song", index);
+                    showToast("Lagu berhasil dihapus!");
+                    lastQueueSignature = "";
+                    setTimeout(fetchPlaylist, 200);
+                } catch (err) {
+                    showToast(String(err.message || err));
+                }
             }
 
             async function moveSong(index, dir) {
-                await fetch("/api/action", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action: "move-song",
-                        payload: { index, dir },
-                    }),
-                });
-                setTimeout(fetchPlaylist, 300);
+                try {
+                    await postAction("move-song", { index, dir });
+                    lastQueueSignature = "";
+                    setTimeout(fetchPlaylist, 250);
+                } catch (err) {
+                    showToast(String(err.message || err));
+                }
             }
 
-            setInterval(fetchPlaylist, 4000);
-
             async function sendCtrl(cmd) {
-                await fetch("/api/action", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "control", payload: cmd }),
-                });
-                if (cmd === "vol-up" || cmd === "vol-down") {
-                    setTimeout(fetchPlaylist, 250);
+                try {
+                    await postAction("control", cmd);
+                    if (cmd === "vol-up" || cmd === "vol-down") {
+                        setTimeout(fetchPlaylist, 250);
+                    }
+                } catch (err) {
+                    showToast(String(err.message || err));
                 }
             }
 
             function showToast(msg) {
                 const t = document.getElementById("toast");
-                t.innerText = msg;
+                t.textContent = msg;
                 t.style.display = "block";
-                setTimeout(() => {
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
                     t.style.display = "none";
                 }, 2000);
             }
 
+            setInterval(fetchPlaylist, 4000);
             fetchPlaylist();
         </script>
     </body>

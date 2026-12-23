@@ -1,19 +1,18 @@
 <!doctype html>
-<html>
+<html lang="id">
     <head>
-        <title>Sendana Control Station</title>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
-            rel="stylesheet"
-        />
+        <meta charset="UTF-8" />
+        <title>Control Station</title>
         <style>
             :root {
                 --bg-matte: #0a0a0a;
                 --panel-bg: linear-gradient(145deg, #161616, #111111);
                 --henson-pink: #f21375;
                 --text-main: #e0e0e0;
-                --text-dim: #666;
+                --text-dim: #777;
                 --border-dark: #050505;
+                --ok-green: #86dc3d;
+                --err-red: #ff5c77;
             }
 
             body {
@@ -21,7 +20,7 @@
                 color: var(--text-main);
                 margin: 0;
                 padding: 30px;
-                font-family: "Inter", sans-serif;
+                font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
                 display: flex;
                 gap: 25px;
                 height: 100vh;
@@ -88,13 +87,6 @@
                 box-shadow: 0 0 8px var(--henson-pink);
             }
 
-            webview {
-                flex-grow: 1;
-                border-radius: 6px;
-                background-color: #000;
-                border: 1px solid var(--border-dark);
-            }
-
             /* --- DASHBOARD HORIZONTAL & RESPONSIF --- */
             .controls {
                 display: flex;
@@ -109,12 +101,10 @@
                 border: 1px solid rgba(255, 255, 255, 0.02);
                 width: 100%;
                 box-sizing: border-box;
-
-                background-image: url("skin.png");
                 background-size: 100% 100%;
                 background-position: center;
                 background-repeat: no-repeat;
-                background-color: transparent;
+                background-color: #141414;
             }
 
             .knob-wrapper {
@@ -189,8 +179,8 @@
                 mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 4a.5.5 0 0 0-1 0v3.248L5.233 3.612A.5.5 0 0 0 4.5 4.008v7.984a.5.5 0 0 0 .733.4l6.267-3.636V12a.5.5 0 0 0 1 0V4z'/%3E%3C/svg%3E");
             }
             .knob-icon.icon-trash {
-                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.75 1.75 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75 1.75 0 1 1 1.492-.149ZM6.5 1.75v1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z'/%3E%3C/svg%3E");
-                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.75 1.75 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75 1.75 0 1 1 1.492-.149ZM6.5 1.75v1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z'/%3E%3C/svg%3E");
+                -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.75 1.75 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.149ZM6.5 1.75v1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z'/%3E%3C/svg%3E");
+                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.75 1.75 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.149ZM6.5 1.75v1.25h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z'/%3E%3C/svg%3E");
             }
 
             .knob:active {
@@ -253,7 +243,7 @@
             }
 
             .vol-badge {
-                color: #86dc3d;
+                color: var(--ok-green);
                 font-weight: 800;
                 font-size: 10px;
                 letter-spacing: 1px;
@@ -285,6 +275,7 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                gap: 10px;
             }
 
             .queue-item.playing {
@@ -296,10 +287,28 @@
                 );
             }
 
+            .queue-item-left {
+                display: flex;
+                gap: 10px;
+                overflow: hidden;
+                align-items: center;
+                min-width: 0;
+            }
+
+            .queue-item-label {
+                color: var(--henson-pink);
+                font-weight: 800;
+                min-width: 70px;
+                flex-shrink: 0;
+            }
+
             .track-title {
                 font-weight: 600;
-                color: #ffffff !important;
+                color: #ffffff;
                 text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
 
             /* TOMBOL HAPUS INDIVIDUAL */
@@ -307,27 +316,272 @@
                 color: #888;
                 cursor: pointer;
                 font-weight: bold;
-                font-size: 15px;
+                font-size: 14px;
                 transition: 0.2s ease;
                 padding: 0 5px;
+                background: transparent;
+                border: none;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .delete-btn svg {
+                width: 14px;
+                height: 14px;
+                fill: currentColor;
             }
             .delete-btn:hover {
                 color: var(--henson-pink);
-                text-shadow: 0 0 10px var(--henson-pink);
-                transform: scale(1.3);
+                transform: scale(1.2);
             }
 
             .branding {
                 display: flex;
                 align-items: center;
-                justify-content: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
                 padding-top: 15px;
                 border-top: 1px solid rgba(255, 255, 255, 0.05);
                 margin-top: auto;
-                font-size: 9px;
+                font-size: 10px;
                 color: var(--text-dim);
                 font-weight: 700;
-                letter-spacing: 1px;
+                letter-spacing: 0.8px;
+            }
+
+            .remote-info {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            .remote-info svg {
+                width: 14px;
+                height: 14px;
+                fill: var(--henson-pink);
+                flex-shrink: 0;
+            }
+
+            .remote-badge {
+                color: var(--henson-pink);
+            }
+
+            .branding-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .action-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                background: rgba(242, 19, 117, 0.16);
+                color: #fff;
+                border: 1px solid var(--henson-pink);
+                border-radius: 6px;
+                padding: 5px 10px;
+                font-size: 10px;
+                font-weight: 700;
+                cursor: pointer;
+                letter-spacing: 0.5px;
+                transition: background 0.15s, opacity 0.15s;
+            }
+            .action-btn:hover:not(:disabled) {
+                background: rgba(242, 19, 117, 0.32);
+            }
+            .action-btn:disabled {
+                opacity: 0.65;
+                cursor: default;
+            }
+            .action-btn svg {
+                width: 13px;
+                height: 13px;
+                fill: currentColor;
+                flex-shrink: 0;
+            }
+            .action-btn.secondary {
+                background: rgba(255, 255, 255, 0.06);
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+            .action-btn.secondary:hover:not(:disabled) {
+                background: rgba(255, 255, 255, 0.14);
+            }
+
+            .status-msg {
+                width: 100%;
+                font-size: 10px;
+                font-weight: 600;
+                letter-spacing: 0.2px;
+                display: none;
+                padding: 4px 8px;
+                border-radius: 4px;
+                box-sizing: border-box;
+            }
+            .status-msg.error {
+                display: block;
+                color: var(--err-red);
+                background: rgba(255, 92, 119, 0.12);
+                border: 1px solid rgba(255, 92, 119, 0.35);
+            }
+            .status-msg.ok {
+                display: block;
+                color: var(--ok-green);
+                background: rgba(134, 220, 61, 0.1);
+                border: 1px solid rgba(134, 220, 61, 0.35);
+            }
+
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .spinning {
+                animation: spin 1s linear infinite;
+            }
+
+            /* --- SETTINGS MODAL --- */
+            .modal-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.82);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+                padding: 20px;
+                box-sizing: border-box;
+            }
+            .modal-backdrop.open {
+                display: flex;
+            }
+            .modal {
+                background: #141414;
+                border: 1px solid rgba(242, 19, 117, 0.45);
+                border-radius: 12px;
+                width: min(760px, 95vw);
+                max-height: 90vh;
+                display: flex;
+                flex-direction: column;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+                overflow: hidden;
+            }
+            .modal-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 20px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                background: #1a1a1a;
+            }
+            .modal-title {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 13px;
+                font-weight: 800;
+                letter-spacing: 1.5px;
+                color: #fff;
+            }
+            .modal-title svg {
+                width: 16px;
+                height: 16px;
+                fill: var(--henson-pink);
+            }
+            .modal-body {
+                padding: 18px 20px;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+            .settings-section {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid rgba(255, 255, 255, 0.07);
+                border-radius: 8px;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .settings-section h3 {
+                margin: 0;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 1.2px;
+                color: var(--henson-pink);
+                text-transform: uppercase;
+            }
+            .settings-hint {
+                font-size: 11px;
+                color: #9a9a9a;
+                line-height: 1.4;
+            }
+            .settings-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px 14px;
+            }
+            .field {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .field.full {
+                grid-column: 1 / -1;
+            }
+            .field label {
+                font-size: 11px;
+                font-weight: 600;
+                color: #ccc;
+            }
+            .field input[type="text"],
+            .field input[type="number"] {
+                background: #0a0a0a;
+                border: 1px solid #333;
+                border-radius: 6px;
+                color: #fff;
+                padding: 7px 10px;
+                font-size: 12px;
+                outline: none;
+            }
+            .field input[type="text"]:focus,
+            .field input[type="number"]:focus {
+                border-color: var(--henson-pink);
+            }
+            .checkbox-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+                color: #ddd;
+                cursor: pointer;
+            }
+            .media-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .media-row input[type="file"] {
+                font-size: 11px;
+                color: #ccc;
+                max-width: 260px;
+            }
+            .media-status {
+                font-size: 11px;
+                color: var(--ok-green);
+                font-weight: 600;
+            }
+            .modal-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 12px 20px;
+                border-top: 1px solid rgba(255, 255, 255, 0.08);
+                background: #1a1a1a;
             }
 
             ::-webkit-scrollbar {
@@ -340,74 +594,27 @@
 
             /* --- MEDIA QUERIES STRATEGIS UNTUK SCREEN RESOLUSI KECIL ---- */
             @media (max-width: 1366px) {
-                body {
-                    padding: 15px;
-                    gap: 15px;
-                }
-                .panel {
-                    padding: 15px;
-                }
-                h2 {
-                    font-size: 0.95rem;
-                    margin-bottom: 12px;
-                    padding-bottom: 8px;
-                }
-                .controls {
-                    gap: 12px;
-                    padding: 10px 15px;
-                    margin-bottom: 15px;
-                }
-                .knob {
-                    width: 36px;
-                    height: 36px;
-                }
-                .knob-icon {
-                    width: 16px;
-                    height: 16px;
-                }
-                .knob-label {
-                    font-size: 8px;
-                }
-                .vol-wrapper {
-                    padding-left: 12px;
-                    gap: 6px;
-                }
-                .queue-item {
-                    padding: 8px 12px;
-                    font-size: 11px;
-                }
+                body { padding: 15px; gap: 15px; }
+                .panel { padding: 15px; }
+                h2 { font-size: 0.95rem; margin-bottom: 12px; padding-bottom: 8px; }
+                .controls { gap: 12px; padding: 10px 15px; margin-bottom: 15px; }
+                .knob { width: 36px; height: 36px; }
+                .knob-icon { width: 16px; height: 16px; }
+                .knob-label { font-size: 8px; }
+                .vol-wrapper { padding-left: 12px; gap: 6px; }
+                .queue-item { padding: 8px 12px; font-size: 11px; }
             }
 
             @media (max-width: 1024px) {
-                body {
-                    padding: 10px;
-                    gap: 10px;
-                }
-                .panel {
-                    padding: 12px;
-                }
-                h2 {
-                    font-size: 0.85rem;
-                }
-                .controls {
-                    gap: 8px;
-                    padding: 8px 10px;
-                }
-                .knob {
-                    width: 32px;
-                    height: 32px;
-                }
-                .knob-icon {
-                    width: 14px;
-                    height: 14px;
-                }
-                .vol-wrapper {
-                    min-width: 65px;
-                }
-                .vol-badge {
-                    font-size: 8px;
-                    padding: 2px 6px;
-                }
+                body { padding: 10px; gap: 10px; }
+                .panel { padding: 12px; }
+                h2 { font-size: 0.85rem; }
+                .controls { gap: 8px; padding: 8px 10px; }
+                .knob { width: 32px; height: 32px; }
+                .knob-icon { width: 14px; height: 14px; }
+                .vol-wrapper { min-width: 65px; }
+                .vol-badge { font-size: 8px; padding: 2px 6px; }
+                .settings-grid { grid-template-columns: 1fr; }
             }
         </style>
     </head>
@@ -423,7 +630,7 @@
         <div class="panel" id="panelTrack">
             <h2>TRACK LIST</h2>
 
-            <div class="controls">
+            <div class="controls" id="controlsBar">
                 <div class="knob-wrapper">
                     <div class="knob" id="pauseBtn" title="Play/Pause">
                         <div class="knob-icon icon-playpause"></div>
@@ -442,14 +649,8 @@
                     </div>
                     <span class="knob-label">NEXT</span>
                 </div>
-
                 <div class="knob-wrapper">
-                    <div
-                        class="knob"
-                        id="clearBtn"
-                        onclick="clearAll()"
-                        title="Purge All"
-                    >
+                    <div class="knob" id="clearBtn" title="Purge All">
                         <div class="knob-icon icon-trash"></div>
                     </div>
                     <span class="knob-label">PURGE</span>
@@ -470,25 +671,204 @@
 
             <div class="queue-list" id="queueList"></div>
 
-            <div class="branding" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                <span id="remote-url">SYSTEM: OFFLINE</span>
-                <button
-                    id="updateAdblockBtn"
-                    title="Update Filter uBlock Origin & AdGuard"
-                    style="background:rgba(242,19,117,0.18); color:#fff; border:1px solid var(--henson-pink); border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; letter-spacing:0.5px;"
-                >🔄 UPDATE ADBLOCK</button>
+            <div class="branding">
+                <span class="remote-info" id="remoteInfo">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14z"/>
+                    </svg>
+                    <span id="remoteUrlText" class="remote-badge">MEMUAT...</span>
+                    <span id="creditSep" style="display: none;">|</span>
+                    <span id="creditText"></span>
+                </span>
+                <div class="branding-actions">
+                    <button
+                        id="settingsBtn"
+                        class="action-btn secondary"
+                        title="Pengaturan Aplikasi & Video Idle"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.04 7.04 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                        </svg>
+                        <span>PENGATURAN</span>
+                    </button>
+                    <button
+                        id="updateAdblockBtn"
+                        class="action-btn"
+                        title="Update Filter uBlock Origin & AdGuard"
+                    >
+                        <svg id="updateAdblockIcon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4V1L7 6l5 5V7c2.76 0 5 2.24 5 5a4.99 4.99 0 0 1-8.54 3.54l-1.42 1.42A6.99 6.99 0 0 0 19 12c0-1.93-.78-3.68-2.05-4.95l.7-.7zM6.35 17.65A7.95 7.95 0 0 0 12 20v3l5-5-5-5v4c-2.76 0-5-2.24-5-5 0-1.38.56-2.63 1.46-3.54L7.04 7.04A6.99 6.99 0 0 0 5 12c0 1.93.78 3.68 2.05 4.95l-.7.7z"/>
+                        </svg>
+                        <span id="updateAdblockLabel">UPDATE ADBLOCK</span>
+                    </button>
+                </div>
+                <div id="adblockStatus" class="status-msg"></div>
+            </div>
+        </div>
+
+        <!-- SETTINGS MODAL -->
+        <div class="modal-backdrop" id="settingsModal">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+                <div class="modal-header">
+                    <div class="modal-title" id="settingsModalTitle">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.04 7.04 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                        </svg>
+                        <span>PENGATURAN APLIKASI</span>
+                    </div>
+                    <button id="closeSettingsTop" class="delete-btn" title="Tutup">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6l6.3-6.3z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="settings-section">
+                        <h3>Video Idle Layar TV</h3>
+                        <div class="settings-hint">
+                            Rekomendasi ukuran video: <strong>rasio 16:9</strong> (misalnya 1920x1080 atau 1280x720), format MP4/WebM/MOV/M4V (maks. 200 MB). Default: <code>bg.mp4</code>.
+                        </div>
+                        <div class="media-status" id="idleVideoStatus">Status: Default (bg.mp4)</div>
+                        <div class="media-row">
+                            <input type="file" id="idleVideoInput" accept="video/mp4,video/webm,video/quicktime,.m4v" />
+                            <button id="uploadIdleVideoBtn" class="action-btn">Upload Video</button>
+                            <button id="resetIdleVideoBtn" class="action-btn secondary">Reset Default</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Branding (Boleh Dikosongkan)</h3>
+                        <div class="settings-hint">
+                            Semua kolom teks di bawah boleh dikosongkan. Watermark developer (<code>logo.png</code>) tetap terkunci dan tidak berubah.
+                        </div>
+                        <div class="settings-grid">
+                            <div class="field">
+                                <label for="cfgVenueName">Nama Venue (HUD TV &amp; Judul Jendela)</label>
+                                <input type="text" id="cfgVenueName" placeholder="Kosongkan untuk menyembunyikan" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgRemoteTitle">Judul Remote HP</label>
+                                <input type="text" id="cfgRemoteTitle" placeholder="Kosongkan jika tidak perlu" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgWelcomeTop">Teks Welcome Atas (Idle TV)</label>
+                                <input type="text" id="cfgWelcomeTop" placeholder="Kosongkan untuk menyembunyikan" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgWelcomeBottom">Teks Welcome Bawah (Idle TV)</label>
+                                <input type="text" id="cfgWelcomeBottom" placeholder="Kosongkan untuk menyembunyikan" />
+                            </div>
+                            <div class="field full">
+                                <label for="cfgCreditText">Teks Kredit Bar Bawah Controller</label>
+                                <input type="text" id="cfgCreditText" placeholder="Kosongkan untuk menyembunyikan" />
+                            </div>
+                        </div>
+                        <div class="media-status" id="venueLogoStatus">Logo Venue: Default (sendana-logo.png)</div>
+                        <div class="media-row">
+                            <input type="file" id="venueLogoInput" accept="image/png,image/jpeg,image/webp,image/gif" />
+                            <button id="uploadVenueLogoBtn" class="action-btn">Upload Logo</button>
+                            <button id="hideVenueLogoBtn" class="action-btn secondary">Kosongkan Logo</button>
+                            <button id="resetVenueLogoBtn" class="action-btn secondary">Reset Default</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Pemutar &amp; Server</h3>
+                        <div class="settings-grid">
+                            <div class="field">
+                                <label for="cfgPort">Port Server (berlaku setelah restart)</label>
+                                <input type="number" id="cfgPort" min="1024" max="65535" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgDefaultVolume">Volume Awal (0 - 100%)</label>
+                                <input type="number" id="cfgDefaultVolume" min="0" max="100" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgNextBannerSecs">Munculkan Banner NEXT (detik sebelum habis)</label>
+                                <input type="number" id="cfgNextBannerSecs" min="0" max="600" />
+                            </div>
+                            <div class="field">
+                                <label for="cfgEndTriggerSecs">Trigger Lagu Selesai (detik sebelum habis)</label>
+                                <input type="number" id="cfgEndTriggerSecs" min="1" max="30" />
+                            </div>
+                            <div class="field full">
+                                <label for="cfgDefaultSearch">Kata Kunci Awal Pencarian YouTube (boleh kosong)</label>
+                                <input type="text" id="cfgDefaultSearch" placeholder="Contoh: karaoke" />
+                            </div>
+                        </div>
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="cfgAppendKaraoke" />
+                            <span>Tambahkan kata "karaoke" otomatis saat pengunjung mencari dari Remote HP</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <div id="settingsStatus" class="status-msg" style="width: auto; flex: 1;"></div>
+                    <div class="branding-actions">
+                        <button id="closeSettingsBtn" class="action-btn secondary">Tutup</button>
+                        <button id="saveSettingsBtn" class="action-btn">Simpan Pengaturan</button>
+                    </div>
+                </div>
             </div>
         </div>
 
         <script>
             const { invoke } = window.__TAURI__.core;
             const { listen } = window.__TAURI__.event;
+            const SVG_NS = "http://www.w3.org/2000/svg";
+
             let queue = [];
             let isPlaying = false;
+            let serverPort = 3000;
+            let currentConfig = null;
+            let settingsOpen = false;
+            let ipRefreshTimer = null;
+
             const ytSlot = document.getElementById("ytWebview");
+            const controlsBar = document.getElementById("controlsBar");
+            const volumeSlider = document.getElementById("volumeSlider");
+            const controlVol = document.getElementById("controlVol");
+            const remoteUrlText = document.getElementById("remoteUrlText");
+            const creditSep = document.getElementById("creditSep");
+            const creditText = document.getElementById("creditText");
+            const adblockStatus = document.getElementById("adblockStatus");
+            const updateAdblockBtn = document.getElementById("updateAdblockBtn");
+            const updateAdblockIcon = document.getElementById("updateAdblockIcon");
+            const updateAdblockLabel = document.getElementById("updateAdblockLabel");
+            const settingsModal = document.getElementById("settingsModal");
+            const settingsStatus = document.getElementById("settingsStatus");
+
+            function createCloseSvg() {
+                const svg = document.createElementNS(SVG_NS, "svg");
+                svg.setAttribute("viewBox", "0 0 24 24");
+                svg.setAttribute("aria-hidden", "true");
+                const path = document.createElementNS(SVG_NS, "path");
+                path.setAttribute(
+                    "d",
+                    "M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6l6.3-6.3z"
+                );
+                svg.appendChild(path);
+                return svg;
+            }
+
+            function setStatus(el, msg, kind) {
+                el.textContent = msg || "";
+                el.className = "status-msg" + (msg ? " " + kind : "");
+            }
 
             function syncBrowseBounds() {
                 if (!ytSlot) return;
+                if (settingsOpen) {
+                    invoke("resize_browse_webview", {
+                        x: -10000,
+                        y: -10000,
+                        width: 100,
+                        height: 100,
+                    }).catch(() => {});
+                    return;
+                }
                 const rect = ytSlot.getBoundingClientRect();
                 invoke("resize_browse_webview", {
                     x: rect.left,
@@ -505,95 +885,305 @@
                 setTimeout(syncBrowseBounds, 150);
             }
 
-            invoke("get_server_ip")
-                .then((ip) => {
-                    document.getElementById("remote-url").innerHTML =
-                        `<span style="color:var(--henson-pink); margin-right:14px;">📱 REMOTE: ${ip}</span> | BY POETRA ROBINSON`;
-                })
-                .catch(() => {});
+            function applyConfigToUi(cfg) {
+                if (!cfg) return;
+                currentConfig = cfg;
+                const vName = (cfg.venue_name || "").trim();
+                document.title = vName ? vName + " - Control Station" : "Control Station";
 
-            const updateAdblockBtn = document.getElementById("updateAdblockBtn");
-            if (updateAdblockBtn) {
-                updateAdblockBtn.addEventListener("click", async () => {
-                    updateAdblockBtn.disabled = true;
-                    updateAdblockBtn.innerText = "⏳ UPDATING...";
-                    try {
-                        const rulesCount = await invoke("force_update_adblock");
-                        updateAdblockBtn.innerText = `✅ UPDATED (${Math.round(rulesCount / 1000)}K)`;
-                    } catch (err) {
-                        updateAdblockBtn.innerText = "❌ UPDATE GAGAL";
-                    } finally {
-                        setTimeout(() => {
-                            updateAdblockBtn.disabled = false;
-                            updateAdblockBtn.innerText = "🔄 UPDATE ADBLOCK";
-                        }, 3000);
-                    }
-                });
+                const credit = (cfg.credit_text || "").trim();
+                creditText.textContent = credit;
+                creditSep.style.display = credit ? "" : "none";
+
+                document.getElementById("idleVideoStatus").textContent = cfg.idle_video
+                    ? "Status: Custom (" + cfg.idle_video + ")"
+                    : "Status: Default (bg.mp4)";
+
+                let logoStatusText = "Logo Venue: Default (sendana-logo.png)";
+                if (cfg.venue_logo === "") {
+                    logoStatusText = "Logo Venue: Disembunyikan (kosong)";
+                } else if (cfg.venue_logo) {
+                    logoStatusText = "Logo Venue: Custom (" + cfg.venue_logo + ")";
+                }
+                document.getElementById("venueLogoStatus").textContent = logoStatusText;
             }
 
-            function addToQueue(id, title) {
-                if (queue.length > 0 && queue[queue.length - 1].id === id)
+            function populateSettingsForm(cfg) {
+                if (!cfg) return;
+                document.getElementById("cfgVenueName").value = cfg.venue_name || "";
+                document.getElementById("cfgRemoteTitle").value = cfg.remote_title || "";
+                document.getElementById("cfgWelcomeTop").value = cfg.welcome_top || "";
+                document.getElementById("cfgWelcomeBottom").value = cfg.welcome_bottom || "";
+                document.getElementById("cfgCreditText").value = cfg.credit_text || "";
+                document.getElementById("cfgPort").value = cfg.port ?? 3000;
+                document.getElementById("cfgDefaultVolume").value = cfg.default_volume ?? 100;
+                document.getElementById("cfgNextBannerSecs").value = cfg.next_banner_secs ?? 90;
+                document.getElementById("cfgEndTriggerSecs").value = cfg.end_trigger_secs ?? 5;
+                document.getElementById("cfgDefaultSearch").value = cfg.default_search_query || "";
+                document.getElementById("cfgAppendKaraoke").checked = cfg.append_karaoke_suffix !== false;
+            }
+
+            function openSettings() {
+                settingsOpen = true;
+                setStatus(settingsStatus, "", "");
+                if (currentConfig) populateSettingsForm(currentConfig);
+                settingsModal.classList.add("open");
+                syncBrowseBounds();
+            }
+
+            function closeSettings() {
+                settingsOpen = false;
+                settingsModal.classList.remove("open");
+                syncBrowseBounds();
+            }
+
+            async function refreshServerIp() {
+                try {
+                    const url = await invoke("get_server_ip");
+                    remoteUrlText.textContent = "REMOTE: " + url;
+                    if (url.includes("127.0.0.1") && !ipRefreshTimer) {
+                        ipRefreshTimer = setInterval(refreshServerIp, 10000);
+                    } else if (!url.includes("127.0.0.1") && ipRefreshTimer) {
+                        clearInterval(ipRefreshTimer);
+                        ipRefreshTimer = null;
+                    }
+                } catch (err) {
+                    remoteUrlText.textContent = "REMOTE: ERROR (" + String(err) + ")";
+                }
+            }
+
+            async function initApp() {
+                try {
+                    serverPort = await invoke("get_server_port");
+                    controlsBar.style.backgroundImage = 'url("http://127.0.0.1:' + serverPort + '/skin.png")';
+                } catch (_) {}
+                await refreshServerIp();
+                try {
+                    const cfg = await invoke("get_config");
+                    applyConfigToUi(cfg);
+                    volumeSlider.value = cfg.default_volume;
+                    controlVol.textContent = "VOL: " + cfg.default_volume + "%";
+                } catch (_) {}
+            }
+
+            // Update AdBlock handler with real error reporting (no emojis)
+            updateAdblockBtn.addEventListener("click", async () => {
+                updateAdblockBtn.disabled = true;
+                updateAdblockIcon.classList.add("spinning");
+                updateAdblockLabel.textContent = "UPDATING...";
+                setStatus(adblockStatus, "", "");
+                try {
+                    const rulesCount = await invoke("force_update_adblock");
+                    const label = "UPDATED (" + Math.round(rulesCount / 1000) + "K)";
+                    updateAdblockLabel.textContent = label;
+                    setStatus(adblockStatus, "Filter AdBlock berhasil diperbarui (" + rulesCount + " baris).", "ok");
+                    setTimeout(() => {
+                        if (adblockStatus.classList.contains("ok")) setStatus(adblockStatus, "", "");
+                    }, 5000);
+                } catch (err) {
+                    updateAdblockLabel.textContent = "UPDATE GAGAL";
+                    setStatus(adblockStatus, "Update AdBlock gagal: " + String(err), "error");
+                } finally {
+                    updateAdblockIcon.classList.remove("spinning");
+                    setTimeout(() => {
+                        updateAdblockBtn.disabled = false;
+                        updateAdblockLabel.textContent = "UPDATE ADBLOCK";
+                    }, 2500);
+                }
+            });
+
+            // Settings modal handlers
+            document.getElementById("settingsBtn").addEventListener("click", openSettings);
+            document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+            document.getElementById("closeSettingsTop").addEventListener("click", closeSettings);
+
+            document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+                const portVal = parseInt(document.getElementById("cfgPort").value, 10);
+                const volVal = parseInt(document.getElementById("cfgDefaultVolume").value, 10);
+                const nextVal = parseInt(document.getElementById("cfgNextBannerSecs").value, 10);
+                const endVal = parseInt(document.getElementById("cfgEndTriggerSecs").value, 10);
+                if (Number.isNaN(portVal) || portVal < 1024 || portVal > 65535) {
+                    setStatus(settingsStatus, "Port harus antara 1024 dan 65535.", "error");
                     return;
-                queue.push({ id, title });
+                }
+                const payload = {
+                    venue_name: document.getElementById("cfgVenueName").value,
+                    remote_title: document.getElementById("cfgRemoteTitle").value,
+                    welcome_top: document.getElementById("cfgWelcomeTop").value,
+                    welcome_bottom: document.getElementById("cfgWelcomeBottom").value,
+                    credit_text: document.getElementById("cfgCreditText").value,
+                    venue_logo: currentConfig ? currentConfig.venue_logo : null,
+                    idle_video: currentConfig ? currentConfig.idle_video : null,
+                    port: portVal,
+                    default_volume: Number.isNaN(volVal) ? 100 : Math.min(100, Math.max(0, volVal)),
+                    next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
+                    end_trigger_secs: Number.isNaN(endVal) ? 5 : Math.min(30, Math.max(1, endVal)),
+                    default_search_query: document.getElementById("cfgDefaultSearch").value,
+                    append_karaoke_suffix: document.getElementById("cfgAppendKaraoke").checked,
+                    media_version: currentConfig ? currentConfig.media_version : 1,
+                };
+                try {
+                    const updated = await invoke("save_config", { newConfig: payload });
+                    applyConfigToUi(updated);
+                    setStatus(settingsStatus, "Pengaturan disimpan.", "ok");
+                } catch (err) {
+                    setStatus(settingsStatus, "Gagal menyimpan: " + String(err), "error");
+                }
+            });
+
+            async function uploadMedia(inputId, endpoint, btnId, maxLabel) {
+                const input = document.getElementById(inputId);
+                const btn = document.getElementById(btnId);
+                const file = input.files && input.files[0];
+                if (!file) {
+                    setStatus(settingsStatus, "Pilih file terlebih dahulu.", "error");
+                    return;
+                }
+                const ext = (file.name.split(".").pop() || "").toLowerCase();
+                btn.disabled = true;
+                setStatus(settingsStatus, "Mengunggah " + file.name + "...", "ok");
+                try {
+                    const buf = await file.arrayBuffer();
+                    const res = await fetch("http://127.0.0.1:" + serverPort + endpoint, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/octet-stream",
+                            "X-File-Ext": ext,
+                        },
+                        body: buf,
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(data.error || ("HTTP " + res.status + " (maks. " + maxLabel + ")"));
+                    }
+                    if (data.config) applyConfigToUi(data.config);
+                    input.value = "";
+                    setStatus(settingsStatus, "Upload berhasil dan langsung diterapkan.", "ok");
+                } catch (err) {
+                    setStatus(settingsStatus, "Upload gagal: " + String(err.message || err), "error");
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            document.getElementById("uploadIdleVideoBtn").addEventListener("click", () => {
+                uploadMedia("idleVideoInput", "/internal/upload-idle-video", "uploadIdleVideoBtn", "200 MB");
+            });
+
+            document.getElementById("resetIdleVideoBtn").addEventListener("click", async () => {
+                try {
+                    const updated = await invoke("reset_idle_video");
+                    applyConfigToUi(updated);
+                    setStatus(settingsStatus, "Video idle dikembalikan ke default (bg.mp4).", "ok");
+                } catch (err) {
+                    setStatus(settingsStatus, "Gagal reset video: " + String(err), "error");
+                }
+            });
+
+            document.getElementById("uploadVenueLogoBtn").addEventListener("click", () => {
+                uploadMedia("venueLogoInput", "/internal/upload-venue-logo", "uploadVenueLogoBtn", "10 MB");
+            });
+
+            document.getElementById("hideVenueLogoBtn").addEventListener("click", async () => {
+                try {
+                    const updated = await invoke("set_venue_logo_mode", { mode: "none" });
+                    applyConfigToUi(updated);
+                    setStatus(settingsStatus, "Logo venue disembunyikan.", "ok");
+                } catch (err) {
+                    setStatus(settingsStatus, "Gagal menyembunyikan logo: " + String(err), "error");
+                }
+            });
+
+            document.getElementById("resetVenueLogoBtn").addEventListener("click", async () => {
+                try {
+                    const updated = await invoke("set_venue_logo_mode", { mode: "default" });
+                    applyConfigToUi(updated);
+                    setStatus(settingsStatus, "Logo venue dikembalikan ke default.", "ok");
+                } catch (err) {
+                    setStatus(settingsStatus, "Gagal reset logo: " + String(err), "error");
+                }
+            });
+
+            function addToQueue(id, title) {
+                if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{6,20}$/.test(id)) return;
+                if (queue.length > 0 && queue[queue.length - 1].id === id) return;
+                const safeTitle = typeof title === "string" && title.trim() ? title.trim() : "Mengambil info...";
+                const entry = { id, title: safeTitle };
+                queue.push(entry);
                 renderQueue();
                 if (!isPlaying && queue.length === 1) {
                     playNext();
                 }
-                fetch(
-                    "https://noembed.com/embed?url=https://www.youtube.com/watch?v=" +
-                        id,
-                )
-                    .then((res) => res.json())
-                    .then((data) => {
-                        let item = queue.find((q) => q.id === id);
-                        if (item && data.title) {
-                            item.title = data.title;
-                            renderQueue();
-                        }
-                    })
-                    .catch(() => {});
+                if (safeTitle === "Mengambil info...") {
+                    fetch("https://noembed.com/embed?url=https://www.youtube.com/watch?v=" + encodeURIComponent(id))
+                        .then((res) => res.json())
+                        .then((data) => {
+                            if (data && typeof data.title === "string" && data.title.trim()) {
+                                entry.title = data.title.trim();
+                                renderQueue();
+                            }
+                        })
+                        .catch(() => {});
+                }
             }
 
-            window.deleteSong = function (index) {
+            function deleteSong(index) {
+                if (!Number.isInteger(index) || index < 0 || index >= queue.length) return;
                 if (index === 0) {
-                    if (queue.length > 0) {
-                        queue.shift();
-                        playNext();
-                    }
+                    queue.shift();
+                    playNext();
                 } else {
                     queue.splice(index, 1);
                     renderQueue();
                 }
-            };
+            }
 
-            window.clearAll = function () {
+            function clearAll() {
                 if (confirm("Kosongkan semua antrean lagu?")) {
                     queue = [];
                     isPlaying = false;
-                    invoke("control_player", { action: "idle" });
+                    invoke("control_player", { action: "idle" }).catch(() => {});
                     renderQueue();
                 }
-            };
+            }
 
             function renderQueue() {
                 const queueList = document.getElementById("queueList");
+                queueList.textContent = "";
                 if (queue.length === 0) {
-                    queueList.innerHTML =
-                        '<p style="color: #666; text-align: center; margin-top: 50px; font-weight: 600;">NO TRACKS LOADED</p>';
+                    const empty = document.createElement("p");
+                    empty.style.cssText = "color: #666; text-align: center; margin-top: 50px; font-weight: 600;";
+                    empty.textContent = "NO TRACKS LOADED";
+                    queueList.appendChild(empty);
                 } else {
-                    queueList.innerHTML = queue
-                        .map((item, index) => {
-                            return `
-                        <div class="queue-item ${index === 0 ? "playing" : ""}">
-                            <div style="display: flex; gap: 10px; overflow: hidden; align-items: center;">
-                                <span style="color: var(--henson-pink); font-weight: 800; min-width: 70px;">${index === 0 ? "PLAYING" : "ANTREAN " + index}</span>
-                                <span class="track-title">${item.title}</span>
-                            </div>
-                            <span onclick="deleteSong(${index})" class="delete-btn" title="Hapus Lagu">✖</span>
-                        </div>
-                    `;
-                        })
-                        .join("");
+                    queue.forEach((item, index) => {
+                        const row = document.createElement("div");
+                        row.className = "queue-item" + (index === 0 ? " playing" : "");
+
+                        const left = document.createElement("div");
+                        left.className = "queue-item-left";
+
+                        const badge = document.createElement("span");
+                        badge.className = "queue-item-label";
+                        badge.textContent = index === 0 ? "PLAYING" : "ANTREAN " + index;
+
+                        const titleEl = document.createElement("span");
+                        titleEl.className = "track-title";
+                        titleEl.textContent = item.title;
+
+                        left.appendChild(badge);
+                        left.appendChild(titleEl);
+
+                        const delBtn = document.createElement("button");
+                        delBtn.className = "delete-btn";
+                        delBtn.title = "Hapus Lagu";
+                        delBtn.appendChild(createCloseSvg());
+                        delBtn.addEventListener("click", () => deleteSong(index));
+
+                        row.appendChild(left);
+                        row.appendChild(delBtn);
+                        queueList.appendChild(row);
+                    });
                 }
                 invoke("sync_queue", { queue }).catch(() => {});
             }
@@ -601,25 +1191,22 @@
             function playNext() {
                 if (queue.length === 0) {
                     isPlaying = false;
-                    invoke("control_player", { action: "idle" });
+                    invoke("control_player", { action: "idle" }).catch(() => {});
+                    renderQueue();
                     return;
                 }
                 isPlaying = true;
-                invoke("play_video", { videoId: queue[0].id });
+                invoke("play_video", { videoId: queue[0].id }).catch(() => {});
                 renderQueue();
             }
 
-            document
-                .getElementById("pauseBtn")
-                .addEventListener("click", () => {
-                    invoke("control_player", { action: "toggle-pause" });
-                });
+            document.getElementById("pauseBtn").addEventListener("click", () => {
+                invoke("control_player", { action: "toggle-pause" }).catch(() => {});
+            });
 
-            document
-                .getElementById("restartBtn")
-                .addEventListener("click", () => {
-                    invoke("control_player", { action: "restart" });
-                });
+            document.getElementById("restartBtn").addEventListener("click", () => {
+                invoke("control_player", { action: "restart" }).catch(() => {});
+            });
 
             document.getElementById("nextBtn").addEventListener("click", () => {
                 if (queue.length > 0) {
@@ -628,12 +1215,12 @@
                 }
             });
 
-            const volumeSlider = document.getElementById("volumeSlider");
-            const controlVol = document.getElementById("controlVol");
+            document.getElementById("clearBtn").addEventListener("click", clearAll);
+
             volumeSlider.addEventListener("input", (e) => {
                 const vol = e.target.value;
-                controlVol.innerText = `VOL: ${vol}%`;
-                invoke("control_player", { action: `set-vol:${vol}` });
+                controlVol.textContent = "VOL: " + vol + "%";
+                invoke("control_player", { action: "set-vol:" + vol }).catch(() => {});
             });
 
             listen("song-ended", () => {
@@ -658,11 +1245,16 @@
             });
 
             listen("remote-delete-song", (e) => {
-                deleteSong(e.payload);
+                const idx = e.payload;
+                if (Number.isInteger(idx)) {
+                    deleteSong(idx);
+                }
             });
 
             listen("remote-move-song", (e) => {
+                if (!e.payload) return;
                 const { index, dir } = e.payload;
+                if (!Number.isInteger(index) || (dir !== -1 && dir !== 1)) return;
                 if (index <= 0 || index >= queue.length) return;
                 const targetIndex = index + dir;
                 if (targetIndex <= 0 || targetIndex >= queue.length) return;
@@ -675,10 +1267,15 @@
             listen("volume-updated", (e) => {
                 const vol = e.payload;
                 volumeSlider.value = vol;
-                controlVol.innerText = `VOL: ${vol}%`;
+                controlVol.textContent = "VOL: " + vol + "%";
+            });
+
+            listen("config-updated", (e) => {
+                applyConfigToUi(e.payload);
             });
 
             renderQueue();
+            initApp();
         </script>
     </body>
 </html>

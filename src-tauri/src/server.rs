@@ -1,26 +1,34 @@
+use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::{
     body::Bytes,
-    extract::{ConnectInfo, DefaultBodyLimit, Query, State},
+    extract::{ConnectInfo, DefaultBodyLimit, Path as AxumPath, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     middleware::{self, Next},
-    response::{Html, IntoResponse, Redirect, Response},
+    response::{
+        sse::{Event, KeepAlive, Sse},
+        Html, IntoResponse, Redirect, Response,
+    },
     routing::{get, post},
     Json, Router,
 };
+use futures_util::stream::{self, Stream};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
+use tokio::sync::broadcast;
 use tower_http::services::{ServeDir, ServeFile};
 
-use crate::config::{normalize_image_ext, normalize_video_ext, AppConfig};
+use crate::config::{detect_image_format, normalize_video_ext, AppConfig, ThemeConfig};
 use crate::yt_search::search_youtube;
 
 const MAX_IDLE_VIDEO_BYTES: usize = 200 * 1024 * 1024; // 200 MB
 const MAX_VENUE_LOGO_BYTES: usize = 10 * 1024 * 1024; // 10 MB
+const MAX_THEME_ASSET_BYTES: usize = 10 * 1024 * 1024; // 10 MB
 
 pub const ALLOWED_YT_ORIGINS: &[&str] = &[
     "https://www.youtube.com",
@@ -64,11 +72,64 @@ pub struct SharedState {
     pub volume: u8,
 }
 
+impl SharedState {
+    pub fn add_song(&mut self, item: QueueItem) -> bool {
+        if !is_valid_video_id(&item.id) {
+            return false;
+        }
+        if let Some(last) = self.queue.last() {
+            if last.id == item.id {
+                return false;
+            }
+        }
+        self.queue.push(item);
+        true
+    }
+
+    pub fn delete_song(&mut self, index: usize) -> Option<QueueItem> {
+        if index < self.queue.len() {
+            Some(self.queue.remove(index))
+        } else {
+            None
+        }
+    }
+
+    pub fn move_song(&mut self, index: usize, dir: i64) -> bool {
+        if index == 0 || index >= self.queue.len() {
+            return false;
+        }
+        let target = if dir < 0 {
+            index.saturating_sub(1)
+        } else {
+            index + 1
+        };
+        if target == 0 || target >= self.queue.len() {
+            return false;
+        }
+        self.queue.swap(index, target);
+        true
+    }
+
+    pub fn clear_queue(&mut self) {
+        self.queue.clear();
+    }
+
+    pub fn pop_current(&mut self) -> Option<QueueItem> {
+        if !self.queue.is_empty() {
+            Some(self.queue.remove(0))
+        } else {
+            None
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct ServerState {
     pub app: AppHandle,
     pub shared: Arc<Mutex<SharedState>>,
     pub config: Arc<Mutex<AppConfig>>,
+    pub theme: Arc<Mutex<ThemeConfig>>,
+    pub sse_tx: broadcast::Sender<String>,
     pub assets_dir: PathBuf,
     pub data_dir: PathBuf,
 }
@@ -90,6 +151,40 @@ struct StatusResponse {
     volume: u8,
     remote_title: String,
     append_karaoke_suffix: bool,
+}
+
+fn build_status_snapshot(
+    shared: &Arc<Mutex<SharedState>>,
+    config: &Arc<Mutex<AppConfig>>,
+) -> StatusResponse {
+    let (queue, volume) = {
+        let guard = shared.lock().unwrap();
+        (guard.queue.clone(), guard.volume)
+    };
+    let (remote_title, append_karaoke_suffix) = {
+        let cfg = config.lock().unwrap();
+        (cfg.remote_title.clone(), cfg.append_karaoke_suffix)
+    };
+    StatusResponse {
+        queue,
+        volume,
+        remote_title,
+        append_karaoke_suffix,
+    }
+}
+
+pub fn broadcast_status(
+    shared: &Arc<Mutex<SharedState>>,
+    config: &Arc<Mutex<AppConfig>>,
+    sse_tx: &broadcast::Sender<String>,
+) {
+    if sse_tx.receiver_count() == 0 {
+        return;
+    }
+    let snapshot = build_status_snapshot(shared, config);
+    if let Ok(payload) = serde_json::to_string(&snapshot) {
+        let _ = sse_tx.send(payload);
+    }
 }
 
 #[derive(Serialize)]
@@ -166,6 +261,8 @@ pub async fn start_http_server(
     app: AppHandle,
     shared: Arc<Mutex<SharedState>>,
     config: Arc<Mutex<AppConfig>>,
+    theme: Arc<Mutex<ThemeConfig>>,
+    sse_tx: broadcast::Sender<String>,
     assets_dir: PathBuf,
     data_dir: PathBuf,
     std_listener: std::net::TcpListener,
@@ -177,6 +274,8 @@ pub async fn start_http_server(
         app,
         shared,
         config,
+        theme,
+        sse_tx,
         assets_dir: assets_dir.clone(),
         data_dir,
     };
@@ -198,6 +297,7 @@ pub async fn start_http_server(
         .route("/", get(serve_remote_html))
         .route("/api/search", get(handle_search))
         .route("/api/status", get(handle_status))
+        .route("/api/events", get(handle_events))
         .route(
             "/api/player-state",
             get(handle_player_state).options(handle_yt_preflight),
@@ -225,6 +325,12 @@ pub async fn start_http_server(
             post(handle_upload_venue_logo)
                 .options(handle_app_preflight)
                 .layer(DefaultBodyLimit::max(MAX_VENUE_LOGO_BYTES)),
+        )
+        .route(
+            "/internal/upload-theme-asset/{slot}",
+            post(handle_upload_theme_asset)
+                .options(handle_app_preflight)
+                .layer(DefaultBodyLimit::max(MAX_THEME_ASSET_BYTES)),
         )
         .merge(static_assets)
         .with_state(state);
@@ -255,12 +361,19 @@ async fn serve_remote_html(State(state): State<ServerState>) -> Html<String> {
     Html(content)
 }
 
-async fn handle_search(Query(params): Query<SearchQuery>) -> Response {
+async fn handle_search(
+    Query(params): Query<SearchQuery>,
+    State(state): State<ServerState>,
+) -> Response {
     let q = params.q.unwrap_or_default();
-    if q.trim().is_empty() {
+    let append_karaoke = {
+        state.config.lock().unwrap().append_karaoke_suffix
+    };
+    let formatted = crate::yt_search::format_search_query(&q, append_karaoke);
+    if formatted.is_empty() {
         return Json(Vec::<Value>::new()).into_response();
     }
-    match search_youtube(&q).await {
+    match search_youtube(&formatted).await {
         Ok(results) => Json(results).into_response(),
         Err(err) => (
             StatusCode::BAD_GATEWAY,
@@ -271,20 +384,36 @@ async fn handle_search(Query(params): Query<SearchQuery>) -> Response {
 }
 
 async fn handle_status(State(state): State<ServerState>) -> Json<StatusResponse> {
-    let (queue, volume) = {
-        let guard = state.shared.lock().unwrap();
-        (guard.queue.clone(), guard.volume)
-    };
-    let (remote_title, append_karaoke_suffix) = {
-        let cfg = state.config.lock().unwrap();
-        (cfg.remote_title.clone(), cfg.append_karaoke_suffix)
-    };
-    Json(StatusResponse {
-        queue,
-        volume,
-        remote_title,
-        append_karaoke_suffix,
-    })
+    Json(build_status_snapshot(&state.shared, &state.config))
+}
+
+async fn handle_events(
+    State(state): State<ServerState>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let initial = serde_json::to_string(&build_status_snapshot(&state.shared, &state.config))
+        .unwrap_or_else(|_| "{}".to_string());
+    let rx = state.sse_tx.subscribe();
+
+    let stream = stream::unfold((Some(initial), rx), |(first, mut rx)| async move {
+        if let Some(payload) = first {
+            return Some((Ok(Event::default().event("status").data(payload)), (None, rx)));
+        }
+        loop {
+            match rx.recv().await {
+                Ok(payload) => {
+                    return Some((Ok(Event::default().event("status").data(payload)), (None, rx)));
+                }
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(broadcast::error::RecvError::Closed) => return None,
+            }
+        }
+    });
+
+    Sse::new(stream).keep_alive(
+        KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .text("ping"),
+    )
 }
 
 async fn handle_player_state(
@@ -409,20 +538,20 @@ async fn save_uploaded_media(
             "File logo kosong.",
         ),
     };
+    if body.is_empty() {
+        return app_json_response(req_headers, StatusCode::BAD_REQUEST, json!({ "error": empty_err }));
+    }
     let ext_raw = req_headers
         .get("x-file-ext")
         .and_then(|v| v.to_str().ok())
         .unwrap_or(default_ext);
     let ext = match kind {
         UploadKind::IdleVideo => normalize_video_ext(ext_raw),
-        UploadKind::VenueLogo => normalize_image_ext(ext_raw),
+        UploadKind::VenueLogo => detect_image_format(&body),
     };
     let Some(ext) = ext else {
         return app_json_response(req_headers, StatusCode::BAD_REQUEST, json!({ "error": ext_err }));
     };
-    if body.is_empty() {
-        return app_json_response(req_headers, StatusCode::BAD_REQUEST, json!({ "error": empty_err }));
-    }
 
     let media_dir = AppConfig::media_dir(&state.data_dir);
     let _ = tokio::fs::create_dir_all(&media_dir).await;
@@ -475,6 +604,77 @@ async fn handle_upload_venue_logo(
     save_uploaded_media(addr, &req_headers, &state, body, UploadKind::VenueLogo).await
 }
 
+async fn handle_upload_theme_asset(
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    AxumPath(slot): AxumPath<String>,
+    req_headers: HeaderMap,
+    State(state): State<ServerState>,
+    body: Bytes,
+) -> Response {
+    if !addr.ip().is_loopback() {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let prefix = match slot.as_str() {
+        "bg" => "theme-bg.",
+        "deck" => "theme-deck.",
+        "logo" => "theme-logo.",
+        _ => {
+            return app_json_response(
+                &req_headers,
+                StatusCode::BAD_REQUEST,
+                json!({ "error": "Slot aset tema tidak valid (gunakan bg, deck, atau logo)." }),
+            );
+        }
+    };
+    if body.is_empty() {
+        return app_json_response(
+            &req_headers,
+            StatusCode::BAD_REQUEST,
+            json!({ "error": "File gambar kosong." }),
+        );
+    }
+    // Strictly inspect file magic bytes so disguised executables/scripts/SVG are rejected.
+    let Some(ext) = detect_image_format(&body) else {
+        return app_json_response(
+            &req_headers,
+            StatusCode::BAD_REQUEST,
+            json!({ "error": "File ditolak: bukan gambar asli. Hanya menerima PNG, JPG, WebP, atau GIF yang valid." }),
+        );
+    };
+
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let _ = tokio::fs::create_dir_all(&media_dir).await;
+    let filename = format!("{prefix}{ext}");
+    let dest = media_dir.join(&filename);
+    if let Err(e) = tokio::fs::write(&dest, &body).await {
+        return app_json_response(
+            &req_headers,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "error": format!("Gagal menyimpan aset tema: {e}") }),
+        );
+    }
+    remove_other_prefixed_media(&media_dir, prefix, &filename);
+
+    let updated = {
+        let mut theme = state.theme.lock().unwrap();
+        match slot.as_str() {
+            "bg" => theme.bg_asset = Some(filename),
+            "deck" => theme.deck_asset = Some(filename),
+            "logo" => theme.logo_asset = Some(filename),
+            _ => {}
+        }
+        theme.asset_version = theme.asset_version.wrapping_add(1);
+        let _ = theme.save(&state.data_dir);
+        theme.clone()
+    };
+
+    app_json_response(
+        &req_headers,
+        StatusCode::OK,
+        json!({ "success": true, "theme": updated }),
+    )
+}
+
 async fn handle_action(
     State(state): State<ServerState>,
     Json(body): Json<ActionPayload>,
@@ -501,14 +701,40 @@ async fn handle_action(
                 .and_then(|v| v.as_str())
                 .unwrap_or("Mengambil info...");
             let title: String = raw_title.chars().take(200).collect();
+            let is_placeholder = title == "Mengambil info...";
+            let vid = id.to_string();
+
             let _ = state.app.emit_to(
                 "controller-ui",
                 "remote-add-song",
                 QueueItem {
-                    id: id.to_string(),
+                    id: vid.clone(),
                     title,
                 },
             );
+
+            if is_placeholder {
+                let app_h = state.app.clone();
+                let shared_ref = state.shared.clone();
+                let song_id = vid;
+                tokio::spawn(async move {
+                    if let Ok(resolved) = crate::yt_search::fetch_video_title(&song_id).await {
+                        {
+                            let mut guard = shared_ref.lock().unwrap();
+                            for item in &mut guard.queue {
+                                if item.id == song_id && item.title == "Mengambil info..." {
+                                    item.title = resolved.clone();
+                                }
+                            }
+                        }
+                        let _ = app_h.emit_to(
+                            "controller-ui",
+                            "video-title-resolved",
+                            json!({ "id": song_id, "title": resolved }),
+                        );
+                    }
+                });
+            }
         }
         "control" => {
             let Some(cmd) = body.payload.as_str() else {
@@ -529,6 +755,7 @@ async fn handle_action(
                 let _ = state.app.emit_to("controller-ui", "remote-next-song", ());
             } else {
                 crate::apply_player_control(&state.app, &state.shared, cmd);
+                broadcast_status(&state.shared, &state.config, &state.sse_tx);
             }
         }
         "move-song" => {
@@ -591,14 +818,41 @@ async fn handle_internal_add_song(
             .into_response();
     }
     let title: String = song.title.chars().take(200).collect();
+    let is_placeholder = title == "Mengambil info...";
+    let vid = song.id.clone();
+
     let _ = state.app.emit_to(
         "controller-ui",
         "remote-add-song",
         QueueItem {
-            id: song.id,
+            id: vid.clone(),
             title,
         },
     );
+
+    if is_placeholder {
+        let app_h = state.app.clone();
+        let shared_ref = state.shared.clone();
+        let song_id = vid;
+        tokio::spawn(async move {
+            if let Ok(resolved) = crate::yt_search::fetch_video_title(&song_id).await {
+                {
+                    let mut guard = shared_ref.lock().unwrap();
+                    for item in &mut guard.queue {
+                        if item.id == song_id && item.title == "Mengambil info..." {
+                            item.title = resolved.clone();
+                        }
+                    }
+                }
+                let _ = app_h.emit_to(
+                    "controller-ui",
+                    "video-title-resolved",
+                    json!({ "id": song_id, "title": resolved }),
+                );
+            }
+        });
+    }
+
     let mut resp = Json(json!({ "ok": true })).into_response();
     attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_YT_ORIGINS, "Content-Type");
     resp
@@ -640,5 +894,51 @@ mod tests {
         assert!(!is_valid_control_cmd("set-vol:101"));
         assert!(!is_valid_control_cmd("set-vol:-5"));
         assert!(!is_valid_control_cmd("eval:alert(1)"));
+    }
+
+    #[test]
+    fn shared_state_queue_operations() {
+        let mut state = SharedState::default();
+        assert!(state.add_song(QueueItem {
+            id: "dQw4w9WgXcQ".to_string(),
+            title: "Song 1".to_string(),
+        }));
+        // Duplicate tail rejected
+        assert!(!state.add_song(QueueItem {
+            id: "dQw4w9WgXcQ".to_string(),
+            title: "Song 1 duplicate".to_string(),
+        }));
+        // Invalid ID rejected
+        assert!(!state.add_song(QueueItem {
+            id: "bad".to_string(),
+            title: "Bad".to_string(),
+        }));
+
+        assert!(state.add_song(QueueItem {
+            id: "abcdef12345".to_string(),
+            title: "Song 2".to_string(),
+        }));
+        assert!(state.add_song(QueueItem {
+            id: "uvwxyz67890".to_string(),
+            title: "Song 3".to_string(),
+        }));
+        assert_eq!(state.queue.len(), 3);
+
+        // Move song 2 down
+        assert!(state.move_song(1, 1));
+        assert_eq!(state.queue[2].id, "abcdef12345");
+
+        // Delete song at index 1
+        let deleted = state.delete_song(1);
+        assert_eq!(deleted.unwrap().id, "uvwxyz67890");
+        assert_eq!(state.queue.len(), 2);
+
+        // Pop current
+        let popped = state.pop_current();
+        assert_eq!(popped.unwrap().id, "dQw4w9WgXcQ");
+        assert_eq!(state.queue.len(), 1);
+
+        state.clear_queue();
+        assert!(state.queue.is_empty());
     }
 }

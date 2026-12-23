@@ -1051,76 +1051,108 @@
                 setTimeout(fetchPlaylist, 250);
             });
 
-            // --- PLAYLIST POLLING (SMART & DIFFED) ---
+            // --- PLAYLIST SYNC (SSE REAL-TIME + FALLBACK) ---
+            function applyStatusData(data) {
+                if (!data) return;
+                if (typeof data.remote_title === "string" && document.title !== data.remote_title) {
+                    document.title = data.remote_title;
+                }
+                if (typeof data.append_karaoke_suffix === "boolean") {
+                    appendKaraokeSuffix = data.append_karaoke_suffix;
+                }
+                if (!isDraggingVol && typeof data.volume === "number") {
+                    if (data.volume > 0) lastNonZeroVol = data.volume;
+                    renderVolume(data.volume);
+                }
+
+                const q = Array.isArray(data.queue) ? data.queue : [];
+                const hash = JSON.stringify(q);
+                if (hash === lastQueueHash) return;
+                lastQueueHash = hash;
+
+                const npCard = document.getElementById("nowPlayingCard");
+                const npThumb = document.getElementById("npThumb");
+                const titleEl = document.getElementById("currentTitle");
+                const statusEl = document.getElementById("currentStatus");
+
+                if (q.length > 0) {
+                    npCard.classList.remove("idle");
+                    titleEl.textContent = q[0].title;
+                    statusEl.textContent = "NOW PLAYING";
+                    npThumb.innerHTML = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(q[0].id)}/mqdefault.jpg" alt="" />`;
+                } else {
+                    npCard.classList.add("idle");
+                    titleEl.textContent = "Belum ada lagu diputar";
+                    statusEl.textContent = "IDLE STAGE";
+                    npThumb.innerHTML =
+                        '<svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
+                }
+
+                const up = q.slice(1);
+                document.getElementById("queueCount").textContent = `${up.length} Lagu`;
+                const box = document.getElementById("remoteQueue");
+                if (up.length === 0) {
+                    box.innerHTML = '<div class="empty">Antrean kosong. Cari lagu di atas untuk mulai bernyanyi.</div>';
+                } else {
+                    box.innerHTML = up
+                        .map((item, i) => {
+                            const idx = i + 1;
+                            return `
+                            <div class="track-item">
+                                <span class="track-idx">${String(idx).padStart(2, "0")}</span>
+                                <span class="track-name">${esc(item.title)}</span>
+                                <div class="track-actions">
+                                    <button class="q-btn" onclick="moveSong(${idx}, -1)" title="Naik">
+                                        <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                                    </button>
+                                    <button class="q-btn" onclick="moveSong(${idx}, 1)" title="Turun">
+                                        <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <button class="q-btn del" onclick="deleteSong(${idx})" title="Hapus">
+                                        <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    </button>
+                                </div>
+                            </div>`;
+                        })
+                        .join("");
+                }
+            }
+
             async function fetchPlaylist() {
                 if (document.hidden) return;
                 try {
                     const res = await fetch("/api/status", { cache: "no-store" });
                     if (!res.ok) return;
-                    const data = await res.json();
-                    if (typeof data.remote_title === "string" && document.title !== data.remote_title) {
-                        document.title = data.remote_title;
-                    }
-                    if (typeof data.append_karaoke_suffix === "boolean") {
-                        appendKaraokeSuffix = data.append_karaoke_suffix;
-                    }
-                    if (!isDraggingVol && typeof data.volume === "number") {
-                        if (data.volume > 0) lastNonZeroVol = data.volume;
-                        renderVolume(data.volume);
-                    }
-
-                    const q = Array.isArray(data.queue) ? data.queue : [];
-                    const hash = JSON.stringify(q);
-                    if (hash === lastQueueHash) return;
-                    lastQueueHash = hash;
-
-                    const npCard = document.getElementById("nowPlayingCard");
-                    const npThumb = document.getElementById("npThumb");
-                    const titleEl = document.getElementById("currentTitle");
-                    const statusEl = document.getElementById("currentStatus");
-
-                    if (q.length > 0) {
-                        npCard.classList.remove("idle");
-                        titleEl.textContent = q[0].title;
-                        statusEl.textContent = "NOW PLAYING";
-                        npThumb.innerHTML = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(q[0].id)}/mqdefault.jpg" alt="" />`;
-                    } else {
-                        npCard.classList.add("idle");
-                        titleEl.textContent = "Belum ada lagu diputar";
-                        statusEl.textContent = "IDLE STAGE";
-                        npThumb.innerHTML =
-                            '<svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
-                    }
-
-                    const up = q.slice(1);
-                    document.getElementById("queueCount").textContent = `${up.length} Lagu`;
-                    const box = document.getElementById("remoteQueue");
-                    if (up.length === 0) {
-                        box.innerHTML = '<div class="empty">Antrean kosong. Cari lagu di atas untuk mulai bernyanyi.</div>';
-                    } else {
-                        box.innerHTML = up
-                            .map((item, i) => {
-                                const idx = i + 1;
-                                return `
-                                <div class="track-item">
-                                    <span class="track-idx">${String(idx).padStart(2, "0")}</span>
-                                    <span class="track-name">${esc(item.title)}</span>
-                                    <div class="track-actions">
-                                        <button class="q-btn" onclick="moveSong(${idx}, -1)" title="Naik">
-                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                        </button>
-                                        <button class="q-btn" onclick="moveSong(${idx}, 1)" title="Turun">
-                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                        </button>
-                                        <button class="q-btn del" onclick="deleteSong(${idx})" title="Hapus">
-                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                        </button>
-                                    </div>
-                                </div>`;
-                            })
-                            .join("");
-                    }
+                    applyStatusData(await res.json());
                 } catch (_) {}
+            }
+
+            let sseSource = null;
+            let sseConnected = false;
+
+            function connectSSE() {
+                if (typeof EventSource === "undefined") return;
+                if (sseSource) {
+                    sseSource.close();
+                    sseSource = null;
+                }
+                try {
+                    sseSource = new EventSource("/api/events");
+                    sseSource.addEventListener("open", () => {
+                        sseConnected = true;
+                    });
+                    sseSource.addEventListener("status", (ev) => {
+                        sseConnected = true;
+                        try {
+                            applyStatusData(JSON.parse(ev.data));
+                        } catch (_) {}
+                    });
+                    sseSource.onerror = () => {
+                        sseConnected = false;
+                    };
+                } catch (_) {
+                    sseConnected = false;
+                }
             }
 
             async function deleteSong(index) {
@@ -1131,7 +1163,7 @@
                     body: JSON.stringify({ action: "delete-song", payload: index }),
                 }).catch(() => {});
                 showToast("Lagu dihapus");
-                setTimeout(fetchPlaylist, 200);
+                if (!sseConnected) setTimeout(fetchPlaylist, 200);
             }
 
             async function moveSong(index, dir) {
@@ -1141,7 +1173,7 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ action: "move-song", payload: { index, dir } }),
                 }).catch(() => {});
-                setTimeout(fetchPlaylist, 200);
+                if (!sseConnected) setTimeout(fetchPlaylist, 200);
             }
 
             async function sendCtrl(cmd) {
@@ -1154,7 +1186,10 @@
             }
 
             document.addEventListener("visibilitychange", () => {
-                if (!document.hidden) fetchPlaylist();
+                if (!document.hidden) {
+                    fetchPlaylist();
+                    if (!sseConnected) connectSSE();
+                }
             });
 
             // --- INIT ---
@@ -1164,8 +1199,12 @@
             } catch (_) {}
             applyTheme(savedTheme);
             renderVolume(100);
+            connectSSE();
             fetchPlaylist();
-            setInterval(fetchPlaylist, 4000);
+            // Fallback polling only runs if SSE is disconnected
+            setInterval(() => {
+                if (!sseConnected) fetchPlaylist();
+            }, 5000);
         </script>
     </body>
 </html>

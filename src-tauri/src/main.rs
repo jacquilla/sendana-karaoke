@@ -14,9 +14,11 @@ use tauri::{
     WindowBuilder,
 };
 
-use crate::config::{format_window_title, AppConfig};
+use crate::config::{format_window_title, AppConfig, ThemeConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
-use crate::server::{is_valid_video_id, start_http_server, QueueItem, SharedState};
+use crate::server::{
+    broadcast_status, is_valid_video_id, start_http_server, QueueItem, SharedState,
+};
 
 const DEFAULT_PORT: u16 = 3000;
 const PORT_RETRY_RANGE: u16 = 10;
@@ -24,6 +26,8 @@ const PORT_RETRY_RANGE: u16 = 10;
 struct AppState {
     shared: Arc<Mutex<SharedState>>,
     config: Arc<Mutex<AppConfig>>,
+    theme: Arc<Mutex<ThemeConfig>>,
+    sse_tx: tokio::sync::broadcast::Sender<String>,
     data_dir: PathBuf,
     actual_port: u16,
 }
@@ -228,12 +232,88 @@ fn set_venue_logo_mode(
 }
 
 #[tauri::command]
+fn get_theme_config(state: tauri::State<'_, AppState>) -> ThemeConfig {
+    state.theme.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn save_theme_config(
+    state: tauri::State<'_, AppState>,
+    mut new_theme: ThemeConfig,
+) -> Result<ThemeConfig, String> {
+    new_theme.sanitize();
+    let updated = {
+        let mut theme = state.theme.lock().unwrap();
+        // Preserve server-managed uploaded asset filenames
+        new_theme.bg_asset = theme.bg_asset.clone();
+        new_theme.deck_asset = theme.deck_asset.clone();
+        new_theme.logo_asset = theme.logo_asset.clone();
+        new_theme.asset_version = theme.asset_version;
+        new_theme.save(&state.data_dir)?;
+        *theme = new_theme;
+        theme.clone()
+    };
+    Ok(updated)
+}
+
+#[tauri::command]
+fn delete_theme_asset(
+    state: tauri::State<'_, AppState>,
+    slot: String,
+) -> Result<ThemeConfig, String> {
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let updated = {
+        let mut theme = state.theme.lock().unwrap();
+        let old = match slot.as_str() {
+            "bg" => theme.bg_asset.take(),
+            "deck" => theme.deck_asset.take(),
+            "logo" => theme.logo_asset.take(),
+            _ => return Err("Slot aset tema tidak valid".to_string()),
+        };
+        if let Some(name) = old {
+            let _ = std::fs::remove_file(media_dir.join(name));
+        }
+        theme.asset_version = theme.asset_version.wrapping_add(1);
+        theme.save(&state.data_dir)?;
+        theme.clone()
+    };
+    Ok(updated)
+}
+
+#[tauri::command]
+fn reset_theme_config(state: tauri::State<'_, AppState>) -> Result<ThemeConfig, String> {
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let updated = {
+        let mut theme = state.theme.lock().unwrap();
+        for old in [
+            theme.bg_asset.take(),
+            theme.deck_asset.take(),
+            theme.logo_asset.take(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let _ = std::fs::remove_file(media_dir.join(old));
+        }
+        let next_ver = theme.asset_version.wrapping_add(1);
+        *theme = ThemeConfig {
+            asset_version: next_ver,
+            ..Default::default()
+        };
+        theme.save(&state.data_dir)?;
+        theme.clone()
+    };
+    Ok(updated)
+}
+
+#[tauri::command]
 fn sync_queue(app: AppHandle, state: tauri::State<'_, AppState>, queue: Vec<QueueItem>) {
     let next_title = queue.get(1).map(|q| q.title.clone()).unwrap_or_default();
     {
         let mut guard = state.shared.lock().unwrap();
         guard.queue = queue;
     }
+    broadcast_status(&state.shared, &state.config, &state.sse_tx);
     if let Some(yt) = app.get_webview("yt-player") {
         let escaped = serde_json::to_string(&next_title).unwrap_or_else(|_| "\"\"".to_string());
         let _ = yt.eval(format!("window.__SENDANA_NEXT_SONG = {escaped};"));
@@ -265,6 +345,7 @@ fn play_video(app: AppHandle, video_id: String) {
 #[tauri::command]
 fn control_player(app: AppHandle, state: tauri::State<'_, AppState>, action: String) {
     apply_player_control(&app, &state.shared, &action);
+    broadcast_status(&state.shared, &state.config, &state.sse_tx);
 }
 
 #[tauri::command]
@@ -342,6 +423,11 @@ fn move_player_to_secondary(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 async fn force_update_adblock() -> Result<usize, String> {
     adguard::force_update().await
+}
+
+#[tauri::command]
+async fn get_video_title(video_id: String) -> Result<String, String> {
+    crate::yt_search::fetch_video_title(&video_id).await
 }
 
 fn extract_yt_video_id(url: &tauri::Url) -> Option<String> {
@@ -468,33 +554,67 @@ fn main() {
     let player_script = player_yt_init_script(actual_port);
 
     tauri::Builder::default()
-        .manage(AppState {
-            shared: shared.clone(),
-            actual_port,
-        })
         .invoke_handler(tauri::generate_handler![
             get_server_ip,
             get_server_port,
+            get_config,
+            save_config,
+            reset_idle_video,
+            set_venue_logo_mode,
+            get_theme_config,
+            save_theme_config,
+            delete_theme_asset,
+            reset_theme_config,
             sync_queue,
             play_video,
             control_player,
             resize_browse_webview,
             move_player_to_secondary,
-            force_update_adblock
+            force_update_adblock,
+            get_video_title
         ])
         .setup(move |app| {
             let cache_dir = app
                 .path()
                 .app_local_data_dir()
                 .unwrap_or_else(|_| assets_dir.clone());
+            let data_dir = cache_dir.clone();
+            let initial_config = AppConfig::load(&data_dir);
+            let config = Arc::new(Mutex::new(initial_config.clone()));
+            let theme = Arc::new(Mutex::new(ThemeConfig::load(&data_dir)));
+            let (sse_tx, _) = tokio::sync::broadcast::channel::<String>(32);
+
+            app.manage(AppState {
+                shared: shared.clone(),
+                config: config.clone(),
+                theme: theme.clone(),
+                sse_tx: sse_tx.clone(),
+                data_dir: data_dir.clone(),
+                actual_port,
+            });
+
             adguard::init_and_spawn_updater(cache_dir);
 
             let handle = app.handle().clone();
             let shared_srv = shared.clone();
+            let config_srv = config.clone();
+            let theme_srv = theme.clone();
+            let sse_srv = sse_tx.clone();
             let dir_srv = assets_dir.clone();
+            let data_srv = data_dir.clone();
 
             tauri::async_runtime::spawn(async move {
-                start_http_server(handle, shared_srv, dir_srv, std_listener).await;
+                start_http_server(
+                    handle,
+                    shared_srv,
+                    config_srv,
+                    theme_srv,
+                    sse_srv,
+                    dir_srv,
+                    data_srv,
+                    std_listener,
+                )
+                .await;
             });
 
             // 1. Controller Window (multi-webview: trusted local app UI + embedded m.youtube.com browse webview)

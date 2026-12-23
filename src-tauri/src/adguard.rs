@@ -189,6 +189,7 @@ pub fn is_whitelisted_url(url: &str) -> bool {
 
 /// Cek apakah URL request jaringan harus diblokir.
 /// Selalu meloloskan loopback, stream video googlevideo.com, dan halaman utama youtube.com/watch.
+#[allow(dead_code)]
 pub fn should_block(url: &str, source_url: &str, request_type: &str) -> bool {
     if is_whitelisted_url(url) {
         return false;

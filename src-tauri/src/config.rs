@@ -140,6 +140,105 @@ pub fn normalize_image_ext(ext: &str) -> Option<&'static str> {
         .find(|allowed| *allowed == lower)
 }
 
+/// Inspects file magic bytes to verify the payload is genuinely a safe raster image
+/// (PNG, JPEG, WebP, or GIF). Rejects disguised executables, scripts, HTML, and SVG.
+pub fn detect_image_format(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.len() >= 8 && bytes[..8] == [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] {
+        return Some("png");
+    }
+    if bytes.len() >= 3 && bytes[..3] == [0xFF, 0xD8, 0xFF] {
+        return Some("jpg");
+    }
+    if bytes.len() >= 6 && (&bytes[..6] == b"GIF87a" || &bytes[..6] == b"GIF89a") {
+        return Some("gif");
+    }
+    if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    None
+}
+
+const THEME_FILENAME: &str = "theme.json";
+
+/// Persistent UI theme preferences & custom image asset references stored in `app_local_data_dir/theme.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ThemeConfig {
+    pub preset_id: String,
+    pub accent: String,
+    pub glass_opacity: u8,
+    pub glass_blur: u8,
+    pub bg_overlay: u8,
+    pub bg_asset: Option<String>,
+    pub deck_asset: Option<String>,
+    pub logo_asset: Option<String>,
+    pub asset_version: u64,
+}
+
+impl Default for ThemeConfig {
+    fn default() -> Self {
+        Self {
+            preset_id: "sendana-neon".to_string(),
+            accent: "#f21375".to_string(),
+            glass_opacity: 72,
+            glass_blur: 18,
+            bg_overlay: 58,
+            bg_asset: None,
+            deck_asset: None,
+            logo_asset: None,
+            asset_version: 1,
+        }
+    }
+}
+
+fn is_valid_hex_color(s: &str) -> bool {
+    s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+impl ThemeConfig {
+    pub fn sanitize(&mut self) {
+        let pid: String = self.preset_id.trim().chars().take(40).collect();
+        self.preset_id = if pid.is_empty() {
+            "sendana-neon".to_string()
+        } else {
+            pid
+        };
+        if !is_valid_hex_color(&self.accent) {
+            self.accent = "#f21375".to_string();
+        }
+        self.glass_opacity = self.glass_opacity.clamp(30, 95);
+        self.glass_blur = self.glass_blur.clamp(0, 40);
+        self.bg_overlay = self.bg_overlay.clamp(20, 90);
+
+        for slot in [&mut self.bg_asset, &mut self.deck_asset, &mut self.logo_asset] {
+            if let Some(ref name) = slot {
+                if !is_safe_filename(name) {
+                    *slot = None;
+                }
+            }
+        }
+    }
+
+    pub fn load(data_dir: &Path) -> Self {
+        let path = data_dir.join(THEME_FILENAME);
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            return Self::default();
+        };
+        let mut cfg: Self = serde_json::from_str(&raw).unwrap_or_default();
+        cfg.sanitize();
+        cfg
+    }
+
+    pub fn save(&self, data_dir: &Path) -> Result<(), String> {
+        std::fs::create_dir_all(data_dir)
+            .map_err(|e| format!("Gagal membuat folder tema: {e}"))?;
+        let path = data_dir.join(THEME_FILENAME);
+        let json = serde_json::to_string_pretty(self)
+            .map_err(|e| format!("Gagal memformat tema: {e}"))?;
+        std::fs::write(&path, json).map_err(|e| format!("Gagal menyimpan theme.json: {e}"))
+    }
+}
+
 pub fn format_window_title(venue_name: &str, suffix: &str) -> String {
     let trimmed = venue_name.trim();
     if trimmed.is_empty() {
@@ -206,5 +305,48 @@ mod tests {
         assert_eq!(normalize_video_ext("exe"), None);
         assert_eq!(normalize_image_ext("PNG"), Some("png"));
         assert_eq!(normalize_image_ext("svg"), None);
+    }
+
+    #[test]
+    fn detect_image_format_verifies_magic_bytes_and_rejects_malicious() {
+        // Valid magic bytes
+        assert_eq!(
+            detect_image_format(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00]),
+            Some("png")
+        );
+        assert_eq!(detect_image_format(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("jpg"));
+        assert_eq!(detect_image_format(b"GIF89a\x01\x00"), Some("gif"));
+        assert_eq!(detect_image_format(b"RIFF\x24\x00\x00\x00WEBP"), Some("webp"));
+
+        // Malicious / disguised files must be rejected
+        assert_eq!(detect_image_format(b"MZ\x90\x00\x03\x00\x00\x00"), None); // Windows PE .exe
+        assert_eq!(detect_image_format(b"<svg onload=alert(1)>"), None); // SVG XSS
+        assert_eq!(detect_image_format(b"#!/bin/bash\nrm -rf /"), None); // Shell script
+        assert_eq!(detect_image_format(b"<html><script>evil()</script></html>"), None);
+        assert_eq!(detect_image_format(b""), None);
+    }
+
+    #[test]
+    fn theme_config_sanitizes_invalid_values() {
+        let mut theme = ThemeConfig {
+            preset_id: "   ".to_string(),
+            accent: "javascript:alert(1)".to_string(),
+            glass_opacity: 200,
+            glass_blur: 99,
+            bg_overlay: 5,
+            bg_asset: Some("../secret.png".to_string()),
+            deck_asset: Some("theme-deck.png".to_string()),
+            logo_asset: Some("sub/evil.png".to_string()),
+            asset_version: 2,
+        };
+        theme.sanitize();
+        assert_eq!(theme.preset_id, "sendana-neon");
+        assert_eq!(theme.accent, "#f21375");
+        assert_eq!(theme.glass_opacity, 95);
+        assert_eq!(theme.glass_blur, 40);
+        assert_eq!(theme.bg_overlay, 20);
+        assert_eq!(theme.bg_asset, None);
+        assert_eq!(theme.deck_asset.as_deref(), Some("theme-deck.png"));
+        assert_eq!(theme.logo_asset, None);
     }
 }

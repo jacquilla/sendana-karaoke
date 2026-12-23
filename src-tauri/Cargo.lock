@@ -2859,10 +2859,11 @@ dependencies = [
 
 [[package]]
 name = "sendana-karaoke"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "adblock",
  "axum",
+ "futures-util",
  "local-ip-address",
  "reqwest 0.12.28",
  "serde",

@@ -1427,7 +1427,7 @@
                                     <span class="asset-name">Background Wallpaper</span>
                                 </div>
                                 <div class="asset-spec">
-                                    Rekomendasi: <strong>1920 &times; 1080 px (16:9)</strong> &middot; Format JPG / PNG / WebP
+                                    Rekomendasi: <strong>1920 &times; 1080 px (rasio 16:9)</strong> &middot; PNG / JPG / WebP / GIF (maks. 10 MB)
                                 </div>
                                 <div class="asset-actions">
                                     <img id="previewBg" class="asset-preview" alt="Preview Wallpaper" />
@@ -1438,7 +1438,7 @@
                                             <line x1="12" y1="3" x2="12" y2="15"></line>
                                         </svg>
                                         <span>Pilih Gambar</span>
-                                        <input type="file" id="uploadBg" accept="image/*" hidden />
+                                        <input type="file" id="uploadBg" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
                                     </label>
                                     <button class="clear-asset-btn" data-clear-asset="bg" title="Hapus Wallpaper">
                                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1467,7 +1467,7 @@
                                     <span class="asset-name">Controls Deck Texture</span>
                                 </div>
                                 <div class="asset-spec">
-                                    Rekomendasi: <strong>800 &times; 160 px (5:1 memanjang)</strong> &middot; Format PNG / WebP / JPG
+                                    Rekomendasi: <strong>1200 &times; 160 px (rasio 15:2 memanjang)</strong> &middot; PNG / JPG / WebP / GIF (maks. 10 MB)
                                 </div>
                                 <div class="asset-actions">
                                     <img id="previewDeck" class="asset-preview" alt="Preview Deck" />
@@ -1478,7 +1478,7 @@
                                             <line x1="12" y1="3" x2="12" y2="15"></line>
                                         </svg>
                                         <span>Pilih Tekstur</span>
-                                        <input type="file" id="uploadDeck" accept="image/*" hidden />
+                                        <input type="file" id="uploadDeck" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
                                     </label>
                                     <button class="clear-asset-btn" data-clear-asset="deck" title="Hapus Tekstur">
                                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1495,7 +1495,7 @@
                                     <span class="asset-name">Custom Logo (Footer)</span>
                                 </div>
                                 <div class="asset-spec">
-                                    Rekomendasi: <strong>240 &times; 64 px (tinggi 32&ndash;64 px)</strong> &middot; Format PNG Transparan / SVG
+                                    Rekomendasi: <strong>240 &times; 64 px (tinggi 32&ndash;64 px)</strong> &middot; PNG Transparan / WebP / JPG / GIF (maks. 10 MB)
                                 </div>
                                 <div class="asset-actions">
                                     <img id="previewLogo" class="asset-preview" alt="Preview Logo" />
@@ -1506,7 +1506,7 @@
                                             <line x1="12" y1="3" x2="12" y2="15"></line>
                                         </svg>
                                         <span>Pilih Logo</span>
-                                        <input type="file" id="uploadLogo" accept="image/*" hidden />
+                                        <input type="file" id="uploadLogo" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
                                     </label>
                                     <button class="clear-asset-btn" data-clear-asset="logo" title="Hapus Logo">
                                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1802,18 +1802,30 @@
                     playNext();
                 }
                 if (safeTitle === "Mengambil info...") {
-                    fetch(
-                        "https://noembed.com/embed?url=https://www.youtube.com/watch?v=" +
-                            encodeURIComponent(id),
-                    )
-                        .then((res) => res.json())
-                        .then((data) => {
-                            if (data && typeof data.title === "string" && data.title.trim()) {
-                                entry.title = data.title.trim();
-                                renderQueue();
-                            }
-                        })
-                        .catch(() => {});
+                    if (hasTauri) {
+                        invoke("get_video_title", { videoId: id })
+                            .then((resolvedTitle) => {
+                                if (resolvedTitle && typeof resolvedTitle === "string" && resolvedTitle.trim()) {
+                                    entry.title = resolvedTitle.trim();
+                                    renderQueue();
+                                    invoke("sync_queue", { queue });
+                                }
+                            })
+                            .catch(() => {});
+                    } else {
+                        fetch(
+                            "https://noembed.com/embed?url=https://www.youtube.com/watch?v=" +
+                                encodeURIComponent(id),
+                        )
+                            .then((res) => res.json())
+                            .then((data) => {
+                                if (data && typeof data.title === "string" && data.title.trim()) {
+                                    entry.title = data.title.trim();
+                                    renderQueue();
+                                }
+                            })
+                            .catch(() => {});
+                    }
                 }
             }
 
@@ -2080,6 +2092,22 @@
                 applyVolumeUI(vol);
             });
 
+            listen("video-title-resolved", (e) => {
+                const data = e.payload;
+                if (!data || !data.id || !data.title) return;
+                let found = false;
+                for (const item of queue) {
+                    if (item.id === data.id && item.title === "Mengambil info...") {
+                        item.title = data.title;
+                        found = true;
+                    }
+                }
+                if (found) {
+                    renderQueue();
+                    invoke("sync_queue", { queue });
+                }
+            });
+
             // =========================================================
             // THEME STUDIO: 5 PRESETS + CUSTOM COLOR + INDEXEDDB ASSETS
             // =========================================================
@@ -2155,57 +2183,30 @@
                 return `${r}, ${g}, ${b}`;
             }
 
-            // IndexedDB Helper
-            function openAssetDB() {
-                return new Promise((resolve, reject) => {
-                    const req = indexedDB.open(ASSET_DB_NAME, 1);
-                    req.onupgradeneeded = () => {
-                        if (!req.result.objectStoreNames.contains(ASSET_STORE_NAME)) {
-                            req.result.createObjectStore(ASSET_STORE_NAME);
-                        }
-                    };
-                    req.onsuccess = () => resolve(req.result);
-                    req.onerror = () => reject(req.error);
-                });
-            }
-
-            async function saveAssetBlob(key, file) {
-                const db = await openAssetDB();
-                return new Promise((resolve, reject) => {
-                    const tx = db.transaction(ASSET_STORE_NAME, "readwrite");
-                    tx.objectStore(ASSET_STORE_NAME).put(file, key);
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = () => reject(tx.error);
-                });
-            }
-
-            async function getAssetBlob(key) {
-                const db = await openAssetDB();
-                return new Promise((resolve, reject) => {
-                    const tx = db.transaction(ASSET_STORE_NAME, "readonly");
-                    const req = tx.objectStore(ASSET_STORE_NAME).get(key);
-                    req.onsuccess = () => resolve(req.result || null);
-                    req.onerror = () => reject(req.error);
-                });
-            }
-
-            async function deleteAssetBlob(key) {
-                const db = await openAssetDB();
-                return new Promise((resolve, reject) => {
-                    const tx = db.transaction(ASSET_STORE_NAME, "readwrite");
-                    tx.objectStore(ASSET_STORE_NAME).delete(key);
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = () => reject(tx.error);
-                });
-            }
+            let themeSaveTimer = null;
 
             function savePrefs() {
                 try {
                     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themePrefs));
                 } catch (_) {}
+                if (hasTauri) {
+                    clearTimeout(themeSaveTimer);
+                    themeSaveTimer = setTimeout(() => {
+                        invoke("save_theme_config", { newTheme: themePrefs }).catch(() => {});
+                    }, 150);
+                }
             }
 
-            function loadPrefs() {
+            async function loadPrefs() {
+                if (hasTauri) {
+                    try {
+                        const nativeTheme = await invoke("get_theme_config");
+                        if (nativeTheme) {
+                            themePrefs = { ...DEFAULT_PREFS, ...nativeTheme };
+                            return;
+                        }
+                    } catch (_) {}
+                }
                 try {
                     const raw = localStorage.getItem(THEME_STORAGE_KEY);
                     if (raw) {
@@ -2270,15 +2271,7 @@
                 });
             }
 
-            function applyAssetToUI(key, blob) {
-                if (activeObjectUrls[key]) {
-                    URL.revokeObjectURL(activeObjectUrls[key]);
-                    activeObjectUrls[key] = null;
-                }
-
-                const url = blob ? URL.createObjectURL(blob) : null;
-                activeObjectUrls[key] = url;
-
+            function applyAssetUrlToUI(key, url) {
                 if (key === "bg") {
                     const bgLayer = document.getElementById("bgLayer");
                     const bgOverlay = document.getElementById("bgOverlay");
@@ -2331,12 +2324,19 @@
                 }
             }
 
-            async function loadAllAssets() {
-                for (const key of ["bg", "deck", "logo"]) {
-                    try {
-                        const blob = await getAssetBlob(key);
-                        if (blob) applyAssetToUI(key, blob);
-                    } catch (_) {}
+            function applyThemeAssetsFromPrefs() {
+                const ver = themePrefs.assetVersion || 1;
+                const base = `http://127.0.0.1:${appServerPort}/custom-media/`;
+                const mapping = [
+                    ["bg", themePrefs.bgAsset],
+                    ["deck", themePrefs.deckAsset],
+                    ["logo", themePrefs.logoAsset],
+                ];
+                for (const [key, filename] of mapping) {
+                    applyAssetUrlToUI(
+                        key,
+                        filename ? `${base}${encodeURIComponent(filename)}?v=${ver}` : null,
+                    );
                 }
             }
 
@@ -2388,17 +2388,37 @@
                 savePrefs();
             });
 
-            // Asset File Uploads
+            // Asset File Uploads (validated by Rust magic-byte inspection)
             function bindUploadInput(inputId, assetKey, label) {
                 document.getElementById(inputId).addEventListener("change", async (e) => {
                     const file = e.target.files && e.target.files[0];
                     if (!file) return;
+                    if (file.size > 10 * 1024 * 1024) {
+                        showToast("Ukuran file terlalu besar (maks. 10 MB)");
+                        e.target.value = "";
+                        return;
+                    }
                     try {
-                        await saveAssetBlob(assetKey, file);
-                        applyAssetToUI(assetKey, file);
+                        const res = await fetch(
+                            `http://127.0.0.1:${appServerPort}/internal/upload-theme-asset/${assetKey}`,
+                            {
+                                method: "POST",
+                                headers: { "Content-Type": "application/octet-stream" },
+                                body: file,
+                            },
+                        );
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            showToast(data.error || `Gagal menyimpan ${label}`);
+                            return;
+                        }
+                        if (data.theme) {
+                            themePrefs = { ...DEFAULT_PREFS, ...data.theme };
+                            applyThemeAssetsFromPrefs();
+                        }
                         showToast(`${label} berhasil diterapkan`);
                     } catch (_) {
-                        showToast(`Gagal menyimpan ${label}`);
+                        showToast(`Gagal menghubungi server untuk ${label}`);
                     } finally {
                         e.target.value = "";
                     }
@@ -2412,8 +2432,17 @@
             document.querySelectorAll("[data-clear-asset]").forEach((btn) => {
                 btn.addEventListener("click", async () => {
                     const key = btn.dataset.clearAsset;
-                    await deleteAssetBlob(key).catch(() => {});
-                    applyAssetToUI(key, null);
+                    if (hasTauri) {
+                        try {
+                            const updated = await invoke("delete_theme_asset", { slot: key });
+                            if (updated) {
+                                themePrefs = { ...DEFAULT_PREFS, ...updated };
+                                applyThemeAssetsFromPrefs();
+                            }
+                        } catch (_) {}
+                    } else {
+                        applyAssetUrlToUI(key, null);
+                    }
                     showToast("Aset dikembalikan ke default");
                 });
             });
@@ -2453,13 +2482,21 @@
 
             // Reset Default
             document.getElementById("resetThemeBtn").addEventListener("click", async () => {
-                themePrefs = { ...DEFAULT_PREFS };
-                savePrefs();
-                applyThemeVars();
-                for (const key of ["bg", "deck", "logo"]) {
-                    await deleteAssetBlob(key).catch(() => {});
-                    applyAssetToUI(key, null);
+                if (hasTauri) {
+                    try {
+                        const updated = await invoke("reset_theme_config");
+                        themePrefs = { ...DEFAULT_PREFS, ...(updated || {}) };
+                    } catch (_) {
+                        themePrefs = { ...DEFAULT_PREFS };
+                    }
+                } else {
+                    themePrefs = { ...DEFAULT_PREFS };
                 }
+                try {
+                    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themePrefs));
+                } catch (_) {}
+                applyThemeVars();
+                applyThemeAssetsFromPrefs();
                 showToast("Tema & aset dikembalikan ke default");
             });
 
@@ -2609,18 +2646,24 @@
             listen("config-updated", (e) => applyAppConfigToUi(e.payload));
 
             // --- INIT ---
-            loadPrefs();
-            applyThemeVars();
-            loadAllAssets();
             applyVolumeUI(100);
-            invoke("get_server_port").then((p) => { if (p) appServerPort = p; }).catch(() => {});
-            invoke("get_config").then((cfg) => {
-                if (cfg) {
-                    applyAppConfigToUi(cfg);
-                    if (typeof cfg.default_volume === "number") applyVolumeUI(cfg.default_volume);
-                }
-            }).catch(() => {});
             renderQueue();
+            (async function initController() {
+                try {
+                    const p = await invoke("get_server_port");
+                    if (p) appServerPort = p;
+                } catch (_) {}
+                await loadPrefs();
+                applyThemeVars();
+                applyThemeAssetsFromPrefs();
+                try {
+                    const cfg = await invoke("get_config");
+                    if (cfg) {
+                        applyAppConfigToUi(cfg);
+                        if (typeof cfg.default_volume === "number") applyVolumeUI(cfg.default_volume);
+                    }
+                } catch (_) {}
+            })();
         </script>
     </body>
 </html>

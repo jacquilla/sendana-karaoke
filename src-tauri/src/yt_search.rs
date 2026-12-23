@@ -117,9 +117,92 @@ fn extract_videos(node: &Value, out: &mut Vec<SearchResult>, limit: usize) {
     }
 }
 
+/// Prepares and sanitizes search query, optionally appending 'karaoke' suffix if configured.
+pub fn format_search_query(raw_query: &str, append_karaoke: bool) -> String {
+    let trimmed = raw_query.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let sanitized: String = trimmed.chars().take(100).collect();
+    if append_karaoke && !sanitized.to_lowercase().contains("karaoke") {
+        format!("{sanitized} karaoke")
+    } else {
+        sanitized
+    }
+}
+
+/// Resolves the title of a YouTube video given its ID.
+/// Queries YouTube's official oEmbed API first, falling back to noembed.com.
+pub async fn fetch_video_title(video_id: &str) -> Result<String, String> {
+    if !crate::server::is_valid_video_id(video_id) {
+        return Err("ID video tidak valid".to_string());
+    }
+    let client = HTTP_CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(Duration::from_secs(8))
+            .build()
+            .unwrap_or_default()
+    });
+
+    // YouTube official oEmbed endpoint (escaped: https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{id})
+    let oembed_url = format!(
+        "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{video_id}&format=json"
+    );
+    if let Ok(resp) = client.get(&oembed_url).send().await {
+        if resp.status().is_success() {
+            if let Ok(data) = resp.json::<Value>().await {
+                if let Some(title) = data.get("title").and_then(|t| t.as_str()) {
+                    let trimmed = title.trim();
+                    if !trimmed.is_empty() {
+                        return Ok(trimmed.chars().take(200).collect());
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback: noembed.com
+    let noembed_url = format!(
+        "https://noembed.com/embed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{video_id}"
+    );
+    if let Ok(resp) = client.get(&noembed_url).send().await {
+        if resp.status().is_success() {
+            if let Ok(data) = resp.json::<Value>().await {
+                if let Some(title) = data.get("title").and_then(|t| t.as_str()) {
+                    let trimmed = title.trim();
+                    if !trimmed.is_empty() {
+                        return Ok(trimmed.chars().take(200).collect());
+                    }
+                }
+            }
+        }
+    }
+
+    Err("Gagal mendapatkan info judul video".to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn format_search_query_adds_karaoke_suffix() {
+        assert_eq!(format_search_query("oasis wonderwall", true), "oasis wonderwall karaoke");
+        assert_eq!(format_search_query("oasis wonderwall karaoke", true), "oasis wonderwall karaoke");
+        assert_eq!(format_search_query("KARAOKE pop", true), "KARAOKE pop");
+        assert_eq!(format_search_query("oasis wonderwall", false), "oasis wonderwall");
+        assert_eq!(format_search_query("   ", true), "");
+    }
+
+    #[test]
+    fn fetch_video_title_rejects_invalid_ids() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            assert!(fetch_video_title("short").await.is_err());
+            assert!(fetch_video_title("invalid/id/test").await.is_err());
+            assert!(fetch_video_title("").await.is_err());
+        });
+    }
 
     #[test]
     fn extract_videos_parses_and_limits_results() {

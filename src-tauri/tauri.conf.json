@@ -16,18 +16,18 @@
     "active": true,
     "targets": ["nsis"],
     "icon": [
-      "../sendana-logo.ico",
-      "../sendana-logo.png"
+      "../public/sendana-logo.ico",
+      "../public/sendana-logo.png"
     ],
     "resources": {
-      "../remote.html": "remote.html",
-      "../bg.mp4": "bg.mp4",
-      "../logo.png": "logo.png",
-      "../skin.png": "skin.png",
-      "../sendana-logo.png": "sendana-logo.png",
-      "../sendana-logo.ico": "sendana-logo.ico",
-      "../remote-bg.png": "remote-bg.png",
-      "../pad.jpeg": "pad.jpeg"
+      "../public/remote.html": "remote.html",
+      "../public/bg.mp4": "bg.mp4",
+      "../public/logo.png": "logo.png",
+      "../public/skin.png": "skin.png",
+      "../public/sendana-logo.png": "sendana-logo.png",
+      "../public/sendana-logo.ico": "sendana-logo.ico",
+      "../public/remote-bg.png": "remote-bg.png",
+      "../public/pad.jpeg": "pad.jpeg"
     },
     "windows": {
       "webviewInstallMode": {

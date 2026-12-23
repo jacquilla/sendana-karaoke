@@ -37,16 +37,17 @@ fn resolve_assets_dir() -> PathBuf {
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
-        if cwd.join("remote.html").exists() {
-            return cwd;
-        }
-        if let Some(parent) = cwd.parent() {
-            if parent.join("remote.html").exists() {
-                return parent.to_path_buf();
+        for candidate in [
+            cwd.join("public"),
+            cwd.clone(),
+            cwd.parent().map(|p| p.join("public")).unwrap_or_default(),
+        ] {
+            if !candidate.as_os_str().is_empty() && candidate.join("remote.html").exists() {
+                return candidate;
             }
         }
     }
-    PathBuf::from(".")
+    PathBuf::from("public")
 }
 
 fn get_local_ip() -> String {
@@ -231,9 +232,8 @@ fn sync_queue(app: AppHandle, state: tauri::State<'_, AppState>, queue: Vec<Queu
     let next_title = queue.get(1).map(|q| q.title.clone()).unwrap_or_default();
     {
         let mut guard = state.shared.lock().unwrap();
-        guard.queue = queue.clone();
+        guard.queue = queue;
     }
-    let _ = app.emit_to("player-ui", "sync-queue", queue);
     if let Some(yt) = app.get_webview("yt-player") {
         let escaped = serde_json::to_string(&next_title).unwrap_or_else(|_| "\"\"".to_string());
         let _ = yt.eval(format!("window.__SENDANA_NEXT_SONG = {escaped};"));

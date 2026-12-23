@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="sendana-logo.png" alt="Sendana Karaoke Pro" width="140" />
+<img src="public/sendana-logo.png" alt="Sendana Karaoke Pro" width="140" />
 
 # Sendana Karaoke Pro v2.0.1
 
@@ -79,7 +79,9 @@ sendana-karaoke/
 ├─ ui/
 │  ├─ controller.html    # UI Control Station (Operator PC) + Pengaturan & Update Adblock
 │  └─ player.html        # UI Player Stage (TV / Proyektor)
-├─ remote.html           # UI Remote Kontrol HP
+├─ public/
+│  ├─ remote.html        # UI Remote Kontrol HP
+│  └─ *.png / bg.mp4     # Aset media bawaan (logo.png watermark tetap, bg.mp4 default)
 └─ package.json          # Skrip Tauri CLI (dev / build)
 ```
 

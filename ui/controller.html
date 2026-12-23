@@ -1191,6 +1191,347 @@
                     height: 34px;
                 }
             }
+            /* --- DJ VISUAL & TEKS TV MODAL --- */
+            .dj-modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 9998;
+                background: rgba(5, 5, 10, 0.78);
+                backdrop-filter: blur(12px);
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+            }
+            .dj-modal-card {
+                width: 100%;
+                max-width: 540px;
+                max-height: 94vh;
+                display: flex;
+                flex-direction: column;
+                background: rgba(16, 16, 24, 0.97);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 20px;
+                color: #fff;
+                box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+                overflow: hidden;
+            }
+            .dj-modal-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                padding: 14px 18px 12px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .dj-modal-title {
+                font-size: 16px;
+                font-weight: 800;
+                letter-spacing: 0.2px;
+                color: #fff;
+            }
+            .dj-modal-subtitle {
+                font-size: 11.5px;
+                color: #9ca3af;
+                margin-top: 2px;
+            }
+            .dj-close-x {
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                background: rgba(255, 255, 255, 0.05);
+                color: #d1d5db;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: background 0.15s, color 0.15s;
+            }
+            .dj-close-x:hover {
+                background: rgba(255, 255, 255, 0.12);
+                color: #fff;
+            }
+            .dj-modal-body {
+                padding: 13px 18px;
+                overflow-y: auto;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+                display: flex;
+                flex-direction: column;
+                gap: 11px;
+            }
+            .dj-section-card {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid rgba(255, 255, 255, 0.09);
+                border-radius: 14px;
+                padding: 12px 13px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .dj-section-card.dj-active {
+                background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(242, 19, 117, 0.08));
+                border-color: rgba(232, 121, 249, 0.38);
+            }
+            .dj-toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                cursor: pointer;
+            }
+            .dj-toggle-title-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .dj-status-pill {
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.6px;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.08);
+                color: #9ca3af;
+                transition: all 0.2s;
+            }
+            .dj-status-pill.on {
+                background: rgba(232, 121, 249, 0.22);
+                color: #f5d0fe;
+                border: 1px solid rgba(232, 121, 249, 0.45);
+            }
+            .dj-switch {
+                position: relative;
+                width: 46px;
+                height: 26px;
+                flex-shrink: 0;
+            }
+            .dj-switch input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+                position: absolute;
+            }
+            .dj-switch-track {
+                position: absolute;
+                inset: 0;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.14);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                transition: background 0.2s, border-color 0.2s;
+            }
+            .dj-switch-track::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: #e5e7eb;
+                transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+            }
+            .dj-switch input:checked + .dj-switch-track {
+                background: linear-gradient(135deg, #c026d3, var(--accent));
+                border-color: rgba(240, 171, 252, 0.6);
+            }
+            .dj-switch input:checked + .dj-switch-track::after {
+                transform: translateX(20px);
+                background: #fff;
+            }
+            .dj-field-label {
+                font-size: 11.5px;
+                font-weight: 600;
+                color: #cbd5e1;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .dj-field-hint {
+                font-size: 11px;
+                color: #9ca3af;
+                font-weight: 400;
+            }
+            .dj-select,
+            .dj-input {
+                width: 100%;
+                background: rgba(0, 0, 0, 0.45);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 10px;
+                color: #fff;
+                padding: 9px 12px;
+                font-size: 12.5px;
+                outline: none;
+                transition: border-color 0.15s;
+            }
+            .dj-select:focus,
+            .dj-input:focus {
+                border-color: rgba(232, 121, 249, 0.65);
+            }
+            .dj-input::placeholder {
+                color: #94a3b8;
+            }
+            .dj-seg {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                padding: 4px;
+                border-radius: 11px;
+                background: rgba(0, 0, 0, 0.42);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .dj-seg-btn {
+                border: none;
+                border-radius: 8px;
+                padding: 7px 8px;
+                background: transparent;
+                color: #9ca3af;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .dj-seg-btn:hover {
+                color: #fff;
+            }
+            .dj-seg-btn.active {
+                background: linear-gradient(135deg, rgba(192, 38, 211, 0.85), rgba(var(--accent-rgb), 0.9));
+                color: #fff;
+                box-shadow: 0 2px 10px rgba(var(--accent-rgb), 0.3);
+            }
+            .dj-preview-box {
+                border-radius: 11px;
+                background: radial-gradient(circle at center, rgba(30, 18, 45, 0.9), rgba(8, 8, 14, 0.98));
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 12px 14px;
+                min-height: 54px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                overflow: hidden;
+                text-align: center;
+            }
+            .dj-preview-tag {
+                font-size: 10px;
+                letter-spacing: 0.6px;
+                text-transform: uppercase;
+                color: #94a3b8;
+                font-weight: 700;
+            }
+            .dj-preview-text {
+                font-size: 18px;
+                font-weight: 800;
+                letter-spacing: 1px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 100%;
+                transition: color 0.15s, text-shadow 0.15s;
+            }
+            .dj-color-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .dj-color-dot {
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                border: 2px solid rgba(255, 255, 255, 0.22);
+                cursor: pointer;
+                padding: 0;
+                transition: transform 0.12s, border-color 0.12s;
+            }
+            .dj-color-dot:hover {
+                transform: scale(1.1);
+            }
+            .dj-color-dot.active {
+                border-color: #fff;
+                transform: scale(1.12);
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+            }
+            .dj-color-custom {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 9px 4px 6px;
+                border-radius: 999px;
+                background: rgba(0, 0, 0, 0.45);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                font-size: 11px;
+                color: #cbd5e1;
+                cursor: pointer;
+            }
+            .dj-color-custom input[type="color"] {
+                width: 18px;
+                height: 18px;
+                border: none;
+                border-radius: 50%;
+                background: transparent;
+                cursor: pointer;
+                padding: 0;
+            }
+            .dj-info-banner {
+                font-size: 11.5px;
+                color: #e9d5ff;
+                background: rgba(168, 85, 247, 0.12);
+                border: 1px solid rgba(168, 85, 247, 0.28);
+                border-radius: 10px;
+                padding: 9px 12px;
+                line-height: 1.45;
+            }
+            .dj-grid-2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .dj-modal-footer {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                padding: 13px 20px;
+                border-top: 1px solid rgba(255, 255, 255, 0.08);
+                background: rgba(10, 10, 16, 0.7);
+            }
+            .dj-btn-primary {
+                border: none;
+                border-radius: 10px;
+                padding: 9px 18px;
+                background: linear-gradient(135deg, #c026d3, var(--accent));
+                color: #fff;
+                font-size: 12.5px;
+                font-weight: 800;
+                cursor: pointer;
+                box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.35);
+                transition: filter 0.15s, transform 0.1s;
+            }
+            .dj-btn-primary:hover {
+                filter: brightness(1.08);
+            }
+            .dj-btn-primary:active {
+                transform: scale(0.98);
+            }
+            .dj-btn-ghost {
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 10px;
+                padding: 8px 14px;
+                background: rgba(255, 255, 255, 0.05);
+                color: #e5e7eb;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s;
+            }
+            .dj-btn-ghost:hover {
+                background: rgba(255, 255, 255, 0.11);
+            }
         </style>
     </head>
     <body>
@@ -1679,99 +2020,159 @@
             </div>
         </div>
 
-        <!-- DJ Visual Loop & Videotron Text Modal -->
-        <div id="djVisualModal" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,0.75); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:20px;">
-            <div style="width:100%; max-width:560px; max-height:88vh; overflow-y:auto; background:rgba(16,16,24,0.96); border:1px solid rgba(168,85,247,0.35); border-radius:16px; color:#fff; font-family:inherit; box-shadow:0 24px 60px rgba(0,0,0,0.7);">
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid rgba(255,255,255,0.08);">
-                    <strong style="font-size:15px; letter-spacing:0.5px;">DJ Visual Loop &amp; Videotron Club</strong>
-                    <button id="closeDjVisualX" style="background:none; border:none; color:#9ca3af; font-size:20px; cursor:pointer;">&times;</button>
+        <!-- Layar DJ & Teks TV Modal -->
+        <div id="djVisualModal" class="dj-modal-overlay">
+            <div class="dj-modal-card">
+                <div class="dj-modal-header">
+                    <div>
+                        <div class="dj-modal-title">Layar DJ &amp; Teks TV</div>
+                        <div class="dj-modal-subtitle">Atur visual animasi DJ dan pesan teks yang tampil di layar TV</div>
+                    </div>
+                    <button id="closeDjVisualX" class="dj-close-x" title="Tutup">&times;</button>
                 </div>
-                <div style="padding:16px 20px; display:flex; flex-direction:column; gap:14px; font-size:12px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:12px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3);">
-                        <div>
-                            <div style="font-weight:700; font-size:13px;">Mode DJ Visual (Seamless Loop)</div>
-                            <div style="font-size:11px; color:#9ca3af;">Video visual selalu muted; audio YouTube tetap berjalan di background.</div>
-                        </div>
-                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
-                            <input type="checkbox" id="djModeToggle" style="width:18px; height:18px; accent-color:#e879f9;" />
-                            <span>AKTIF</span>
+
+                <div class="dj-modal-body">
+                    <!-- KARTU 1: MODE VISUAL DJ -->
+                    <div id="djVisualCard" class="dj-section-card">
+                        <label class="dj-toggle-row" for="djModeToggle">
+                            <div>
+                                <div class="dj-toggle-title-row">
+                                    <span style="font-weight:700; font-size:13.5px;">Mode Visual DJ</span>
+                                    <span id="djStatusPill" class="dj-status-pill">NONAKTIF</span>
+                                </div>
+                                <div style="font-size:11.5px; color:#9ca3af; margin-top:3px; line-height:1.4;">
+                                    Ganti tampilan YouTube di TV dengan animasi DJ tanpa suara — musik tetap berputar.
+                                </div>
+                            </div>
+                            <span class="dj-switch">
+                                <input type="checkbox" id="djModeToggle" />
+                                <span class="dj-switch-track"></span>
+                            </span>
                         </label>
-                    </div>
 
-                    <div style="display:flex; flex-direction:column; gap:6px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="color:#9ca3af; font-weight:600;">Pilih Video Loop (dari Folder PC)</span>
-                            <button type="button" id="refreshDjVideosBtn" class="adblock-btn" style="padding:3px 10px; font-size:11px;">Refresh List</button>
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <div class="dj-field-label">
+                                <span>Video Latar DJ</span>
+                                <button type="button" id="refreshDjVideosBtn" class="dj-btn-ghost" style="padding:3px 10px; font-size:11px; border-radius:7px;">Muat Ulang</button>
+                            </div>
+                            <select id="djVideoSelect" class="dj-select">
+                                <option value="">Video Idle Bawaan</option>
+                            </select>
                         </div>
-                        <select id="djVideoSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:8px 10px;">
-                            <option value="">-- Gunakan Idle Video Default --</option>
-                        </select>
                     </div>
 
-                    <div style="display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
-                        <strong style="font-size:12px; color:#e879f9;">Teks Videotron (Marquee / Statis)</strong>
-                        <input type="text" id="vtTextInput" maxlength="200" placeholder="Contoh: HAPPY BIRTHDAY RINA! · LIVE DJ SET TONIGHT" style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:9px 12px; font-size:13px;" />
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Mode Teks</span>
-                                <select id="vtModeSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
-                                    <option value="off">Mati (Off)</option>
-                                    <option value="marquee">Marquee (Running Text)</option>
-                                    <option value="static">Statis (Diam)</option>
-                                </select>
-                            </label>
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Efek Club</span>
-                                <select id="vtEffectSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
-                                    <option value="neon">Neon Glow</option>
-                                    <option value="rgb">RGB Club</option>
-                                    <option value="pulse">Strobe / Pulse</option>
-                                    <option value="clean">Clean Bold</option>
-                                </select>
-                            </label>
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Font Nightlife (Offline)</span>
-                                <select id="vtFontSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
-                                    <option value="Orbitron">Orbitron (Cyberpunk)</option>
-                                    <option value="Audiowide">Audiowide (Electro)</option>
-                                    <option value="Bebas Neue">Bebas Neue (Videotron)</option>
-                                    <option value="Anton">Anton (Heavy Rave)</option>
-                                    <option value="Righteous">Righteous (Retro Lounge)</option>
-                                    <option value="Bungee">Bungee (Street Club)</option>
-                                    <option value="Monoton">Monoton (Neon Tube)</option>
-                                    <option value="Tilt Neon">Tilt Neon (Modern Sign)</option>
-                                    <option value="Cinzel">Cinzel (VIP Luxury)</option>
-                                    <option value="Syne">Syne (EDM Festival)</option>
-                                </select>
-                            </label>
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Posisi Layar</span>
-                                <select id="vtPositionSelect" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;">
-                                    <option value="bottom">Bawah (Videotron)</option>
-                                    <option value="center">Tengah Layar</option>
-                                    <option value="top">Atas Layar</option>
-                                </select>
-                            </label>
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Warna Teks / Neon</span>
-                                <input type="color" id="vtColorInput" value="#f21375" style="width:100%; height:34px; border:1px solid rgba(255,255,255,0.16); border-radius:8px; background:transparent; cursor:pointer;" />
-                            </label>
-                            <label style="display:flex; flex-direction:column; gap:4px;">
-                                <span>Ukuran Font (32-140 px)</span>
-                                <input type="number" id="vtSizeInput" min="32" max="140" value="72" style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.16); border-radius:8px; color:#fff; padding:7px 10px;" />
-                            </label>
-                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;">
-                                <span>Kecepatan Marquee (1 = lambat, 10 = cepat)</span>
-                                <input type="range" id="vtSpeedInput" min="1" max="10" value="5" class="styled-range" />
-                            </label>
+                    <!-- KARTU 2: TEKS DI LAYAR TV -->
+                    <div class="dj-section-card">
+                        <div class="dj-field-label">
+                            <span style="color:#f0abfc; font-weight:700; font-size:13px;">Teks di Layar TV</span>
+                            <span class="dj-field-hint">Ucapan, promo, atau nama DJ</span>
+                        </div>
+
+                        <input type="text" id="vtTextInput" class="dj-input" maxlength="200" placeholder="Ketik pesan, mis: HAPPY BIRTHDAY RINA! · LIVE DJ TONIGHT" />
+
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <span class="dj-field-label">Tampilan Teks</span>
+                            <input type="hidden" id="vtModeSelect" value="off" />
+                            <div class="dj-seg" id="vtModeSeg">
+                                <button type="button" class="dj-seg-btn active" data-mode="off">Mati</button>
+                                <button type="button" class="dj-seg-btn" data-mode="marquee">Teks Berjalan</button>
+                                <button type="button" class="dj-seg-btn" data-mode="static">Teks Tengah</button>
+                            </div>
+                        </div>
+
+                        <!-- Live Mini Preview -->
+                        <div id="vtPreviewWrap" class="dj-preview-box" style="display:none;">
+                            <div id="vtPreviewTag" class="dj-preview-tag">Pratinjau Layar TV</div>
+                            <div id="vtPreviewText" class="dj-preview-text">CONTOH TEKS TV</div>
+                        </div>
+
+                        <!-- Pengaturan Gaya (tampil saat mode != off) -->
+                        <div id="vtStyleControls" style="display:none; flex-direction:column; gap:11px;">
+                            <div class="dj-grid-2">
+                                <label style="display:flex; flex-direction:column; gap:5px;">
+                                    <span class="dj-field-label">Efek Cahaya</span>
+                                    <select id="vtEffectSelect" class="dj-select">
+                                        <option value="neon">Neon Menyala</option>
+                                        <option value="rgb">Pelangi RGB</option>
+                                        <option value="pulse">Kedip Beat</option>
+                                        <option value="clean">Polos Tebal</option>
+                                    </select>
+                                </label>
+                                <label style="display:flex; flex-direction:column; gap:5px;">
+                                    <span class="dj-field-label">Gaya Huruf</span>
+                                    <select id="vtFontSelect" class="dj-select">
+                                        <option value="Orbitron">Orbitron — Futuristik</option>
+                                        <option value="Audiowide">Audiowide — Elektro</option>
+                                        <option value="Bebas Neue">Bebas Neue — Tegas</option>
+                                        <option value="Anton">Anton — Tebal</option>
+                                        <option value="Righteous">Righteous — Retro</option>
+                                        <option value="Bungee">Bungee — Street</option>
+                                        <option value="Monoton">Monoton — Neon Garis</option>
+                                        <option value="Tilt Neon">Tilt Neon — Lampu Neon</option>
+                                        <option value="Cinzel">Cinzel — Elegan VIP</option>
+                                        <option value="Syne">Syne — Modern</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:6px;">
+                                <span class="dj-field-label">Warna Teks</span>
+                                <div class="dj-color-row">
+                                    <button type="button" class="dj-color-dot" data-color="#f21375" style="background:#f21375;" title="Pink Neon"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan Neon"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#facc15" style="background:#facc15;" title="Kuning Emas"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#22c55e" style="background:#22c55e;" title="Hijau Neon"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#ffffff" style="background:#ffffff;" title="Putih Bersih"></button>
+                                    <label class="dj-color-custom" title="Pilih warna bebas">
+                                        <input type="color" id="vtColorInput" value="#f21375" />
+                                        <span id="vtColorHex">#F21375</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Info khusus mode Teks Tengah (statis) -->
+                            <div id="vtStaticHint" class="dj-info-banner" style="display:none;">
+                                Teks otomatis tampil di tengah layar TV dengan ukuran huruf yang menyesuaikan panjang pesan.
+                            </div>
+
+                            <!-- Kontrol khusus mode Teks Berjalan (marquee) -->
+                            <div id="vtMarqueeControls" style="display:flex; flex-direction:column; gap:10px;">
+                                <div style="display:flex; flex-direction:column; gap:5px;">
+                                    <span class="dj-field-label">Posisi di Layar</span>
+                                    <input type="hidden" id="vtPositionSelect" value="bottom" />
+                                    <div class="dj-seg" id="vtPosSeg">
+                                        <button type="button" class="dj-seg-btn" data-pos="top">Atas</button>
+                                        <button type="button" class="dj-seg-btn" data-pos="center">Tengah</button>
+                                        <button type="button" class="dj-seg-btn active" data-pos="bottom">Bawah</button>
+                                    </div>
+                                </div>
+
+                                <div class="dj-grid-2">
+                                    <label style="display:flex; flex-direction:column; gap:6px;">
+                                        <span class="dj-field-label">
+                                            <span>Ukuran Huruf</span>
+                                            <span id="vtSizeVal" class="dj-field-hint" style="color:#f0abfc; font-weight:700;">72 px</span>
+                                        </span>
+                                        <input type="range" id="vtSizeInput" min="32" max="140" value="72" class="styled-range" />
+                                    </label>
+                                    <label style="display:flex; flex-direction:column; gap:6px;">
+                                        <span class="dj-field-label">
+                                            <span>Kecepatan Jalan</span>
+                                            <span id="vtSpeedVal" class="dj-field-hint" style="color:#f0abfc; font-weight:700;">Sedang (5)</span>
+                                        </span>
+                                        <input type="range" id="vtSpeedInput" min="1" max="10" value="5" class="styled-range" />
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div style="display:flex; justify-content:space-between; gap:8px; padding:12px 20px; border-top:1px solid rgba(255,255,255,0.08);">
-                    <button id="clearVtTextBtn" class="adblock-btn">Matikan Teks</button>
+
+                <div class="dj-modal-footer">
+                    <button id="clearVtTextBtn" class="dj-btn-ghost">Matikan Teks</button>
                     <div style="display:flex; gap:8px;">
-                        <button id="closeDjVisualBtn" class="adblock-btn">Tutup</button>
-                        <button id="applyDjVisualBtn" class="adblock-btn" style="border-color:#e879f9; color:#f5d0fe;">Terapkan ke Layar</button>
+                        <button id="closeDjVisualBtn" class="dj-btn-ghost">Tutup</button>
+                        <button id="applyDjVisualBtn" class="dj-btn-primary">Tampilkan ke TV</button>
                     </div>
                 </div>
             </div>
@@ -2777,7 +3178,7 @@
 
             listen("config-updated", (e) => applyAppConfigToUi(e.payload));
 
-            // --- DJ VISUAL LOOP & VIDEOTRON CLUB MODAL ---
+            // --- LAYAR DJ & TEKS TV MODAL ---
             const djVisualModal = document.getElementById("djVisualModal");
             let stageVisual = {
                 djMode: false,
@@ -2792,17 +3193,124 @@
                 textPosition: "bottom",
             };
 
-            function toggleCtrlMarqueeOnly() {
-                const isStatic = document.getElementById("vtModeSelect").value === "static";
-                ["vtPositionSelect", "vtSizeInput", "vtSpeedInput"].forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el && el.closest("label")) {
-                        el.closest("label").style.display = isStatic ? "none" : "flex";
-                    }
+            function formatSpeedLabel(val) {
+                const n = Number(val) || 5;
+                if (n <= 3) return `Lambat (${n})`;
+                if (n <= 7) return `Sedang (${n})`;
+                return `Cepat (${n})`;
+            }
+
+            function updateCtrlDjCardState() {
+                const active = document.getElementById("djModeToggle").checked;
+                const card = document.getElementById("djVisualCard");
+                const pill = document.getElementById("djStatusPill");
+                if (card) card.classList.toggle("dj-active", active);
+                if (pill) {
+                    pill.textContent = active ? "AKTIF" : "NONAKTIF";
+                    pill.classList.toggle("on", active);
+                }
+            }
+
+            function updateCtrlColorUi(hex) {
+                const norm = (hex || "#f21375").toLowerCase();
+                document.getElementById("vtColorInput").value = norm;
+                const hexEl = document.getElementById("vtColorHex");
+                if (hexEl) hexEl.textContent = norm.toUpperCase();
+                document.querySelectorAll("#djVisualModal .dj-color-dot").forEach((btn) => {
+                    btn.classList.toggle("active", (btn.dataset.color || "").toLowerCase() === norm);
                 });
             }
 
-            document.getElementById("vtModeSelect").addEventListener("change", toggleCtrlMarqueeOnly);
+            function updateCtrlTextPreview() {
+                const mode = document.getElementById("vtModeSelect").value;
+                const styleWrap = document.getElementById("vtStyleControls");
+                const previewWrap = document.getElementById("vtPreviewWrap");
+                const marqueeWrap = document.getElementById("vtMarqueeControls");
+                const staticHint = document.getElementById("vtStaticHint");
+
+                const isOff = mode === "off";
+                const isStatic = mode === "static";
+
+                if (styleWrap) styleWrap.style.display = isOff ? "none" : "flex";
+                if (previewWrap) previewWrap.style.display = isOff ? "none" : "flex";
+                if (marqueeWrap) marqueeWrap.style.display = isStatic ? "none" : "flex";
+                if (staticHint) staticHint.style.display = isStatic ? "block" : "none";
+
+                document.querySelectorAll("#vtModeSeg .dj-seg-btn").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.mode === mode);
+                });
+                const pos = document.getElementById("vtPositionSelect").value || "bottom";
+                document.querySelectorAll("#vtPosSeg .dj-seg-btn").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.pos === pos);
+                });
+
+                const sizeVal = document.getElementById("vtSizeInput").value || 72;
+                const speedVal = document.getElementById("vtSpeedInput").value || 5;
+                const sizeLbl = document.getElementById("vtSizeVal");
+                const speedLbl = document.getElementById("vtSpeedVal");
+                if (sizeLbl) sizeLbl.textContent = sizeVal + " px";
+                if (speedLbl) speedLbl.textContent = formatSpeedLabel(speedVal);
+
+                if (isOff) return;
+
+                const txt = document.getElementById("vtTextInput").value.trim() || "CONTOH PESAN DI LAYAR TV";
+                const color = document.getElementById("vtColorInput").value || "#f21375";
+                const effect = document.getElementById("vtEffectSelect").value || "neon";
+                const posLabel = pos === "top" ? "Atas" : pos === "center" ? "Tengah" : "Bawah";
+                const tag = document.getElementById("vtPreviewTag");
+                const preview = document.getElementById("vtPreviewText");
+
+                if (tag) {
+                    tag.textContent = isStatic
+                        ? "Pratinjau · Teks Tengah (Otomatis)"
+                        : `Pratinjau · Teks Berjalan (${posLabel})`;
+                }
+                if (preview) {
+                    preview.textContent = txt;
+                    if (effect === "rgb") {
+                        preview.style.color = "#fff";
+                        preview.style.textShadow = "0 0 10px #f21375, 0 0 18px #00e5ff";
+                    } else if (effect === "clean") {
+                        preview.style.color = color;
+                        preview.style.textShadow = "0 2px 6px rgba(0,0,0,0.8)";
+                    } else if (effect === "pulse") {
+                        preview.style.color = "#fff";
+                        preview.style.textShadow = `0 0 8px ${color}, 0 0 20px ${color}`;
+                    } else {
+                        preview.style.color = "#fff";
+                        preview.style.textShadow = `0 0 6px ${color}, 0 0 16px ${color}`;
+                    }
+                }
+            }
+
+            document.getElementById("djModeToggle").addEventListener("change", updateCtrlDjCardState);
+            document.querySelectorAll("#vtModeSeg .dj-seg-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("vtModeSelect").value = btn.dataset.mode;
+                    updateCtrlTextPreview();
+                });
+            });
+            document.querySelectorAll("#vtPosSeg .dj-seg-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("vtPositionSelect").value = btn.dataset.pos;
+                    updateCtrlTextPreview();
+                });
+            });
+            document.querySelectorAll("#djVisualModal .dj-color-dot").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    updateCtrlColorUi(btn.dataset.color);
+                    updateCtrlTextPreview();
+                });
+            });
+            document.getElementById("vtColorInput").addEventListener("input", (e) => {
+                updateCtrlColorUi(e.target.value);
+                updateCtrlTextPreview();
+            });
+            ["vtTextInput", "vtEffectSelect", "vtFontSelect", "vtSizeInput", "vtSpeedInput"].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener("input", updateCtrlTextPreview);
+                if (el) el.addEventListener("change", updateCtrlTextPreview);
+            });
 
             function syncDjVisualUi(vis) {
                 if (!vis) return;
@@ -2814,10 +3322,11 @@
                 document.getElementById("vtEffectSelect").value = stageVisual.textEffect || "neon";
                 document.getElementById("vtFontSelect").value = stageVisual.textFont || "Orbitron";
                 document.getElementById("vtPositionSelect").value = stageVisual.textPosition || "bottom";
-                document.getElementById("vtColorInput").value = stageVisual.textColor || "#f21375";
+                updateCtrlColorUi(stageVisual.textColor || "#f21375");
                 document.getElementById("vtSizeInput").value = stageVisual.textSize || 72;
                 document.getElementById("vtSpeedInput").value = stageVisual.marqueeSpeed || 5;
-                toggleCtrlMarqueeOnly();
+                updateCtrlDjCardState();
+                updateCtrlTextPreview();
                 const lbl = document.getElementById("djVisualBtnLabel");
                 if (lbl) lbl.textContent = stageVisual.djMode ? "DJ: ON" : "DJ & Teks";
             }
@@ -2829,7 +3338,7 @@
                     const sel = document.getElementById("djVideoSelect");
                     const cur = stageVisual.video || "";
                     sel.innerHTML =
-                        '<option value="">-- Gunakan Idle Video Default --</option>' +
+                        '<option value="">Video Idle Bawaan</option>' +
                         (Array.isArray(list) ? list : [])
                             .map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
                             .join("");
@@ -2855,7 +3364,7 @@
                 showToast("Daftar video DJ diperbarui");
             });
 
-            async function pushDjVisualFromForm() {
+            async function pushDjVisualFromForm(override = {}) {
                 const next = {
                     djMode: document.getElementById("djModeToggle").checked,
                     video: document.getElementById("djVideoSelect").value,
@@ -2867,21 +3376,30 @@
                     textColor: document.getElementById("vtColorInput").value,
                     textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("vtSizeInput").value, 10) || 72)),
                     marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("vtSpeedInput").value, 10) || 5)),
+                    ...override,
                 };
                 if (hasTauri) {
                     const updated = await invoke("set_stage_visual", { visual: next });
                     syncDjVisualUi(updated);
+                } else {
+                    syncDjVisualUi(next);
                 }
             }
 
             document.getElementById("applyDjVisualBtn").addEventListener("click", async () => {
-                await pushDjVisualFromForm();
-                showToast("Tampilan DJ & Videotron diterapkan");
+                const txt = document.getElementById("vtTextInput").value.trim();
+                let mode = document.getElementById("vtModeSelect").value;
+                if (txt && mode === "off") {
+                    mode = "marquee";
+                    document.getElementById("vtModeSelect").value = "marquee";
+                }
+                await pushDjVisualFromForm({ textMode: mode });
+                showToast("Tampilan TV diperbarui");
             });
             document.getElementById("clearVtTextBtn").addEventListener("click", async () => {
                 document.getElementById("vtModeSelect").value = "off";
-                await pushDjVisualFromForm();
-                showToast("Teks Videotron dimatikan");
+                await pushDjVisualFromForm({ textMode: "off" });
+                showToast("Teks di layar TV dimatikan");
             });
             listen("visual-updated", (e) => syncDjVisualUi(e.payload));
 

@@ -692,6 +692,283 @@
                 opacity: 1;
                 transform: translate(-50%, 0);
             }
+            /* --- DJ & TEKS TV BOTTOM SHEET --- */
+            #djSheet {
+                scrollbar-width: none;
+            }
+            #djSheet::-webkit-scrollbar {
+                display: none;
+            }
+            .dj-sheet-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 12px;
+            }
+            .dj-sheet-title {
+                font-size: 15px;
+                font-weight: 800;
+                color: #fff;
+            }
+            .dj-sheet-sub {
+                font-size: 11px;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+            .dj-close-pill {
+                height: 32px;
+                padding: 0 12px;
+                border-radius: 999px;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                background: rgba(255, 255, 255, 0.08);
+                color: #f3f4f6;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .dj-card {
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 10px;
+            }
+            .dj-card.dj-active {
+                background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(var(--accent-rgb), 0.1));
+                border-color: rgba(232, 121, 249, 0.42);
+            }
+            .dj-toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                cursor: pointer;
+            }
+            .dj-pill-status {
+                font-size: 9.5px;
+                font-weight: 800;
+                letter-spacing: 0.5px;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.09);
+                color: var(--muted);
+            }
+            .dj-pill-status.on {
+                background: rgba(232, 121, 249, 0.24);
+                color: #f5d0fe;
+                border: 1px solid rgba(232, 121, 249, 0.45);
+            }
+            .dj-switch {
+                position: relative;
+                width: 46px;
+                height: 26px;
+                flex-shrink: 0;
+            }
+            .dj-switch input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+                position: absolute;
+            }
+            .dj-switch-track {
+                position: absolute;
+                inset: 0;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.16);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                transition: background 0.2s;
+            }
+            .dj-switch-track::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: #e5e7eb;
+                transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+            }
+            .dj-switch input:checked + .dj-switch-track {
+                background: linear-gradient(135deg, #c026d3, var(--accent));
+                border-color: rgba(240, 171, 252, 0.6);
+            }
+            .dj-switch input:checked + .dj-switch-track::after {
+                transform: translateX(20px);
+                background: #fff;
+            }
+            .dj-lbl {
+                font-size: 11px;
+                font-weight: 700;
+                color: #cbd5e1;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+            }
+            .dj-val {
+                font-size: 11px;
+                font-weight: 700;
+                color: #f0abfc;
+            }
+            .dj-select,
+            .dj-input {
+                width: 100%;
+                height: 40px;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: rgba(0, 0, 0, 0.38);
+                color: #fff;
+                padding: 0 11px;
+                font-size: 13px;
+                outline: none;
+            }
+            .dj-input::placeholder {
+                color: #94a3b8;
+            }
+            .dj-seg {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 5px;
+                padding: 4px;
+                border-radius: 11px;
+                background: rgba(0, 0, 0, 0.4);
+                border: 1px solid var(--border);
+            }
+            .dj-seg-btn {
+                border: none;
+                border-radius: 8px;
+                height: 34px;
+                background: transparent;
+                color: var(--muted);
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .dj-seg-btn.active {
+                background: linear-gradient(135deg, #c026d3, var(--accent));
+                color: #fff;
+                box-shadow: 0 2px 10px rgba(var(--accent-rgb), 0.32);
+            }
+            .dj-preview {
+                border-radius: 10px;
+                background: radial-gradient(circle at center, rgba(30, 18, 45, 0.92), rgba(8, 8, 14, 0.98));
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 10px 12px;
+                text-align: center;
+                overflow: hidden;
+            }
+            .dj-preview-tag {
+                font-size: 9.5px;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+                color: #94a3b8;
+                font-weight: 700;
+                margin-bottom: 3px;
+            }
+            .dj-preview-text {
+                font-size: 16px;
+                font-weight: 800;
+                letter-spacing: 0.8px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .dj-color-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .dj-color-dot {
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                border: 2px solid rgba(255, 255, 255, 0.22);
+                cursor: pointer;
+                padding: 0;
+            }
+            .dj-color-dot.active {
+                border-color: #fff;
+                transform: scale(1.1);
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+            }
+            .dj-color-custom {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 28px;
+                padding: 0 9px 0 6px;
+                border-radius: 999px;
+                background: rgba(0, 0, 0, 0.4);
+                border: 1px solid var(--border);
+                font-size: 11px;
+                color: #cbd5e1;
+            }
+            .dj-color-custom input[type="color"] {
+                width: 18px;
+                height: 18px;
+                border: none;
+                background: transparent;
+                padding: 0;
+            }
+            .dj-slider-box {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                padding: 9px 11px;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.04);
+            }
+            .dj-slider-box input[type="range"] {
+                width: 100%;
+                accent-color: #e879f9;
+                margin: 0;
+            }
+            .dj-info-box {
+                font-size: 11.5px;
+                color: #e9d5ff;
+                background: rgba(168, 85, 247, 0.14);
+                border: 1px solid rgba(168, 85, 247, 0.3);
+                border-radius: 10px;
+                padding: 9px 11px;
+                line-height: 1.4;
+            }
+            .dj-actions {
+                display: flex;
+                gap: 8px;
+                margin-top: 4px;
+            }
+            .dj-btn-off {
+                flex: 1;
+                height: 42px;
+                border-radius: 11px;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                background: rgba(255, 255, 255, 0.07);
+                color: #f3f4f6;
+                font-weight: 700;
+                font-size: 12.5px;
+                cursor: pointer;
+            }
+            .dj-btn-send {
+                flex: 2;
+                height: 42px;
+                border-radius: 11px;
+                border: none;
+                background: linear-gradient(135deg, #c026d3, var(--accent));
+                color: #fff;
+                font-weight: 800;
+                font-size: 13px;
+                cursor: pointer;
+                box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.35);
+            }
         </style>
     </head>
     <body>
@@ -842,77 +1119,150 @@
             <div class="preset-row" id="presetRow"></div>
         </div>
 
-        <!-- BOTTOM SHEET DJ VISUAL & VIDEOTRON -->
-        <div class="theme-sheet" id="djSheet" style="max-height: 82dvh; overflow-y: auto; gap: 12px;">
+        <!-- BOTTOM SHEET LAYAR DJ & TEKS TV -->
+        <div class="theme-sheet" id="djSheet" style="max-height: 86dvh; overflow-y: auto;">
             <div class="sheet-handle"></div>
-            <div class="section-head" style="margin-bottom: 0;">
-                <span class="section-label" style="color: #f0abfc;">DJ Visual Loop &amp; Videotron</span>
-                <button class="text-btn" id="closeDjBtn">Tutup</button>
-            </div>
-
-            <label style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; background:rgba(168,85,247,0.14); border:1px solid rgba(168,85,247,0.35); cursor:pointer;">
+            <div class="dj-sheet-header">
                 <div>
-                    <div style="font-size:13px; font-weight:700; color:#fff;">Mode DJ Visual (Loop Muted)</div>
-                    <div style="font-size:11px; color:var(--muted);">Audio YouTube tetap jalan di background</div>
+                    <div class="dj-sheet-title">Layar DJ &amp; Teks TV</div>
+                    <div class="dj-sheet-sub">Atur animasi DJ &amp; pesan teks di layar TV</div>
                 </div>
-                <input type="checkbox" id="rDjMode" style="width:20px; height:20px; accent-color:#e879f9;" />
-            </label>
-
-            <div style="display:flex; flex-direction:column; gap:6px;">
-                <span style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase;">Video Loop (Folder PC)</span>
-                <select id="rDjVideo" style="height:40px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 10px; font-size:13px;">
-                    <option value="">-- Idle Video Default --</option>
-                </select>
+                <button type="button" class="dj-close-pill" id="closeDjBtn">Tutup</button>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px solid var(--border);">
-                <span style="font-size:11px; font-weight:700; color:#f0abfc; text-transform:uppercase;">Teks Videotron</span>
-                <input type="text" id="rVtText" maxlength="200" placeholder="Ketik ucapan / request teks..." style="height:42px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 12px; font-size:13px;" />
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                    <select id="rVtMode" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
-                        <option value="off">Teks: Mati</option>
-                        <option value="marquee">Mode: Marquee</option>
-                        <option value="static">Mode: Statis</option>
+            <!-- KARTU 1: MODE VISUAL DJ -->
+            <div id="rDjCard" class="dj-card">
+                <label class="dj-toggle-row" for="rDjMode">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:7px;">
+                            <span style="font-size:13.5px; font-weight:700; color:#fff;">Mode Visual DJ</span>
+                            <span id="rDjStatusPill" class="dj-pill-status">NONAKTIF</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:2px; line-height:1.35;">
+                            Tampilkan animasi DJ di TV — musik karaoke tetap jalan.
+                        </div>
+                    </div>
+                    <span class="dj-switch">
+                        <input type="checkbox" id="rDjMode" />
+                        <span class="dj-switch-track"></span>
+                    </span>
+                </label>
+
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                    <span class="dj-lbl">Video Latar DJ</span>
+                    <select id="rDjVideo" class="dj-select">
+                        <option value="">Video Idle Bawaan</option>
                     </select>
-                    <select id="rVtEffect" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
-                        <option value="neon">Efek: Neon Glow</option>
-                        <option value="rgb">Efek: RGB Club</option>
-                        <option value="pulse">Efek: Pulse Beat</option>
-                        <option value="clean">Efek: Clean Bold</option>
-                    </select>
-                    <select id="rVtFont" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
-                        <option value="Orbitron">Font: Orbitron</option>
-                        <option value="Audiowide">Font: Audiowide</option>
-                        <option value="Bebas Neue">Font: Bebas Neue</option>
-                        <option value="Anton">Font: Anton</option>
-                        <option value="Righteous">Font: Righteous</option>
-                        <option value="Bungee">Font: Bungee</option>
-                        <option value="Monoton">Font: Monoton</option>
-                        <option value="Tilt Neon">Font: Tilt Neon</option>
-                        <option value="Cinzel">Font: Cinzel</option>
-                        <option value="Syne">Font: Syne</option>
-                    </select>
-                    <select id="rVtPos" class="r-mq-only" style="height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; padding:0 8px; font-size:12px;">
-                        <option value="bottom">Posisi: Bawah</option>
-                        <option value="center">Posisi: Tengah</option>
-                        <option value="top">Posisi: Atas</option>
-                    </select>
-                    <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
-                        <span>Warna</span>
-                        <input type="color" id="rVtColor" value="#f21375" style="width:28px; height:24px; border:none; background:transparent; cursor:pointer;" />
-                    </label>
-                    <label class="r-mq-only" style="display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
-                        <span>Ukuran</span>
-                        <input type="number" id="rVtSize" min="32" max="140" value="72" style="width:52px; background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:6px; color:#fff; padding:3px 6px; font-size:12px; text-align:center;" />
-                    </label>
-                    <label class="r-mq-only" style="grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; height:38px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); padding:0 10px; font-size:12px; color:#fff;">
-                        <span>Kecepatan Marquee</span>
-                        <input type="range" id="rVtSpeed" min="1" max="10" value="5" style="flex:1; accent-color:#e879f9;" />
-                    </label>
                 </div>
-                <div style="display:flex; gap:8px; margin-top:4px;">
-                    <button type="button" id="rVtOffBtn" style="flex:1; height:40px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:#fff; font-weight:700; font-size:12px; cursor:pointer;">Matikan Teks</button>
-                    <button type="button" id="rVtApplyBtn" style="flex:2; height:40px; border-radius:10px; border:none; background:linear-gradient(135deg, #c026d3, var(--accent)); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">Kirim ke Layar</button>
+            </div>
+
+            <!-- KARTU 2: TEKS DI LAYAR TV -->
+            <div class="dj-card" style="margin-bottom: 0;">
+                <div class="dj-lbl">
+                    <span style="color:#f0abfc; font-size:12.5px;">Teks di Layar TV</span>
+                    <span style="font-weight:500; color:var(--muted); font-size:10.5px;">Ucapan / promo</span>
+                </div>
+
+                <input type="text" id="rVtText" class="dj-input" maxlength="200" placeholder="Ketik pesan, mis: HAPPY BIRTHDAY RINA!" />
+
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                    <span class="dj-lbl">Tampilan Teks</span>
+                    <input type="hidden" id="rVtMode" value="off" />
+                    <div class="dj-seg" id="rVtModeSeg">
+                        <button type="button" class="dj-seg-btn active" data-mode="off">Mati</button>
+                        <button type="button" class="dj-seg-btn" data-mode="marquee">Teks Berjalan</button>
+                        <button type="button" class="dj-seg-btn" data-mode="static">Teks Tengah</button>
+                    </div>
+                </div>
+
+                <!-- Live Mini Preview -->
+                <div id="rVtPreviewWrap" class="dj-preview" style="display:none;">
+                    <div id="rVtPreviewTag" class="dj-preview-tag">Pratinjau Layar TV</div>
+                    <div id="rVtPreviewText" class="dj-preview-text">CONTOH PESAN DI LAYAR TV</div>
+                </div>
+
+                <!-- Pengaturan Gaya (muncul saat mode != off) -->
+                <div id="rVtStyleWrap" style="display:none; flex-direction:column; gap:10px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <label style="display:flex; flex-direction:column; gap:4px;">
+                            <span class="dj-lbl">Efek Cahaya</span>
+                            <select id="rVtEffect" class="dj-select" style="height:38px; font-size:12px;">
+                                <option value="neon">Neon Menyala</option>
+                                <option value="rgb">Pelangi RGB</option>
+                                <option value="pulse">Kedip Beat</option>
+                                <option value="clean">Polos Tebal</option>
+                            </select>
+                        </label>
+                        <label style="display:flex; flex-direction:column; gap:4px;">
+                            <span class="dj-lbl">Gaya Huruf</span>
+                            <select id="rVtFont" class="dj-select" style="height:38px; font-size:12px;">
+                                <option value="Orbitron">Orbitron — Futuristik</option>
+                                <option value="Audiowide">Audiowide — Elektro</option>
+                                <option value="Bebas Neue">Bebas Neue — Tegas</option>
+                                <option value="Anton">Anton — Tebal</option>
+                                <option value="Righteous">Righteous — Retro</option>
+                                <option value="Bungee">Bungee — Street</option>
+                                <option value="Monoton">Monoton — Neon Garis</option>
+                                <option value="Tilt Neon">Tilt Neon — Lampu Neon</option>
+                                <option value="Cinzel">Cinzel — Elegan VIP</option>
+                                <option value="Syne">Syne — Modern</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:5px;">
+                        <span class="dj-lbl">Warna Teks</span>
+                        <div class="dj-color-row">
+                            <button type="button" class="dj-color-dot" data-color="#f21375" style="background:#f21375;" title="Pink Neon"></button>
+                            <button type="button" class="dj-color-dot" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan Neon"></button>
+                            <button type="button" class="dj-color-dot" data-color="#facc15" style="background:#facc15;" title="Kuning Emas"></button>
+                            <button type="button" class="dj-color-dot" data-color="#22c55e" style="background:#22c55e;" title="Hijau Neon"></button>
+                            <button type="button" class="dj-color-dot" data-color="#ffffff" style="background:#ffffff;" title="Putih Bersih"></button>
+                            <label class="dj-color-custom">
+                                <input type="color" id="rVtColor" value="#f21375" />
+                                <span id="rVtColorHex">#F21375</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Info khusus mode Teks Tengah -->
+                    <div id="rVtStaticHint" class="dj-info-box" style="display:none;">
+                        Teks otomatis tampil di tengah layar TV dengan ukuran huruf menyesuaikan panjang pesan.
+                    </div>
+
+                    <!-- Kontrol khusus mode Teks Berjalan -->
+                    <div id="rVtMarqueeWrap" style="display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                            <span class="dj-lbl">Posisi di Layar</span>
+                            <input type="hidden" id="rVtPos" value="bottom" />
+                            <div class="dj-seg" id="rVtPosSeg">
+                                <button type="button" class="dj-seg-btn" data-pos="top">Atas</button>
+                                <button type="button" class="dj-seg-btn" data-pos="center">Tengah</button>
+                                <button type="button" class="dj-seg-btn active" data-pos="bottom">Bawah</button>
+                            </div>
+                        </div>
+
+                        <label class="dj-slider-box">
+                            <span class="dj-lbl">
+                                <span>Ukuran Huruf</span>
+                                <span id="rVtSizeVal" class="dj-val">72 px</span>
+                            </span>
+                            <input type="range" id="rVtSize" min="32" max="140" value="72" />
+                        </label>
+
+                        <label class="dj-slider-box">
+                            <span class="dj-lbl">
+                                <span>Kecepatan Jalan</span>
+                                <span id="rVtSpeedVal" class="dj-val">Sedang (5)</span>
+                            </span>
+                            <input type="range" id="rVtSpeed" min="1" max="10" value="5" />
+                        </label>
+                    </div>
+                </div>
+
+                <div class="dj-actions">
+                    <button type="button" id="rVtOffBtn" class="dj-btn-off">Matikan Teks</button>
+                    <button type="button" id="rVtApplyBtn" class="dj-btn-send">Tampilkan ke TV</button>
                 </div>
             </div>
         </div>
@@ -1004,19 +1354,83 @@
             };
             let lastDjVideosHash = "";
 
+            function formatRemoteSpeed(val) {
+                const n = Number(val) || 5;
+                if (n <= 3) return `Lambat (${n})`;
+                if (n <= 7) return `Sedang (${n})`;
+                return `Cepat (${n})`;
+            }
+
+            function updateRemoteDjCard() {
+                const on = document.getElementById("rDjMode").checked;
+                const card = document.getElementById("rDjCard");
+                const pill = document.getElementById("rDjStatusPill");
+                if (card) card.classList.toggle("dj-active", on);
+                if (pill) {
+                    pill.textContent = on ? "AKTIF" : "NONAKTIF";
+                    pill.classList.toggle("on", on);
+                }
+            }
+
+            function updateRemoteColorUi(hex) {
+                const norm = (hex || "#f21375").toLowerCase();
+                document.getElementById("rVtColor").value = norm;
+                const hexEl = document.getElementById("rVtColorHex");
+                if (hexEl) hexEl.textContent = norm.toUpperCase();
+                document.querySelectorAll("#djSheet .dj-color-dot").forEach((btn) => {
+                    btn.classList.toggle("active", (btn.dataset.color || "").toLowerCase() === norm);
+                });
+            }
+
+            function updateRemoteTextUi() {
+                const mode = document.getElementById("rVtMode").value || "off";
+                const isOff = mode === "off";
+                const isStatic = mode === "static";
+
+                document.getElementById("rVtStyleWrap").style.display = isOff ? "none" : "flex";
+                document.getElementById("rVtPreviewWrap").style.display = isOff ? "none" : "block";
+                document.getElementById("rVtMarqueeWrap").style.display = isStatic ? "none" : "flex";
+                document.getElementById("rVtStaticHint").style.display = isStatic ? "block" : "none";
+
+                document.querySelectorAll("#rVtModeSeg .dj-seg-btn").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.mode === mode);
+                });
+                const pos = document.getElementById("rVtPos").value || "bottom";
+                document.querySelectorAll("#rVtPosSeg .dj-seg-btn").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.pos === pos);
+                });
+
+                document.getElementById("rVtSizeVal").textContent = (document.getElementById("rVtSize").value || 72) + " px";
+                document.getElementById("rVtSpeedVal").textContent = formatRemoteSpeed(document.getElementById("rVtSpeed").value);
+
+                if (isOff) return;
+                const txt = document.getElementById("rVtText").value.trim() || "CONTOH PESAN DI LAYAR TV";
+                const color = document.getElementById("rVtColor").value || "#f21375";
+                const effect = document.getElementById("rVtEffect").value || "neon";
+                const posLabel = pos === "top" ? "Atas" : pos === "center" ? "Tengah" : "Bawah";
+                document.getElementById("rVtPreviewTag").textContent = isStatic
+                    ? "Pratinjau · Teks Tengah (Otomatis)"
+                    : `Pratinjau · Teks Berjalan (${posLabel})`;
+                const pv = document.getElementById("rVtPreviewText");
+                pv.textContent = txt;
+                if (effect === "rgb") {
+                    pv.style.color = "#fff";
+                    pv.style.textShadow = "0 0 10px #f21375, 0 0 18px #00e5ff";
+                } else if (effect === "clean") {
+                    pv.style.color = color;
+                    pv.style.textShadow = "0 2px 6px rgba(0,0,0,0.8)";
+                } else {
+                    pv.style.color = "#fff";
+                    pv.style.textShadow = `0 0 6px ${color}, 0 0 16px ${color}`;
+                }
+            }
+
             function toggleDjSheet(open) {
                 djSheetOpen = open;
                 document.getElementById("themeSheet").classList.remove("open");
                 document.getElementById("sheetBackdrop").classList.toggle("open", open);
                 document.getElementById("djSheet").classList.toggle("open", open);
                 if (open) syncRemoteDjForm();
-            }
-
-            function toggleRemoteMarqueeOnly() {
-                const isStatic = document.getElementById("rVtMode").value === "static";
-                document.querySelectorAll(".r-mq-only").forEach((el) => {
-                    el.style.display = isStatic ? "none" : "";
-                });
             }
 
             function syncRemoteDjForm() {
@@ -1027,10 +1441,11 @@
                 document.getElementById("rVtEffect").value = remoteVisual.textEffect || "neon";
                 document.getElementById("rVtFont").value = remoteVisual.textFont || "Orbitron";
                 document.getElementById("rVtPos").value = remoteVisual.textPosition || "bottom";
-                document.getElementById("rVtColor").value = remoteVisual.textColor || "#f21375";
+                updateRemoteColorUi(remoteVisual.textColor || "#f21375");
                 document.getElementById("rVtSize").value = remoteVisual.textSize || 72;
                 document.getElementById("rVtSpeed").value = remoteVisual.marqueeSpeed || 5;
-                toggleRemoteMarqueeOnly();
+                updateRemoteDjCard();
+                updateRemoteTextUi();
             }
 
             async function pushRemoteVisual(override = {}) {
@@ -1057,7 +1472,33 @@
                 }).catch(() => {});
             }
 
-            document.getElementById("rVtMode").onchange = toggleRemoteMarqueeOnly;
+            document.querySelectorAll("#rVtModeSeg .dj-seg-btn").forEach((btn) => {
+                btn.onclick = () => {
+                    document.getElementById("rVtMode").value = btn.dataset.mode;
+                    updateRemoteTextUi();
+                };
+            });
+            document.querySelectorAll("#rVtPosSeg .dj-seg-btn").forEach((btn) => {
+                btn.onclick = () => {
+                    document.getElementById("rVtPos").value = btn.dataset.pos;
+                    updateRemoteTextUi();
+                };
+            });
+            document.querySelectorAll("#djSheet .dj-color-dot").forEach((btn) => {
+                btn.onclick = () => {
+                    updateRemoteColorUi(btn.dataset.color);
+                    updateRemoteTextUi();
+                };
+            });
+            document.getElementById("rVtColor").oninput = (e) => {
+                updateRemoteColorUi(e.target.value);
+                updateRemoteTextUi();
+            };
+            ["rVtText", "rVtEffect", "rVtFont", "rVtSize", "rVtSpeed"].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener("input", updateRemoteTextUi);
+                if (el) el.addEventListener("change", updateRemoteTextUi);
+            });
 
             document.getElementById("openThemeBtn").onclick = () => toggleThemeSheet(true);
             document.getElementById("closeThemeBtn").onclick = () => toggleThemeSheet(false);
@@ -1068,13 +1509,15 @@
                 toggleDjSheet(false);
             };
             document.getElementById("rDjMode").onchange = () => {
+                updateRemoteDjCard();
                 pushRemoteVisual();
-                showToast(document.getElementById("rDjMode").checked ? "Mode DJ Visual aktif" : "Kembali ke Mode Karaoke");
+                showToast(document.getElementById("rDjMode").checked ? "Mode Visual DJ aktif" : "Kembali ke layar karaoke");
             };
             document.getElementById("rDjVideo").onchange = () => {
-                pushRemoteVisual({ djMode: true });
                 document.getElementById("rDjMode").checked = true;
-                showToast("Video loop DJ diganti");
+                updateRemoteDjCard();
+                pushRemoteVisual({ djMode: true });
+                showToast("Video latar DJ diganti");
             };
             document.getElementById("rVtApplyBtn").onclick = () => {
                 const txt = document.getElementById("rVtText").value.trim();
@@ -1083,13 +1526,15 @@
                     mode = "marquee";
                     document.getElementById("rVtMode").value = "marquee";
                 }
+                updateRemoteTextUi();
                 pushRemoteVisual({ textMode: mode });
-                showToast("Teks Videotron dikirim ke layar");
+                showToast("Teks ditampilkan di layar TV");
             };
             document.getElementById("rVtOffBtn").onclick = () => {
                 document.getElementById("rVtMode").value = "off";
+                updateRemoteTextUi();
                 pushRemoteVisual({ textMode: "off" });
-                showToast("Teks Videotron dimatikan");
+                showToast("Teks di layar TV dimatikan");
             };
 
             // --- SMOOTH 1:1 MASTER VOLUME SLIDER ---
@@ -1263,7 +1708,7 @@
                         const sel = document.getElementById("rDjVideo");
                         const cur = remoteVisual.video || "";
                         sel.innerHTML =
-                            '<option value="">-- Idle Video Default --</option>' +
+                            '<option value="">Video Idle Bawaan</option>' +
                             data.dj_videos
                                 .map((f) => `<option value="${esc(f)}">${esc(f)}</option>`)
                                 .join("");

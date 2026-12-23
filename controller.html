@@ -470,7 +470,14 @@
 
             <div class="queue-list" id="queueList"></div>
 
-            <div class="branding" id="remote-url">SYSTEM: OFFLINE</div>
+            <div class="branding" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <span id="remote-url">SYSTEM: OFFLINE</span>
+                <button
+                    id="updateAdblockBtn"
+                    title="Update Filter uBlock Origin & AdGuard"
+                    style="background:rgba(242,19,117,0.18); color:#fff; border:1px solid var(--henson-pink); border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; letter-spacing:0.5px;"
+                >🔄 UPDATE ADBLOCK</button>
+            </div>
         </div>
 
         <script>
@@ -504,6 +511,25 @@
                         `<span style="color:var(--henson-pink); margin-right:14px;">📱 REMOTE: ${ip}</span> | BY POETRA ROBINSON`;
                 })
                 .catch(() => {});
+
+            const updateAdblockBtn = document.getElementById("updateAdblockBtn");
+            if (updateAdblockBtn) {
+                updateAdblockBtn.addEventListener("click", async () => {
+                    updateAdblockBtn.disabled = true;
+                    updateAdblockBtn.innerText = "⏳ UPDATING...";
+                    try {
+                        const rulesCount = await invoke("force_update_adblock");
+                        updateAdblockBtn.innerText = `✅ UPDATED (${Math.round(rulesCount / 1000)}K)`;
+                    } catch (err) {
+                        updateAdblockBtn.innerText = "❌ UPDATE GAGAL";
+                    } finally {
+                        setTimeout(() => {
+                            updateAdblockBtn.disabled = false;
+                            updateAdblockBtn.innerText = "🔄 UPDATE ADBLOCK";
+                        }, 3000);
+                    }
+                });
+            }
 
             function addToQueue(id, title) {
                 if (queue.length > 0 && queue[queue.length - 1].id === id)

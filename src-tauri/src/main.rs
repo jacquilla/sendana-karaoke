@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod adguard;
 mod scripts;
 mod server;
 mod yt_search;
@@ -158,6 +159,80 @@ fn resize_browse_webview(app: AppHandle, x: f64, y: f64, width: f64, height: f64
     }
 }
 
+#[tauri::command]
+async fn force_update_adblock() -> Result<usize, String> {
+    adguard::force_update().await
+}
+
+fn extract_yt_video_id(url: &tauri::Url) -> Option<String> {
+    if url.path() == "/watch" {
+        for (k, v) in url.query_pairs() {
+            if k == "v" && !v.is_empty() {
+                return Some(v.into_owned());
+            }
+        }
+    }
+    if let Some(rest) = url.path().strip_prefix("/shorts/") {
+        let id = rest.split('/').next().unwrap_or("");
+        if id.len() >= 6 {
+            return Some(id.to_string());
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn attach_adblock_hook(webview: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2, ICoreWebView2WebResourceRequestedEventArgs, ICoreWebView2_2,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+    };
+    use webview2_com::{take_pwstr, WebResourceRequestedEventHandler};
+    use windows::core::{w, Interface, PWSTR};
+
+    let _ = webview.with_webview(|platform_wv| unsafe {
+        let controller = platform_wv.controller();
+        let Ok(core): Result<ICoreWebView2, _> = controller.CoreWebView2() else {
+            return;
+        };
+        let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+
+        let handler = WebResourceRequestedEventHandler::create(Box::new(
+            move |sender: Option<ICoreWebView2>,
+                  args: Option<ICoreWebView2WebResourceRequestedEventArgs>| {
+                if let (Some(wv), Some(args)) = (sender, args) {
+                    if let Ok(req) = args.Request() {
+                        let mut uri_ptr = PWSTR::null();
+                        if req.Uri(&mut uri_ptr).is_ok() {
+                            let url = take_pwstr(uri_ptr);
+                            if adguard::should_block(&url, "https://www.youtube.com/", "other") {
+                                if let Ok(wv2) = wv.cast::<ICoreWebView2_2>() {
+                                    if let Ok(env) = wv2.Environment() {
+                                        if let Ok(resp) = env.CreateWebResourceResponse(
+                                            None,
+                                            403,
+                                            w!("Blocked"),
+                                            w!(""),
+                                        ) {
+                                            let _ = args.SetResponse(&resp);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            },
+        ));
+        let mut token = 0i64;
+        let _ = core.add_WebResourceRequested(&handler, &mut token);
+    });
+}
+
+#[cfg(not(windows))]
+fn attach_adblock_hook(_webview: &tauri::Webview) {}
+
 fn main() {
     // WebView2 flags inspired by yt-lite: allow autoplay without click & reduce RAM usage
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
@@ -185,9 +260,16 @@ fn main() {
             sync_queue,
             play_video,
             control_player,
-            resize_browse_webview
+            resize_browse_webview,
+            force_update_adblock
         ])
         .setup(move |app| {
+            let cache_dir = app
+                .path()
+                .app_local_data_dir()
+                .unwrap_or_else(|_| assets_dir.clone());
+            adguard::init_and_spawn_updater(cache_dir);
+
             let handle = app.handle().clone();
             let shared_srv = shared.clone();
             let dir_srv = assets_dir.clone();
@@ -215,12 +297,30 @@ fn main() {
 
             let yt_browse_url: tauri::Url =
                 "https://m.youtube.com/results?search_query=karaoke".parse()?;
-            let _yt_browse = controller_window.add_child(
+            let nav_handle = app.handle().clone();
+            let yt_browse = controller_window.add_child(
                 WebviewBuilder::new("yt-browse", WebviewUrl::External(yt_browse_url))
-                    .initialization_script(CONTROLLER_BROWSE_INIT_SCRIPT),
+                    .initialization_script(CONTROLLER_BROWSE_INIT_SCRIPT)
+                    .on_navigation(move |url| {
+                        // Kunci total: cegah navigasi ke /watch atau /shorts/ di Controller,
+                        // langsung masukkan video ke antrean playlist.
+                        if let Some(vid) = extract_yt_video_id(url) {
+                            let _ = nav_handle.emit_to(
+                                "controller-ui",
+                                "remote-add-song",
+                                QueueItem {
+                                    id: vid,
+                                    title: "Mengambil info...".to_string(),
+                                },
+                            );
+                            return false;
+                        }
+                        true
+                    }),
                 LogicalPosition::new(32.0, 96.0),
                 LogicalSize::new(500.0, 620.0),
             )?;
+            attach_adblock_hook(&yt_browse);
 
             // Keep controller-ui full-size when window resizes
             let ctrl_handle = app.handle().clone();
@@ -270,12 +370,13 @@ fn main() {
 
             // YouTube Player child webview (starts offscreen until a song is played)
             let blank_url: tauri::Url = "about:blank".parse()?;
-            let _yt_player = player_window.add_child(
+            let yt_player = player_window.add_child(
                 WebviewBuilder::new("yt-player", WebviewUrl::External(blank_url))
                     .initialization_script(PLAYER_YT_INIT_SCRIPT),
                 LogicalPosition::new(-10000.0, -10000.0),
                 LogicalSize::new(800.0, 600.0),
             )?;
+            attach_adblock_hook(&yt_player);
 
             let player_handle = app.handle().clone();
             player_window.on_window_event(move |event| {

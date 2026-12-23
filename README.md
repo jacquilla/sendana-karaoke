@@ -2,9 +2,9 @@
 
 <img src="sendana-logo.png" alt="Sendana Karaoke Pro" width="140" />
 
-# Sendana Karaoke Pro v2.0
+# Sendana Karaoke Pro v2.0.1
 
-**Sistem KTV Profesional berbasis Rust + Tauri v2 (WebView2) — Super Ringan, Bebas Iklan YouTube, dengan Remote HP Real-Time.**
+**Sistem KTV Profesional berbasis Rust + Tauri v2 (WebView2) — Super Ringan, AdBlock 3-Lapis (uBlock Origin + AdGuard + Seek-Skipper), & Remote HP Real-Time.**
 
 [![Rust](https://img.shields.io/badge/Rust-1.80%2B-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app/)
@@ -21,11 +21,11 @@
 
 Versi sebelumnya menggunakan Electron + Node.js (`express` + `yt-search`) yang memakan RAM besar dan ukuran binary membengkak. Di **v2.0**, seluruh backend dirombak total ke **Rust + Tauri v2 + WebView2**:
 
-| Metrik | v1.0 (Electron) | v2.0 (Rust + Tauri v2) |
+| Metrik | v1.0 (Electron) | v2.0.1 (Rust + Tauri v2) |
 | :--- | :--- | :--- |
-| **Ukuran Binary Utama** | ~150 MB+ | **6.2 MB** |
+| **Ukuran Binary Utama** | ~150 MB+ | **~6 MB** |
 | **Runtime Engine** | Bundled Chromium + Node.js | **Native WebView2 (Windows)** |
-| **Pemblokir Iklan** | 4 URL statis (mudah tembus) | **Seek-Based Ad Skipper (150ms loop, mute + 16x + auto-skip)** |
+| **Pemblokir Iklan** | 4 URL statis (mudah tembus) | **3-Lapis: uBlock Origin Quick Fixes + AdGuard (`adblock-rust` auto-update) + Seek-Skipper** |
 | **Server Remote HP** | Express.js | **Axum + Tokio (Rust async)** |
 | **Pencarian YouTube** | `yt-search` (Node.js) | **Direct Innertube API (`reqwest`)** |
 
@@ -33,11 +33,14 @@ Versi sebelumnya menggunakan Electron + Node.js (`express` + `yt-search`) yang m
 
 ## Fitur Utama
 
-- **Dual-Screen Stage Mode**
-  - **Control Station** di layar operator untuk mencari lagu (`m.youtube.com` terintegrasi), mengatur antrean, play/pause, restart, next, purge, dan volume.
+- **Dual-Screen Stage Mode & Controller No-Play Lock**
+  - **Control Station** di layar operator untuk mencari lagu (`m.youtube.com` terintegrasi), mengatur antrean, play/pause, restart, next, purge, dan volume. **Terkunci total dari pemutaran video/Shorts/preview** — klik pada video mana pun langsung memasukkannya ke antrean playlist.
   - **Player Stage** otomatis mendeteksi monitor eksternal (TV/Proyektor) dan berjalan **fullscreen** dengan layar *idle* animasi (`bg.mp4`), logo TV, dan *marquee* **NEXT SONG** saat lagu tersisa ≤ 90 detik.
-- **Seek-Based YouTube Ad Skipper**
-  - Terinspirasi dari pendekatan `yt-lite`: tidak memblokir domain jaringan (sehingga tidak memicu anti-adblock YouTube), melainkan langsung mendeteksi status iklan (`ad-showing` / `ad-interrupting`), membisukan suara (*mute*), melompat ke akhir durasi atau mempercepat `16x`, serta mengklik tombol **Skip** otomatis.
+- **AdBlock 3-Lapis Khusus YouTube (Auto-Update + Tombol Manual)**
+  - **Lapis 1 (Network-Level Pure Rust):** Crate `adblock` (`brave/adblock-rust`) terhubung langsung ke WebView2 `WebResourceRequested`, otomatis mengunduh & menggabungkan **uBlock Origin Quick Fixes** (`uBlockOrigin/uAssets`) + **AdGuard DNS Filter** (`AdGuardSDNSFilter`) di background setiap 24 jam (*hot-swap* tanpa restart).
+  - **Lapis 2 (Cosmetic & Anti-Adblock):** Menyembunyikan banner iklan, promoted cards, dan popup anti-adblock YouTube.
+  - **Lapis 3 (Seek-Based Ad Skipper):** Loop 150ms untuk iklan *in-stream* (mute otomatis, lompat ke akhir durasi / percepat `16x`, auto-skip tombol iklan).
+  - **Tombol Manual `🔄 UPDATE ADBLOCK`** tersedia langsung di bar bawah Control Station untuk memicu update filter kapan saja.
 - **Remote HP Real-Time (Tanpa Install Aplikasi)**
   - Cukup buka alamat IP lokal yang tampil di pojok bawah Control Station (contoh: `http://192.168.x.x:3000`) dari browser HP di jaringan Wi-Fi yang sama.
   - Pengunjung bisa mencari lagu YouTube, menambah ke antrean, menggeser urutan, menghapus lagu, atau mengontrol volume/pause/next langsung dari HP.
@@ -54,6 +57,7 @@ flowchart LR
     Axum <-->|Innertube API| YTAPI["YouTube Search (yt_search.rs)"]
     Axum <-->|Tauri Events| Ctrl["Control Station (controller.html + yt-browse)"]
     Ctrl -->|Tauri IPC| Core["Tauri v2 Core (main.rs)"]
+    Core <-->|Auto-Update 24h| AdBlock["uBlock + AdGuard Engine (adguard.rs)"]
     Core -->|Full-Screen + Ad-Skipper| Stage["Player Stage (player.html + yt-player)"]
     Stage -->|POST /internal/song-ended| Axum
 ```
@@ -63,14 +67,15 @@ flowchart LR
 sendana-karaoke/
 ├─ src-tauri/
 │  ├─ src/
-│  │  ├─ main.rs         # Multi-window Tauri v2, monitor eksternal & IPC commands
+│  │  ├─ main.rs         # Multi-window Tauri v2, WebView2 AdBlock hook, No-Play guard & IPC
+│  │  ├─ adguard.rs      # Auto-updating uBlock Origin + AdGuard engine (adblock-rust)
 │  │  ├─ server.rs       # Server HTTP Axum (:3000) untuk Remote HP & callback webview
-│  │  ├─ scripts.rs      # Seek-based YouTube ad-skipper, HUD overlay & browse interceptor
+│  │  ├─ scripts.rs      # Seek-based YouTube ad-skipper, HUD overlay & No-Play kill-switch
 │  │  └─ yt_search.rs    # Pencarian YouTube langsung via Innertube API (reqwest)
 │  ├─ capabilities/      # Izin IPC Tauri v2 untuk controller-ui & player-ui
 │  ├─ Cargo.toml         # Konfigurasi crate Rust (profile release LTO + strip)
 │  └─ tauri.conf.json    # Konfigurasi NSIS Windows 10 installer & bundle assets
-├─ controller.html       # UI Control Station (Operator PC)
+├─ controller.html       # UI Control Station (Operator PC) + tombol Update Adblock
 ├─ player.html           # UI Player Stage (TV / Proyektor)
 ├─ remote.html           # UI Remote Kontrol HP
 └─ package.json          # Skrip Tauri CLI (dev / build)
@@ -81,7 +86,7 @@ sendana-karaoke/
 ## Instalasi Cepat (Windows 10 / 11)
 
 1. Unduh installer terbaru dari halaman **[Releases](https://github.com/jacquilla/sendana-karaoke/releases/latest)**:
-   `Sendana Karaoke Pro_2.0.0_x64-setup.exe`
+   `Sendana.Karaoke.Pro_2.0.1_x64-setup.exe`
 2. Jalankan installer dan ikuti langkah instalasi hingga selesai.
 3. Hubungkan TV/Proyektor sebagai *Extended Display* (opsional — aplikasi otomatis menempatkan **Player Stage** di layar eksternal).
 4. Buka **Sendana Karaoke Pro** dan sambungkan HP ke URL remote yang tampil di bagian bawah layar **Control Station**.

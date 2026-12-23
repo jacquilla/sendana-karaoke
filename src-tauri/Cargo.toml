@@ -1,6 +1,6 @@
 [package]
 name = "sendana-karaoke"
-version = "2.0.0"
+version = "2.0.1"
 description = "Sendana Professional KTV System (Rust + Tauri v2)"
 authors = ["System Developer"]
 edition = "2021"
@@ -17,6 +17,11 @@ axum = "0.8"
 tower-http = { version = "0.6", features = ["cors", "fs"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 local-ip-address = "0.6"
+adblock = { version = "0.14", default-features = false, features = ["embedded-domain-resolver"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation"] }
 
 [profile.release]
 panic = "abort"

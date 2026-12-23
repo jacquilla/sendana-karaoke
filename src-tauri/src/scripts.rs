@@ -20,6 +20,9 @@ pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
       ytd-masthead, #masthead-container, #secondary, #comments, #related, #below,
       .ytp-ad-overlay-container, .ytp-ad-message-container, ytd-action-companion-ad-renderer,
       ytd-display-ad-renderer, ytd-promoted-sparkles-web-renderer, #player-ads,
+      ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-banner-promo-renderer,
+      ytd-statement-banner-renderer, ytd-enforcement-message-view-model,
+      tp-yt-paper-dialog:has(ytd-enforcement-message-view-model),
       .ytp-ce-element, .ytp-cards-teaser, .ytp-watermark { display: none !important; }
       #page-manager { margin-top: 0 !important; }
       ytd-watch-flexy { padding-top: 0 !important; }
@@ -188,9 +191,17 @@ pub const PLAYER_YT_INIT_SCRIPT: &str = r#"
 "#;
 
 /// Script injected into the Controller's m.youtube.com browse webview.
-/// Mutes audio, hides ads/video previews, and intercepts song clicks to add to queue.
+/// Completely disables all media playback and intercepts any video/Shorts click to add to queue.
 pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
 (function () {
+  // Hard kill-switch: no video or audio can ever play inside Controller
+  try {
+    HTMLMediaElement.prototype.play = function () {
+      try { this.muted = true; this.pause(); } catch (_) {}
+      return Promise.resolve();
+    };
+  } catch (_) {}
+
   function injectStyle() {
     if (document.getElementById('sendana-browse-style')) return;
     const host = document.head || document.documentElement;
@@ -198,7 +209,7 @@ pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
     const style = document.createElement('style');
     style.id = 'sendana-browse-style';
     style.textContent = `
-      ytm-mobile-video-player-renderer, video { display: none !important; }
+      ytm-mobile-video-player-renderer, #player-container-id, video, audio { display: none !important; pointer-events: none !important; }
       ytm-promoted-sparkles-web-renderer, ytm-companion-ad-renderer, ad-slot-renderer,
       ytm-promoted-video-renderer, ytm-statement-banner-renderer { display: none !important; }
       body { background-color: #0a0a0a !important; color: #aaa !important; }
@@ -210,25 +221,35 @@ pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
     document.querySelectorAll('video, audio').forEach((el) => {
       el.muted = true;
       el.pause();
+      el.removeAttribute('src');
     });
+  }
+
+  function extractVideoId(href) {
+    try {
+      const url = new URL(href, location.origin);
+      if (url.pathname === '/watch' && url.searchParams.get('v')) {
+        return url.searchParams.get('v');
+      }
+      const m = url.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]{6,})/);
+      if (m) return m[1];
+    } catch (_) {}
+    return null;
   }
 
   document.addEventListener('click', function (e) {
     const link = e.target && e.target.closest ? e.target.closest('a') : null;
-    if (link && link.href && link.href.includes('watch?v=')) {
+    if (!link || !link.href) return;
+    const v = extractVideoId(link.href);
+    if (v) {
       e.preventDefault();
       e.stopPropagation();
-      try {
-        const url = new URL(link.href);
-        const v = url.searchParams.get('v');
-        if (v) {
-          fetch('http://127.0.0.1:3000/internal/add-song', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: v, title: 'Mengambil info...' })
-          }).catch(() => {});
-        }
-      } catch (_) {}
+      e.stopImmediatePropagation();
+      fetch('http://127.0.0.1:3000/internal/add-song', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: v, title: 'Mengambil info...' })
+      }).catch(() => {});
     }
   }, true);
 
@@ -239,6 +260,6 @@ pub const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
   setInterval(() => {
     injectStyle();
     muteAll();
-  }, 1000);
+  }, 800);
 })();
 "#;

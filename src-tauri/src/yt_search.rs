@@ -1,10 +1,12 @@
 use std::sync::OnceLock;
+use std::time::Duration;
+
 use serde::Serialize;
 use serde_json::{json, Value};
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct SearchResult {
     pub id: String,
     pub title: String,
@@ -13,13 +15,18 @@ pub struct SearchResult {
 }
 
 /// Searches YouTube directly via the public Innertube search endpoint (no Node.js needed).
-pub async fn search_youtube(query: &str) -> Vec<SearchResult> {
-    let client = HTTP_CLIENT.get_or_init(reqwest::Client::new);
+pub async fn search_youtube(query: &str) -> Result<Vec<SearchResult>, String> {
+    let client = HTTP_CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+            .unwrap_or_default()
+    });
     let body = json!({
         "context": {
             "client": {
                 "clientName": "WEB",
-                "clientVersion": "2.20241001.00.00",
+                "clientVersion": "2.20250101.00.00",
                 "hl": "id",
                 "gl": "ID"
             }
@@ -27,25 +34,35 @@ pub async fn search_youtube(query: &str) -> Vec<SearchResult> {
         "query": query
     });
 
-    let resp = match client
+    let resp = client
         .post("https://www.youtube.com/youtubei/v1/search?prettyPrint=false")
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        )
         .json(&body)
         .send()
         .await
-    {
-        Ok(r) => r,
-        Err(_) => return Vec::new(),
-    };
+        .map_err(|e| {
+            if e.is_timeout() {
+                "Koneksi ke YouTube timeout (cek jaringan)".to_string()
+            } else {
+                format!("Gagal menghubungi YouTube: {e}")
+            }
+        })?;
 
-    let data: Value = match resp.json().await {
-        Ok(v) => v,
-        Err(_) => return Vec::new(),
-    };
+    if !resp.status().is_success() {
+        return Err(format!("YouTube mengembalikan status HTTP {}", resp.status().as_u16()));
+    }
+
+    let data: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("Gagal membaca hasil pencarian YouTube: {e}"))?;
 
     let mut results = Vec::new();
     extract_videos(&data, &mut results, 15);
-    results
+    Ok(results)
 }
 
 fn extract_videos(node: &Value, out: &mut Vec<SearchResult>, limit: usize) {

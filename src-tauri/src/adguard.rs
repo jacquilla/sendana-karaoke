@@ -55,21 +55,46 @@ fn cache_is_fresh(path: &Path) -> bool {
     elapsed < Duration::from_secs(UPDATE_INTERVAL_SECS)
 }
 
-/// Inisialisasi instan dari cache lokal (atau built-in fallback), lalu jalankan auto-updater di background.
+/// Inisialisasi instan dengan built-in rules (non-blocking), muat cache di background,
+/// lalu jalankan auto-updater berkala setiap 24 jam.
 pub fn init_and_spawn_updater(cache_dir: PathBuf) {
     let _ = std::fs::create_dir_all(&cache_dir);
     let cache_file = cache_dir.join(CACHE_FILENAME);
     let _ = CACHE_PATH.set(cache_file.clone());
 
-    let initial_rules = std::fs::read_to_string(&cache_file).unwrap_or_default();
-    let engine = build_engine_from_rules(&initial_rules);
+    let engine = build_engine_from_rules("");
     let _ = ENGINE.set(RwLock::new(engine));
 
-    if !cache_is_fresh(&cache_file) {
-        tauri::async_runtime::spawn(async move {
+    tauri::async_runtime::spawn(async move {
+        // Muat cache disk di background thread agar pembukaan jendela tidak tertahan.
+        let path_for_load = cache_file.clone();
+        if let Ok(Some(cached_engine)) = tokio::task::spawn_blocking(move || {
+            let text = std::fs::read_to_string(&path_for_load).ok()?;
+            if text.is_empty() {
+                return None;
+            }
+            Some(build_engine_from_rules(&text))
+        })
+        .await
+        {
+            if let Some(lock) = ENGINE.get() {
+                if let Ok(mut guard) = lock.write() {
+                    *guard = cached_engine;
+                }
+            }
+        }
+
+        if !cache_is_fresh(&cache_file) {
             let _ = force_update().await;
-        });
-    }
+        }
+
+        let mut interval = tokio::time::interval(Duration::from_secs(UPDATE_INTERVAL_SECS));
+        interval.tick().await; // skip immediate first tick
+        loop {
+            interval.tick().await;
+            let _ = force_update().await;
+        }
+    });
 }
 
 /// Unduh filter terbaru (uBlock Origin Quick Fixes + AdGuard), simpan ke cache, dan hot-swap di memori.
@@ -83,21 +108,44 @@ pub async fn force_update() -> Result<usize, String> {
 
     let mut combined = String::new();
     let mut fetched_sources = 0usize;
+    let mut errors = Vec::new();
 
     for url in FILTER_URLS {
-        if let Ok(resp) = client.get(*url).send().await {
-            if resp.status().is_success() {
-                if let Ok(text) = resp.text().await {
-                    combined.push_str(&text);
-                    combined.push('\n');
-                    fetched_sources += 1;
+        let short_name = url.rsplit('/').next().unwrap_or(url);
+        match client.get(*url).send().await {
+            Ok(resp) => {
+                if resp.status().is_success() {
+                    match resp.text().await {
+                        Ok(text) if !text.trim().is_empty() => {
+                            combined.push_str(&text);
+                            combined.push('\n');
+                            fetched_sources += 1;
+                        }
+                        Ok(_) => errors.push(format!("{short_name}: isi kosong")),
+                        Err(e) => errors.push(format!("{short_name}: gagal baca ({e})")),
+                    }
+                } else {
+                    errors.push(format!("{short_name}: HTTP {}", resp.status().as_u16()));
                 }
+            }
+            Err(e) => {
+                let reason = if e.is_timeout() {
+                    "timeout"
+                } else if e.is_connect() {
+                    "gagal terhubung"
+                } else {
+                    "error jaringan"
+                };
+                errors.push(format!("{short_name}: {reason}"));
             }
         }
     }
 
     if fetched_sources == 0 {
-        return Err("Gagal mengunduh filter dari semua sumber (cek koneksi internet)".to_string());
+        return Err(format!(
+            "Gagal mengunduh filter ({})",
+            errors.join("; ")
+        ));
     }
 
     let line_count = combined.lines().count();
@@ -106,7 +154,9 @@ pub async fn force_update() -> Result<usize, String> {
         let _ = tokio::fs::write(path, &combined).await;
     }
 
-    let new_engine = build_engine_from_rules(&combined);
+    let new_engine = tokio::task::spawn_blocking(move || build_engine_from_rules(&combined))
+        .await
+        .map_err(|e| format!("Gagal memproses filter: {e}"))?;
     if let Some(lock) = ENGINE.get() {
         if let Ok(mut guard) = lock.write() {
             *guard = new_engine;
@@ -116,15 +166,31 @@ pub async fn force_update() -> Result<usize, String> {
     Ok(line_count)
 }
 
+pub fn is_whitelisted_url(url: &str) -> bool {
+    let Ok(parsed) = tauri::Url::parse(url) else {
+        return false;
+    };
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+    if host == "127.0.0.1" || host == "localhost" || host == "::1" {
+        return true;
+    }
+    if host == "googlevideo.com" || host.ends_with(".googlevideo.com") {
+        return true;
+    }
+    let path = parsed.path();
+    if (host == "www.youtube.com" || host == "youtube.com") && path == "/watch" {
+        return true;
+    }
+    if host == "m.youtube.com" && path == "/results" {
+        return true;
+    }
+    false
+}
+
 /// Cek apakah URL request jaringan harus diblokir.
-/// Selalu meloloskan localhost, stream video googlevideo.com, dan halaman utama youtube.com/watch.
+/// Selalu meloloskan loopback, stream video googlevideo.com, dan halaman utama youtube.com/watch.
 pub fn should_block(url: &str, source_url: &str, request_type: &str) -> bool {
-    if url.starts_with("http://127.0.0.1")
-        || url.starts_with("http://localhost")
-        || url.contains("googlevideo.com")
-        || url.contains("youtube.com/watch")
-        || url.contains("m.youtube.com/results")
-    {
+    if is_whitelisted_url(url) {
         return false;
     }
 

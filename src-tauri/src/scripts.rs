@@ -12,10 +12,56 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
 (function () {
   if (location.hostname !== 'www.youtube.com' && location.hostname !== 'youtube.com') return;
 
+  const API_BASE = 'http://127.0.0.1:__SENDANA_PORT__';
   window.__SENDANA_VOL = typeof window.__SENDANA_VOL === 'number' ? window.__SENDANA_VOL : 1.0;
   window.__SENDANA_NEXT_SONG = window.__SENDANA_NEXT_SONG || '';
   window.__SENDANA_ENDING_SENT = false;
+  window.__SENDANA_STATE = {
+    venue_name: '',
+    has_venue_logo: true,
+    next_banner_secs: 90,
+    end_trigger_secs: 5,
+    media_version: 1
+  };
   let lastMutedByAd = false;
+  let stateFetching = false;
+  let lastLogoSrc = '';
+
+  function sendSongEnded() {
+    if (window.__SENDANA_ENDING_SENT) return;
+    window.__SENDANA_ENDING_SENT = true;
+    const nextWrap = document.getElementById('sendana-next-wrapper');
+    if (nextWrap) nextWrap.style.display = 'none';
+    const video = document.querySelector('video.html5-main-video, video');
+    if (video) {
+      try { video.pause(); } catch (_) {}
+    }
+    fetch(API_BASE + '/internal/song-ended', { method: 'POST' }).catch(() => {});
+  }
+
+  function syncPlayerState() {
+    if (stateFetching) return;
+    stateFetching = true;
+    fetch(API_BASE + '/api/player-state', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (typeof data.volume === 'number') {
+          window.__SENDANA_VOL = Math.max(0, Math.min(1, data.volume / 100));
+        }
+        window.__SENDANA_NEXT_SONG = typeof data.next_song === 'string' ? data.next_song : '';
+        window.__SENDANA_STATE = {
+          venue_name: typeof data.venue_name === 'string' ? data.venue_name : '',
+          has_venue_logo: data.has_venue_logo !== false,
+          next_banner_secs: typeof data.next_banner_secs === 'number' ? data.next_banner_secs : 90,
+          end_trigger_secs: typeof data.end_trigger_secs === 'number' ? data.end_trigger_secs : 5,
+          media_version: typeof data.media_version === 'number' ? data.media_version : 1
+        };
+        updateHudBranding();
+      })
+      .catch(() => {})
+      .finally(() => { stateFetching = false; });
+  }
 
   // 1. Fullscreen Karaoke CSS + HUD styles
   function injectStyle() {
@@ -73,18 +119,57 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     host.appendChild(style);
   }
 
+  function updateHudBranding() {
+    const logoWrap = document.getElementById('sendana-tv-logo');
+    if (!logoWrap) return;
+    const img = logoWrap.querySelector('img');
+    const span = logoWrap.querySelector('span');
+    const st = window.__SENDANA_STATE;
+
+    if (img) {
+      if (st.has_venue_logo) {
+        const nextSrc = API_BASE + '/media/venue-logo?v=' + st.media_version;
+        if (lastLogoSrc !== nextSrc) {
+          lastLogoSrc = nextSrc;
+          img.src = nextSrc;
+        }
+        img.style.display = '';
+      } else {
+        img.style.display = 'none';
+      }
+    }
+    if (span) {
+      const name = (st.venue_name || '').trim();
+      span.textContent = name;
+      span.style.display = name ? '' : 'none';
+    }
+    logoWrap.style.display = (st.has_venue_logo || (st.venue_name || '').trim()) ? 'flex' : 'none';
+  }
+
   function injectHud() {
     if (!document.body) return;
     if (!document.getElementById('sendana-tv-logo')) {
       const logo = document.createElement('div');
       logo.id = 'sendana-tv-logo';
-      logo.innerHTML = '<img src="http://127.0.0.1:__SENDANA_PORT__/sendana-logo.png" alt="Sendana" onerror="this.style.display=\'none\'"><span>SENDANA KTV</span>';
+      const img = document.createElement('img');
+      img.alt = 'Logo';
+      img.addEventListener('error', () => { img.style.display = 'none'; });
+      const span = document.createElement('span');
+      logo.appendChild(img);
+      logo.appendChild(span);
       document.body.appendChild(logo);
+      updateHudBranding();
     }
     if (!document.getElementById('sendana-next-wrapper')) {
       const wrap = document.createElement('div');
       wrap.id = 'sendana-next-wrapper';
-      wrap.innerHTML = '<div id="sendana-next-label">NEXT:</div><div id="sendana-next-text"></div>';
+      const label = document.createElement('div');
+      label.id = 'sendana-next-label';
+      label.textContent = 'NEXT:';
+      const text = document.createElement('div');
+      text.id = 'sendana-next-text';
+      wrap.appendChild(label);
+      wrap.appendChild(text);
       document.body.appendChild(wrap);
     }
   }
@@ -151,14 +236,26 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     const isAd = document.querySelector('.ad-showing, .ad-interrupting') !== null;
     const nextWrap = document.getElementById('sendana-next-wrapper');
     const nextText = document.getElementById('sendana-next-text');
+    const st = window.__SENDANA_STATE;
 
-    if (!video || isAd || !Number.isFinite(video.duration) || video.duration <= 10) {
+    if (video && !video.__sendanaEndedBound) {
+      video.__sendanaEndedBound = true;
+      video.addEventListener('ended', () => {
+        const adNow = document.querySelector('.ad-showing, .ad-interrupting') !== null;
+        if (!adNow) sendSongEnded();
+      });
+    }
+
+    if (!video || isAd || !Number.isFinite(video.duration) || video.duration <= 0) {
       if (nextWrap) nextWrap.style.display = 'none';
       return;
     }
 
     const timeLeft = video.duration - video.currentTime;
-    if (timeLeft <= 90 && window.__SENDANA_NEXT_SONG) {
+    const nextBannerSecs = st.next_banner_secs;
+    const endTriggerSecs = Math.max(1, st.end_trigger_secs);
+
+    if (nextBannerSecs > 0 && timeLeft <= nextBannerSecs && window.__SENDANA_NEXT_SONG) {
       if (nextText && nextText.textContent !== window.__SENDANA_NEXT_SONG) {
         nextText.textContent = window.__SENDANA_NEXT_SONG;
       }
@@ -167,14 +264,9 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       nextWrap.style.display = 'none';
     }
 
-    if (timeLeft <= 5 && timeLeft > 0) {
-      if (!window.__SENDANA_ENDING_SENT) {
-        window.__SENDANA_ENDING_SENT = true;
-        if (nextWrap) nextWrap.style.display = 'none';
-        try { video.pause(); } catch (_) {}
-        fetch('http://127.0.0.1:__SENDANA_PORT__/internal/song-ended', { method: 'POST' }).catch(() => {});
-      }
-    } else if (timeLeft > 5) {
+    if (video.ended || (timeLeft <= endTriggerSecs && timeLeft >= 0)) {
+      sendSongEnded();
+    } else if (timeLeft > endTriggerSecs) {
       window.__SENDANA_ENDING_SENT = false;
     }
   }
@@ -182,6 +274,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
   function boot() {
     injectStyle();
     injectHud();
+    syncPlayerState();
     skipAds();
   }
 
@@ -195,6 +288,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     injectHud();
     checkProgress();
   }, 800);
+  setInterval(syncPlayerState, 2000);
 })();
 "#;
 

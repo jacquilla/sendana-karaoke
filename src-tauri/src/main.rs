@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod adguard;
+mod config;
 mod scripts;
 mod server;
 mod yt_search;
@@ -13,6 +14,7 @@ use tauri::{
     WindowBuilder,
 };
 
+use crate::config::{format_window_title, AppConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
 use crate::server::{is_valid_video_id, start_http_server, QueueItem, SharedState};
 
@@ -21,6 +23,8 @@ const PORT_RETRY_RANGE: u16 = 10;
 
 struct AppState {
     shared: Arc<Mutex<SharedState>>,
+    config: Arc<Mutex<AppConfig>>,
+    data_dir: PathBuf,
     actual_port: u16,
 }
 
@@ -52,7 +56,7 @@ fn get_local_ip() -> String {
 }
 
 fn bind_http_server(preferred_port: u16) -> Result<(std::net::TcpListener, u16), String> {
-    let start = if preferred_port == 0 {
+    let start = if preferred_port < 1024 {
         DEFAULT_PORT
     } else {
         preferred_port
@@ -130,6 +134,94 @@ fn get_server_ip(state: tauri::State<'_, AppState>) -> String {
 #[tauri::command]
 fn get_server_port(state: tauri::State<'_, AppState>) -> u16 {
     state.actual_port
+}
+
+#[tauri::command]
+fn get_config(state: tauri::State<'_, AppState>) -> AppConfig {
+    state.config.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn save_config(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    mut new_config: AppConfig,
+) -> Result<AppConfig, String> {
+    new_config.sanitize();
+    let updated = {
+        let mut cfg = state.config.lock().unwrap();
+        // Preserve server-managed uploaded media fields so text edits cannot clobber them.
+        new_config.idle_video = cfg.idle_video.clone();
+        new_config.venue_logo = cfg.venue_logo.clone();
+        new_config.media_version = cfg.media_version;
+        new_config.save(&state.data_dir)?;
+        *cfg = new_config;
+        cfg.clone()
+    };
+    if let Some(win) = app.get_window("controller") {
+        let _ = win.set_title(&format_window_title(&updated.venue_name, "Control Station"));
+    }
+    if let Some(win) = app.get_window("player") {
+        let _ = win.set_title(&format_window_title(&updated.venue_name, "Player Stage"));
+    }
+    let _ = app.emit_to("controller-ui", "config-updated", &updated);
+    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    Ok(updated)
+}
+
+#[tauri::command]
+fn reset_idle_video(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<AppConfig, String> {
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let updated = {
+        let mut cfg = state.config.lock().unwrap();
+        if let Some(old) = cfg.idle_video.take() {
+            let _ = std::fs::remove_file(media_dir.join(old));
+        }
+        cfg.media_version = cfg.media_version.wrapping_add(1);
+        cfg.save(&state.data_dir)?;
+        cfg.clone()
+    };
+    let _ = app.emit_to("controller-ui", "config-updated", &updated);
+    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    Ok(updated)
+}
+
+#[tauri::command]
+fn set_venue_logo_mode(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    mode: String,
+) -> Result<AppConfig, String> {
+    let media_dir = AppConfig::media_dir(&state.data_dir);
+    let updated = {
+        let mut cfg = state.config.lock().unwrap();
+        match mode.as_str() {
+            "default" => {
+                if let Some(old) = cfg.venue_logo.take() {
+                    if !old.is_empty() {
+                        let _ = std::fs::remove_file(media_dir.join(old));
+                    }
+                }
+            }
+            "none" => {
+                if let Some(old) = cfg.venue_logo.replace(String::new()) {
+                    if !old.is_empty() {
+                        let _ = std::fs::remove_file(media_dir.join(old));
+                    }
+                }
+            }
+            _ => return Err("Mode logo tidak valid".to_string()),
+        }
+        cfg.media_version = cfg.media_version.wrapping_add(1);
+        cfg.save(&state.data_dir)?;
+        cfg.clone()
+    };
+    let _ = app.emit_to("controller-ui", "config-updated", &updated);
+    let _ = app.emit_to("player-ui", "config-updated", &updated);
+    Ok(updated)
 }
 
 #[tauri::command]
@@ -213,7 +305,11 @@ fn extract_yt_video_id(url: &tauri::Url) -> Option<String> {
 fn attach_adblock_hook(webview: &tauri::Webview) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2, ICoreWebView2WebResourceRequestedEventArgs, ICoreWebView2_2,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
     };
     use webview2_com::{take_pwstr, WebResourceRequestedEventHandler};
     use windows::core::{w, Interface, PWSTR};
@@ -233,7 +329,32 @@ fn attach_adblock_hook(webview: &tauri::Webview) {
                         let mut uri_ptr = PWSTR::null();
                         if req.Uri(&mut uri_ptr).is_ok() {
                             let url = take_pwstr(uri_ptr);
-                            if adguard::should_block(&url, "https://www.youtube.com/", "other") {
+                            let mut src_ptr = PWSTR::null();
+                            let source_url = if wv.Source(&mut src_ptr).is_ok() {
+                                let s = take_pwstr(src_ptr);
+                                if s.is_empty() {
+                                    "https://www.youtube.com/".to_string()
+                                } else {
+                                    s
+                                }
+                            } else {
+                                "https://www.youtube.com/".to_string()
+                            };
+                            let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
+                            let _ = args.ResourceContext(&mut ctx);
+                            let req_type = match ctx {
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT => "subdocument",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET => "stylesheet",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE => "image",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT => "font",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
+                                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST => {
+                                    "xmlhttprequest"
+                                }
+                                _ => "other",
+                            };
+                            if adguard::should_block(&url, &source_url, req_type) {
                                 if let Ok(wv2) = wv.cast::<ICoreWebView2_2>() {
                                     if let Ok(env) = wv2.Environment() {
                                         if let Ok(resp) = env.CreateWebResourceResponse(
@@ -406,7 +527,10 @@ fn main() {
             }
 
             let player_window = WindowBuilder::new(app, "player")
-                .title("Sendana Player Stage")
+                .title(format_window_title(
+                    &initial_config.venue_name,
+                    "Player Stage",
+                ))
                 .position(player_x, player_y)
                 .inner_size(player_w, player_h)
                 .fullscreen(has_external)

@@ -4,327 +4,459 @@
         <meta charset="UTF-8" />
         <meta
             name="viewport"
-            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
         />
-        <title>Poetra Robinson</title>
+        <title>Sendana Remote</title>
         <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
             rel="stylesheet"
         />
         <style>
             :root {
-                --bg-matte: #050505;
-                --henson-pink: #f21375;
-                --border-dark: rgba(255, 255, 255, 0.05);
+                --accent: #f21375;
+                --accent-rgb: 242, 19, 117;
+                --bg-base: #08080c;
+                --surface: rgba(16, 16, 22, 0.78);
+                --border: rgba(255, 255, 255, 0.08);
+                --text: #f3f4f6;
+                --muted: #9ca3af;
+                --dim: #6b7280;
+                --danger: #ef4444;
             }
-            body {
+
+            * {
+                box-sizing: border-box;
                 margin: 0;
                 padding: 0;
-                background-color: var(--bg-matte);
-                color: #fff;
-                font-family: "Chakra Petch", sans-serif;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            body {
+                background: var(--bg-base);
+                background-image: radial-gradient(
+                    circle at 50% 0%,
+                    rgba(var(--accent-rgb), 0.18) 0%,
+                    transparent 55%
+                );
+                color: var(--text);
+                font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+                height: 100dvh;
                 display: flex;
                 flex-direction: column;
-                height: 100dvh;
                 overflow: hidden;
-                background-image: url("remote-bg.png");
-                background-size: cover;
-                background-position: center;
+                -webkit-font-smoothing: antialiased;
             }
+
+            .icon {
+                width: 18px;
+                height: 18px;
+                flex-shrink: 0;
+                display: block;
+            }
+            .icon.sm {
+                width: 15px;
+                height: 15px;
+            }
+            .icon.lg {
+                width: 22px;
+                height: 22px;
+            }
+
+            /* --- HEADER --- */
             .header {
-                background-image: url(pad.jpeg);
-                background-size: cover;
-                background-position: center;
-                padding: 5px 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+                border-bottom: 1px solid var(--border);
+                background: rgba(8, 8, 12, 0.72);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                flex-shrink: 0;
             }
 
-            /* --- MODIFIKASI: Efek Glitch pada Logo --- */
-            .logo-glitch {
-                position: relative;
-                width: max-content;
-                margin: 0 auto;
-                display: block;
-            }
-            .logo-glitch img {
-                height: 50px;
-                display: block;
-            }
-            .logo-glitch::before {
-                content: "";
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: url("logo.png") no-repeat center;
-                background-size: contain;
-                opacity: 0.5;
-                mix-blend-mode: hard-light;
-                animation: glitch2 10s linear infinite;
-                pointer-events: none;
-            }
-            .logo-glitch:hover::before,
-            .logo-glitch:active::before {
-                animation: glitch1 1s linear infinite;
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 13px;
+                font-weight: 800;
+                letter-spacing: 1.8px;
+                text-transform: uppercase;
+                color: #fff;
             }
 
-            @keyframes glitch1 {
-                0% {
-                    background-position: 0 0;
-                    filter: hue-rotate(0deg);
-                }
-                10% {
-                    background-position: 5px 0;
-                }
-                20% {
-                    background-position: -5px 0;
-                }
-                30% {
-                    background-position: 15px 0;
-                }
-                40% {
-                    background-position: -5px 0;
-                }
-                50% {
-                    background-position: -25px 0;
-                }
-                60% {
-                    background-position: -50px 0;
-                }
-                70% {
-                    background-position: 0 -20px;
-                }
-                80% {
-                    background-position: -60px -20px;
-                }
-                81% {
-                    background-position: 0 0;
-                }
-                100% {
-                    background-position: 0 0;
-                    filter: hue-rotate(360deg);
-                }
+            .dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--accent);
+                box-shadow: 0 0 10px var(--accent);
             }
 
-            @keyframes glitch2 {
-                0% {
-                    background-position: 0 0;
-                    filter: hue-rotate(0deg);
-                }
-                10% {
-                    background-position: 15px 0;
-                }
-                15% {
-                    background-position: -15px 0;
-                }
-                20% {
-                    filter: hue-rotate(360deg);
-                }
-                25% {
-                    background-position: 0 0;
-                    filter: hue-rotate(0deg);
-                }
-                100% {
-                    background-position: 0 0;
-                    filter: hue-rotate(0deg);
-                }
+            .icon-btn {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s;
             }
 
-            .search-box {
-                padding: 8px 1px;
-                background: rgba(10, 10, 10, 0.8);
+            .icon-btn:active {
+                background: rgba(var(--accent-rgb), 0.2);
+                border-color: rgba(var(--accent-rgb), 0.5);
+            }
+
+            /* --- SEARCH BAR --- */
+            .search-bar {
                 display: flex;
                 gap: 8px;
-                z-index: 1;
-                border-bottom: 1px solid var(--border-dark);
-                align-items: center;
+                padding: 10px 14px;
+                background: rgba(8, 8, 12, 0.65);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                flex-shrink: 0;
             }
 
-            .input-wrapper {
+            .search-wrap {
                 flex: 1;
                 position: relative;
                 display: flex;
+                align-items: center;
             }
-            .search-box input {
-                flex: 1;
+
+            .search-icon {
+                position: absolute;
+                left: 12px;
+                color: var(--muted);
+                pointer-events: none;
+            }
+
+            .search-wrap input {
                 width: 100%;
-                padding: 12px 35px 12px 15px;
-                border-radius: 8px;
-                border: 1px solid #222;
-                background: #000;
+                height: 44px;
+                padding: 0 38px 0 38px;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.05);
                 color: #fff;
                 font-size: 14px;
-                font-weight: 600;
+                font-weight: 500;
+                font-family: inherit;
                 outline: none;
-                box-sizing: border-box;
+                transition: border-color 0.15s;
             }
-            .search-box input:focus {
-                border-color: var(--henson-pink);
+
+            .search-wrap input:focus {
+                border-color: rgba(var(--accent-rgb), 0.65);
             }
+
             .clear-btn {
                 position: absolute;
-                right: 12px;
-                top: 50%;
-                transform: translateY(-50%);
-                color: #888;
-                font-size: 16px;
-                cursor: pointer;
-                display: none;
-                font-weight: bold;
-            }
-            .clear-btn:hover {
-                color: var(--henson-pink);
-            }
-
-            .search-box button {
-                padding: 0 20px;
-                height: 42px;
-                background: #7a0a3b;
-                color: #fff;
+                right: 6px;
+                width: 32px;
+                height: 32px;
                 border: none;
-                border-radius: 8px;
-                font-weight: 800;
-                font-size: 13px;
+                background: transparent;
+                color: var(--muted);
+                display: none;
+                align-items: center;
+                justify-content: center;
                 cursor: pointer;
-                box-shadow:
-                    0 6px 0 #4d0625,
-                    0 10px 15px rgba(0, 0, 0, 0.5);
-                transform: translateY(-3px);
-                transition:
-                    transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
-                    box-shadow 150ms,
-                    background 300ms linear,
-                    filter 200ms;
-                text-shadow:
-                    0 0 4px #fff,
-                    0 0 10px var(--henson-pink);
-                filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
-                position: relative;
-                font-family: "Orbitron", sans-serif;
-                letter-spacing: 1px;
-            }
-            .search-box button:active {
-                background: #ff4d9a;
-                transform: translateY(1px);
-                box-shadow:
-                    0 2px 0 #4d0625,
-                    0 0 15px rgba(242, 19, 117, 0.8),
-                    inset 0 2px 5px rgba(255, 255, 255, 0.3);
-                text-shadow:
-                    0 0 6px #fff,
-                    0 0 16px var(--henson-pink);
-                filter: drop-shadow(0 0 5px #fff)
-                    drop-shadow(0 0 12px var(--henson-pink));
             }
 
-            .main-content {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-                overflow-y: auto;
-                padding: 15px;
-                box-sizing: border-box;
-                gap: 15px;
+            .clear-btn.visible {
+                display: inline-flex;
             }
 
-            .section-title {
+            .search-submit {
+                height: 44px;
+                padding: 0 18px;
+                border: none;
+                border-radius: 12px;
+                background: var(--accent);
+                color: #fff;
                 font-size: 12px;
                 font-weight: 800;
-                letter-spacing: 2px;
-                color: var(--henson-pink);
-                margin-bottom: 10px;
+                letter-spacing: 0.8px;
                 text-transform: uppercase;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                font-family: "Orbitron", sans-serif;
-                text-shadow:
-                    0 0 5px var(--henson-pink),
-                    0 0 12px var(--henson-pink);
+                font-family: inherit;
+                cursor: pointer;
+                box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.4);
+                transition: transform 0.12s;
             }
-            .section-title::before {
-                content: "";
-                display: inline-block;
-                width: 6px;
-                height: 6px;
-                background: var(--henson-pink);
-                border-radius: 50%;
-                box-shadow:
-                    0 0 6px var(--henson-pink),
-                    0 0 12px var(--henson-pink);
+
+            .search-submit:active {
+                transform: scale(0.95);
+            }
+
+            /* --- MAIN SCROLL AREA --- */
+            .main {
+                flex: 1;
+                overflow-y: auto;
+                padding: 12px 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                -webkit-overflow-scrolling: touch;
             }
 
             .card {
-                background: rgba(15, 15, 15, 0.75);
-                border: 1px solid var(--border-dark);
-                border-radius: 10px;
-                padding: 15px;
-                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-                backdrop-filter: blur(10px);
+                background: var(--surface);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 12px;
             }
 
-            .live-stage {
+            /* --- SEARCH RESULTS --- */
+            #searchSection {
+                display: none;
+            }
+
+            .section-head {
                 display: flex;
-                gap: 15px;
                 align-items: center;
+                justify-content: space-between;
+                margin-bottom: 10px;
             }
-            .live-stage .info {
-                flex: 1;
-                overflow: hidden;
-            }
-            .live-stage .title {
+
+            .section-label {
+                font-size: 11px;
                 font-weight: 800;
-                font-size: 16px;
+                letter-spacing: 1.2px;
+                text-transform: uppercase;
+                color: var(--muted);
+            }
+
+            .section-label.accent {
+                color: var(--accent);
+            }
+
+            .text-btn {
+                background: none;
+                border: none;
+                color: var(--muted);
+                font-size: 12px;
+                font-weight: 600;
+                font-family: inherit;
+                cursor: pointer;
+                padding: 4px 6px;
+            }
+
+            .search-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                max-height: 280px;
+                overflow-y: auto;
+            }
+
+            .result-item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+            }
+
+            .result-item img {
+                width: 54px;
+                height: 38px;
+                border-radius: 8px;
+                object-fit: cover;
+                background: #000;
+                flex-shrink: 0;
+            }
+
+            .result-title {
+                flex: 1;
+                min-width: 0;
+                font-size: 13px;
+                font-weight: 600;
+                color: #fff;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                line-height: 1.3;
+            }
+
+            .add-btn {
+                height: 36px;
+                padding: 0 12px;
+                border-radius: 10px;
+                border: 1px solid rgba(var(--accent-rgb), 0.45);
+                background: rgba(var(--accent-rgb), 0.16);
+                color: #fff;
+                font-size: 12px;
+                font-weight: 700;
+                font-family: inherit;
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: all 0.15s;
+            }
+
+            .add-btn:disabled {
+                opacity: 0.6;
+                background: rgba(16, 185, 129, 0.2);
+                border-color: rgba(16, 185, 129, 0.5);
+            }
+
+            /* --- NOW PLAYING --- */
+            .now-playing {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                background: linear-gradient(
+                    135deg,
+                    rgba(var(--accent-rgb), 0.16) 0%,
+                    rgba(16, 16, 22, 0.82) 100%
+                );
+                border-color: rgba(var(--accent-rgb), 0.35);
+            }
+
+            .now-playing.idle {
+                background: var(--surface);
+                border-color: var(--border);
+            }
+
+            .np-thumb {
+                width: 56px;
+                height: 44px;
+                border-radius: 10px;
+                background: rgba(0, 0, 0, 0.5);
+                border: 1px solid var(--border);
+                overflow: hidden;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--accent);
+            }
+
+            .np-thumb img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            .np-body {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .np-meta {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 3px;
+            }
+
+            .eq {
+                display: inline-flex;
+                align-items: flex-end;
+                gap: 2px;
+                height: 10px;
+            }
+
+            .eq span {
+                width: 2.5px;
+                background: var(--accent);
+                border-radius: 2px;
+                animation: eqAnim 0.85s ease-in-out infinite;
+            }
+
+            .eq span:nth-child(1) {
+                height: 5px;
+            }
+            .eq span:nth-child(2) {
+                height: 10px;
+                animation-delay: 0.18s;
+            }
+            .eq span:nth-child(3) {
+                height: 7px;
+                animation-delay: 0.35s;
+            }
+
+            .now-playing.idle .eq span {
+                animation: none;
+                height: 3px;
+                opacity: 0.4;
+            }
+
+            @keyframes eqAnim {
+                0%,
+                100% {
+                    transform: scaleY(0.35);
+                }
+                50% {
+                    transform: scaleY(1);
+                }
+            }
+
+            .np-status {
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 1px;
+                color: var(--accent);
+                text-transform: uppercase;
+            }
+
+            .now-playing.idle .np-status {
+                color: var(--dim);
+            }
+
+            .np-title {
+                font-size: 14px;
+                font-weight: 700;
                 color: #fff;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                font-family: "Orbitron", sans-serif;
-                letter-spacing: 0.5px;
             }
-            .live-stage .status {
-                font-size: 10px;
-                font-weight: 800;
-                color: var(--henson-pink);
-                letter-spacing: 1px;
-                margin-top: 2px;
+
+            /* --- QUEUE LIST --- */
+            .queue-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
             }
 
             .track-item {
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
-                padding: 12px;
-                background: rgba(20, 20, 20, 0.5);
-                border: 1px solid rgba(255, 255, 255, 0.02);
-                border-radius: 8px;
-                margin-bottom: 8px;
+                gap: 10px;
+                padding: 10px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.035);
+                border: 1px solid rgba(255, 255, 255, 0.05);
             }
-            .track-item:last-child {
-                margin-bottom: 0;
-            }
-            .track-info {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                flex: 1;
-                overflow: hidden;
-            }
-            .track-index {
-                font-size: 10px;
-                font-weight: 700;
-                color: var(--henson-pink);
-                background: rgba(242, 19, 117, 0.1);
-                padding: 4px 6px;
-                border-radius: 4px;
-                min-width: 20px;
+
+            .track-idx {
+                font-size: 11px;
+                font-weight: 800;
+                color: var(--accent);
+                min-width: 22px;
                 text-align: center;
-                font-family: "Orbitron", sans-serif;
+                font-variant-numeric: tabular-nums;
             }
+
             .track-name {
-                font-weight: 600;
+                flex: 1;
+                min-width: 0;
                 font-size: 13px;
-                color: #fff;
+                font-weight: 600;
+                color: #f3f4f6;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -333,463 +465,688 @@
             .track-actions {
                 display: flex;
                 align-items: center;
-                gap: 16px;
+                gap: 4px;
+                flex-shrink: 0;
             }
 
-            .reorder-btn {
-                color: #555;
-                font-size: 11px;
-                cursor: pointer;
-                transition: 0.2s;
-                padding: 4px;
-            }
-            .reorder-btn:hover {
-                color: var(--henson-pink);
-            }
-
-            .delete-btn {
-                color: #888;
-                font-size: 16px;
-                font-weight: bold;
-                cursor: pointer;
-                transition: all 0.1s ease;
-                padding: 4px 6px;
-                display: flex;
+            .q-btn {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                border: 1px solid transparent;
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--muted);
+                display: inline-flex;
                 align-items: center;
                 justify-content: center;
-            }
-            .delete-btn:hover {
-                color: #bbb;
-            }
-            .delete-btn:active {
-                color: var(--henson-pink) !important;
-                text-shadow:
-                    0 0 10px var(--henson-pink),
-                    0 0 20px var(--henson-pink);
-                transform: scale(1.2);
+                cursor: pointer;
             }
 
-            .search-result-item {
+            .q-btn:active {
+                background: rgba(255, 255, 255, 0.15);
+                color: #fff;
+            }
+
+            .q-btn.del:active {
+                background: rgba(239, 68, 68, 0.2);
+                color: #fca5a5;
+            }
+
+            .empty {
+                text-align: center;
+                padding: 26px 12px;
+                color: var(--dim);
+                font-size: 12.5px;
+                font-weight: 500;
+            }
+
+            /* --- BOTTOM THUMB-ZONE DOCK + 1:1 SMOOTH VOLUME SLIDER --- */
+            .dock {
+                flex-shrink: 0;
+                background: rgba(10, 10, 16, 0.88);
+                backdrop-filter: blur(22px);
+                -webkit-backdrop-filter: blur(22px);
+                border-top: 1px solid var(--border);
+                padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
                 display: flex;
+                flex-direction: column;
                 gap: 12px;
-                padding: 10px;
-                background: rgba(25, 25, 25, 0.4);
-                border-radius: 8px;
-                margin-bottom: 8px;
-                align-items: center;
-                border: 1px solid rgba(255, 255, 255, 0.01);
-            }
-            .search-result-item img {
-                width: 50px;
-                height: 38px;
-                border-radius: 4px;
-                object-fit: cover;
-                background: #000;
-            }
-            .search-result-info {
-                flex: 1;
-                overflow: hidden;
-            }
-            .search-result-title {
-                font-size: 12px;
-                font-weight: 600;
-                color: #fff;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            .search-result-item button {
-                background: #222;
-                border: 1px solid #333;
-                color: #fff;
-                padding: 6px 12px;
-                border-radius: 6px;
-                font-size: 11px;
-                font-weight: 800;
-                cursor: pointer;
-                transition: 0.2s;
-            }
-            .search-result-item button:active {
-                background: var(--henson-pink);
-                border-color: var(--henson-pink);
-                box-shadow: 0 0 10px var(--henson-pink);
             }
 
-            .control-pad {
-                background-image: url(pad.jpeg);
-                background-size: cover;
-                background-position: center;
+            .vol-row {
                 display: flex;
-                justify-content: space-evenly;
                 align-items: center;
-                padding: 15px 0;
+                gap: 10px;
             }
 
-            .pad-btn {
-                position: relative;
-                display: flex;
+            .mute-btn {
+                width: 36px;
+                height: 36px;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text);
+                display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                width: 44px;
-                height: 44px;
-                border-radius: 50%;
                 cursor: pointer;
-                -webkit-user-select: none;
-                user-select: none;
-                -webkit-tap-highlight-color: transparent;
-                background: #7a0a3b;
-                box-shadow:
-                    0 6px 0 #4d0625,
-                    0 10px 15px rgba(0, 0, 0, 0.5);
-                transform: translateY(-6px);
-                transition:
-                    transform 150ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
-                    box-shadow 150ms,
-                    background 300ms linear;
+                flex-shrink: 0;
             }
 
-            .pad-btn::before {
-                content: "";
-                position: absolute;
-                top: 20%;
-                left: 20%;
-                right: 20%;
-                bottom: 20%;
-                background: #fff;
+            .mute-btn.muted {
+                color: var(--accent);
+                border-color: rgba(var(--accent-rgb), 0.45);
+            }
+
+            .vol-slider {
+                -webkit-appearance: none;
+                appearance: none;
+                flex: 1;
+                height: 6px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.14);
+                outline: none;
+                touch-action: none;
+            }
+
+            .vol-slider::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 22px;
+                height: 22px;
                 border-radius: 50%;
-                filter: blur(6px);
+                background: #fff;
+                border: 3px solid var(--accent);
+                box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.65);
+                cursor: pointer;
+            }
+
+            .vol-val {
+                min-width: 42px;
+                text-align: right;
+                font-size: 12px;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                color: #fff;
+            }
+
+            .ctrl-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-evenly;
+                gap: 12px;
+            }
+
+            .ctrl-btn {
+                width: 52px;
+                height: 46px;
+                border-radius: 14px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.06);
+                color: #fff;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: transform 0.12s, background 0.15s;
+            }
+
+            .ctrl-btn:active {
+                transform: scale(0.92);
+                background: rgba(var(--accent-rgb), 0.22);
+            }
+
+            .ctrl-btn.primary {
+                width: 72px;
+                height: 50px;
+                background: var(--accent);
+                border-color: var(--accent);
+                box-shadow: 0 4px 20px rgba(var(--accent-rgb), 0.5);
+            }
+
+            /* --- BOTTOM SHEET THEME PICKER --- */
+            .sheet-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 40;
+                background: rgba(0, 0, 0, 0.55);
                 opacity: 0;
-                transition: opacity 300ms linear;
-                z-index: 1;
                 pointer-events: none;
+                transition: opacity 0.2s;
             }
 
-            .pad-btn svg {
-                width: 20px;
-                height: 20px;
-                fill: #ffffff;
-                filter: drop-shadow(0 0 4px #fff)
-                    drop-shadow(0 0 10px var(--henson-pink));
-                transition: filter 300ms linear;
-                z-index: 2;
-                position: relative;
+            .sheet-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
             }
 
-            .pad-btn span {
-                display: none;
+            .theme-sheet {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 50;
+                background: rgba(16, 16, 24, 0.96);
+                backdrop-filter: blur(22px);
+                -webkit-backdrop-filter: blur(22px);
+                border-top: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 22px 22px 0 0;
+                padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+                transform: translateY(100%);
+                transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
-            .pad-btn:active {
-                background: #ff4d9a;
+            .theme-sheet.open {
                 transform: translateY(0);
-                box-shadow:
-                    0 0px 0 #4d0625,
-                    0 0 15px rgba(242, 19, 117, 0.8),
-                    inset 0 2px 5px rgba(255, 255, 255, 0.3);
-            }
-            .pad-btn:active svg {
-                fill: #ffffff;
-                filter: drop-shadow(0 0 6px #fff)
-                    drop-shadow(0 0 16px var(--henson-pink));
-            }
-            .pad-btn:active::before {
-                opacity: 0.8;
             }
 
-            .pad-btn.big {
-                width: 60px;
-                height: 60px;
-            }
-            .pad-btn.big svg {
-                width: 28px;
-                height: 28px;
+            .sheet-handle {
+                width: 38px;
+                height: 4px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.2);
+                margin: 0 auto 12px;
             }
 
+            .preset-row {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 10px;
+                margin-top: 12px;
+            }
+
+            .swatch-btn {
+                height: 44px;
+                border-radius: 12px;
+                border: 2px solid transparent;
+                cursor: pointer;
+                transition: transform 0.12s;
+            }
+
+            .swatch-btn.active {
+                border-color: #fff;
+                transform: scale(1.06);
+            }
+
+            /* --- TOAST --- */
             #toast {
                 position: fixed;
-                top: 20px;
+                top: calc(14px + env(safe-area-inset-top));
                 left: 50%;
-                transform: translateX(-50%);
-                background: var(--henson-pink);
+                transform: translate(-50%, -12px);
+                z-index: 90;
+                padding: 8px 16px;
+                border-radius: 999px;
+                background: rgba(16, 16, 24, 0.95);
+                border: 1px solid rgba(var(--accent-rgb), 0.55);
                 color: #fff;
-                padding: 10px 20px;
-                border-radius: 20px;
                 font-size: 12px;
-                font-weight: 800;
-                z-index: 999;
-                box-shadow: 0 0 15px var(--henson-pink);
-                display: none;
+                font-weight: 700;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.2s, transform 0.2s;
+                white-space: nowrap;
+            }
+
+            #toast.show {
+                opacity: 1;
+                transform: translate(-50%, 0);
             }
         </style>
     </head>
     <body>
         <div id="toast"></div>
 
-        <div class="header">
-            <div class="logo-glitch">
-                <img src="logo.png" alt="Sendana Logo" />
+        <!-- HEADER -->
+        <header class="header">
+            <div class="brand">
+                <span class="dot"></span>
+                <span>Sendana Remote</span>
             </div>
-        </div>
+            <button class="icon-btn" id="openThemeBtn" title="Ganti Tema">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                </svg>
+            </button>
+        </header>
 
-        <div class="search-box">
-            <div class="input-wrapper">
+        <!-- SEARCH BAR -->
+        <form class="search-bar" id="searchForm">
+            <div class="search-wrap">
+                <svg class="icon sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
                 <input
-                    type="text"
+                    type="search"
                     id="searchInput"
                     placeholder="Cari lagu karaoke di YouTube..."
-                    oninput="toggleClearBtn()"
+                    autocomplete="off"
                 />
-                <span class="clear-btn" id="clearBtn" onclick="clearSearch()"
-                    >✖</span
-                >
+                <button type="button" class="clear-btn" id="clearBtn" aria-label="Hapus pencarian">
+                    <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
             </div>
-            <button onclick="doSearch()">CARI</button>
-        </div>
+            <button type="submit" class="search-submit">Cari</button>
+        </form>
 
-        <div class="main-content">
-            <div id="searchSection" style="display: none">
-                <div class="section-title" id="searchTitle">
-                    Hasil Pencarian
+        <!-- MAIN CONTENT -->
+        <main class="main">
+            <section class="card" id="searchSection">
+                <div class="section-head">
+                    <span class="section-label accent">Hasil Pencarian</span>
+                    <button type="button" class="text-btn" id="closeSearchBtn">Tutup</button>
                 </div>
-                <div
-                    class="card"
-                    id="searchResults"
-                    style="
-                        max-height: 250px;
-                        overflow-y: auto;
-                        margin-bottom: 10px;
-                    "
-                ></div>
-            </div>
+                <div class="search-list" id="searchResults"></div>
+            </section>
 
-            <div>
-                <div class="section-title">Sedang Diputar</div>
-                <div class="card live-stage">
-                    <div class="info">
-                        <div class="title" id="currentTitle">
-                            BELUM ADA LAGU
-                        </div>
-                        <div class="status" id="currentStatus">IDLE STAGE</div>
+            <section class="card now-playing idle" id="nowPlayingCard">
+                <div class="np-thumb" id="npThumb">
+                    <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                </div>
+                <div class="np-body">
+                    <div class="np-meta">
+                        <div class="eq"><span></span><span></span><span></span></div>
+                        <span class="np-status" id="currentStatus">IDLE STAGE</span>
                     </div>
+                    <div class="np-title" id="currentTitle">Belum ada lagu diputar</div>
                 </div>
+            </section>
+
+            <section class="card" style="flex: 1;">
+                <div class="section-head">
+                    <span class="section-label">Antrean Playlist</span>
+                    <span class="section-label accent" id="queueCount">0 Lagu</span>
+                </div>
+                <div class="queue-list" id="remoteQueue"></div>
+            </section>
+        </main>
+
+        <!-- BOTTOM THUMB-ZONE DOCK -->
+        <footer class="dock">
+            <!-- Smooth 1:1 Master Volume Slider -->
+            <div class="vol-row">
+                <button class="mute-btn" id="muteBtn" aria-label="Mute / Unmute">
+                    <svg id="volIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                </button>
+                <input
+                    type="range"
+                    id="volumeSlider"
+                    class="vol-slider"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="100"
+                    aria-label="Volume Master"
+                />
+                <span class="vol-val" id="volVal">100%</span>
             </div>
 
-            <div
-                style="
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    min-height: 150px;
-                "
-            >
-                <div class="section-title">Antrean Playlist</div>
-                <div
-                    class="card"
-                    id="remoteQueue"
-                    style="flex: 1; overflow-y: auto"
-                ></div>
+            <!-- Main Playback Controls -->
+            <div class="ctrl-row">
+                <button class="ctrl-btn" onclick="sendCtrl('restart')" title="Ulangi Lagu">
+                    <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                    </svg>
+                </button>
+                <button class="ctrl-btn primary" onclick="sendCtrl('toggle-pause')" title="Play / Pause">
+                    <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                    </svg>
+                </button>
+                <button class="ctrl-btn" onclick="sendCtrl('next')" title="Lagu Berikutnya">
+                    <svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                        <line x1="19" y1="5" x2="19" y2="19"></line>
+                    </svg>
+                </button>
             </div>
-        </div>
+        </footer>
 
-        <div class="control-pad">
-            <div class="pad-btn" onclick="sendCtrl('vol-down')">
-                <svg viewBox="0 0 24 24">
-                    <path
-                        d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"
-                    />
-                </svg>
-                <span>VOL -</span>
+        <!-- BOTTOM SHEET THEME PICKER -->
+        <div class="sheet-backdrop" id="sheetBackdrop"></div>
+        <div class="theme-sheet" id="themeSheet">
+            <div class="sheet-handle"></div>
+            <div class="section-head" style="margin-bottom: 0;">
+                <span class="section-label" style="color: #fff;">Pilih Tema Remote</span>
+                <button class="text-btn" id="closeThemeBtn">Selesai</button>
             </div>
-            <div class="pad-btn" onclick="sendCtrl('restart')">
-                <svg viewBox="0 0 24 24">
-                    <path
-                        d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
-                    />
-                </svg>
-                <span>RESTART</span>
-            </div>
-            <div class="pad-btn big" onclick="sendCtrl('next')">
-                <svg viewBox="0 0 24 24">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                </svg>
-                <span>NEXT</span>
-            </div>
-            <div class="pad-btn" onclick="sendCtrl('toggle-pause')">
-                <svg viewBox="0 0 24 24">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                </svg>
-                <span>PLAY/PAUSE</span>
-            </div>
-            <div class="pad-btn" onclick="sendCtrl('vol-up')">
-                <svg viewBox="0 0 24 24">
-                    <path
-                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
-                    />
-                </svg>
-                <span>VOL +</span>
-            </div>
+            <div class="preset-row" id="presetRow"></div>
         </div>
 
         <script>
-            function toggleClearBtn() {
-                const input = document.getElementById("searchInput");
-                const btn = document.getElementById("clearBtn");
-                btn.style.display = input.value.length > 0 ? "block" : "none";
+            const THEMES = [
+                { id: "neon", name: "Sendana Neon", hex: "#f21375", rgb: "242, 19, 117", bg: "#08080c" },
+                { id: "cyan", name: "Midnight Cyan", hex: "#00e5ff", rgb: "0, 229, 255", bg: "#060b14" },
+                { id: "emerald", name: "Emerald Lounge", hex: "#10b981", rgb: "16, 185, 129", bg: "#070d0b" },
+                { id: "gold", name: "Sunset Gold", hex: "#f59e0b", rgb: "245, 158, 11", bg: "#0f0a07" },
+                { id: "slate", name: "Minimal Slate", hex: "#818cf8", rgb: "129, 140, 248", bg: "#0b0d12" },
+            ];
+
+            let lastQueueHash = "";
+            let isDraggingVol = false;
+            let lastNonZeroVol = 100;
+            let volThrottleTimer = null;
+            let pendingVol = null;
+            let toastTimer = null;
+
+            function haptic() {
+                if (navigator.vibrate) navigator.vibrate(10);
             }
 
-            function clearSearch() {
-                const input = document.getElementById("searchInput");
-                input.value = "";
-                toggleClearBtn();
-                input.focus();
+            function showToast(msg) {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
             }
 
-            async function fetchPlaylist() {
+            function esc(str) {
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            // --- THEME ---
+            function applyTheme(id) {
+                const t = THEMES.find((x) => x.id === id) || THEMES[0];
+                const root = document.documentElement;
+                root.style.setProperty("--accent", t.hex);
+                root.style.setProperty("--accent-rgb", t.rgb);
+                root.style.setProperty("--bg-base", t.bg);
                 try {
-                    const res = await fetch("/api/status");
-                    const data = await res.json();
-
-                    if (data.queue && data.queue.length > 0) {
-                        document.getElementById("currentTitle").innerText =
-                            data.queue[0].title;
-                        document.getElementById("currentStatus").innerText =
-                            `VOL: ${data.volume}% | LIVE STAGE`;
-                    } else {
-                        document.getElementById("currentTitle").innerText =
-                            "BELUM ADA LAGU";
-                        document.getElementById("currentStatus").innerText =
-                            `VOL: ${data.volume}% | IDLE STAGE`;
-                    }
-
-                    const queueContainer =
-                        document.getElementById("remoteQueue");
-                    if (!data.queue || data.queue.length <= 1) {
-                        queueContainer.innerHTML =
-                            '<p style="color:#888; text-align:center; font-size:12px; font-weight:600; margin-top:30px; letter-spacing:1px;">ANTREAN KOSONG</p>';
-                    } else {
-                        const queueList = data.queue.slice(1);
-                        queueContainer.innerHTML = queueList
-                            .map((item, idx) => {
-                                const originalIndex = idx + 1;
-                                return `
-                            <div class="track-item">
-                                <div class="track-info">
-                                    <span class="track-index">${originalIndex}</span>
-                                    <span class="track-name">${item.title}</span>
-                                </div>
-                                <div class="track-actions">
-                                    <span class="delete-btn" onclick="deleteSong(${originalIndex})" title="Hapus Lagu">✖</span>
-                                    <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
-                                        <span class="reorder-btn" onclick="moveSong(${originalIndex}, -1)">▲</span>
-                                        <span class="reorder-btn" onclick="moveSong(${originalIndex}, 1)">▼</span>
-                                    </div>
-                                </div>
-                            </div>`;
-                            })
-                            .join("");
-                    }
-                } catch (e) {}
+                    localStorage.setItem("sendana_remote_theme", t.id);
+                } catch (_) {}
+                document.querySelectorAll(".swatch-btn").forEach((b) => {
+                    b.classList.toggle("active", b.dataset.id === t.id);
+                });
+                paintSliderFill();
             }
 
-            async function doSearch() {
-                const query = document.getElementById("searchInput").value;
-                if (!query) return;
-                document.getElementById("searchSection").style.display =
-                    "block";
-                document.getElementById("searchResults").innerHTML =
-                    '<p style="color:#aaa; font-size:12px; text-align:center;">Mencari...</p>';
+            document.getElementById("presetRow").innerHTML = THEMES.map(
+                (t) =>
+                    `<button class="swatch-btn" data-id="${t.id}" style="background:${t.hex}" title="${t.name}"></button>`,
+            ).join("");
+
+            document.getElementById("presetRow").addEventListener("click", (e) => {
+                const btn = e.target.closest(".swatch-btn");
+                if (!btn) return;
+                haptic();
+                applyTheme(btn.dataset.id);
+                const t = THEMES.find((x) => x.id === btn.dataset.id);
+                if (t) showToast(`Tema ${t.name}`);
+            });
+
+            function toggleThemeSheet(open) {
+                document.getElementById("sheetBackdrop").classList.toggle("open", open);
+                document.getElementById("themeSheet").classList.toggle("open", open);
+            }
+
+            document.getElementById("openThemeBtn").onclick = () => toggleThemeSheet(true);
+            document.getElementById("closeThemeBtn").onclick = () => toggleThemeSheet(false);
+            document.getElementById("sheetBackdrop").onclick = () => toggleThemeSheet(false);
+
+            // --- SMOOTH 1:1 MASTER VOLUME SLIDER ---
+            const volSlider = document.getElementById("volumeSlider");
+            const volVal = document.getElementById("volVal");
+            const muteBtn = document.getElementById("muteBtn");
+            const volIcon = document.getElementById("volIcon");
+
+            function paintSliderFill() {
+                const pct = Number(volSlider.value);
+                volSlider.style.background = `linear-gradient(90deg, var(--accent) ${pct}%, rgba(255,255,255,0.14) ${pct}%)`;
+            }
+
+            function renderVolume(vol) {
+                const v = Math.max(0, Math.min(100, Math.round(Number(vol) || 0)));
+                volSlider.value = v;
+                volVal.textContent = `${v}%`;
+                paintSliderFill();
+                muteBtn.classList.toggle("muted", v === 0);
+                volIcon.innerHTML =
+                    v === 0
+                        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
+                        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+            }
+
+            function pushVolume(vol, immediate = false) {
+                pendingVol = vol;
+                if (immediate) {
+                    clearTimeout(volThrottleTimer);
+                    volThrottleTimer = null;
+                    sendCtrl(`set-vol:${vol}`);
+                    return;
+                }
+                if (!volThrottleTimer) {
+                    volThrottleTimer = setTimeout(() => {
+                        volThrottleTimer = null;
+                        if (pendingVol !== null) sendCtrl(`set-vol:${pendingVol}`);
+                    }, 80);
+                }
+            }
+
+            volSlider.addEventListener("pointerdown", () => (isDraggingVol = true));
+            volSlider.addEventListener("pointerup", () => {
+                isDraggingVol = false;
+                pushVolume(Number(volSlider.value), true);
+            });
+            volSlider.addEventListener("input", (e) => {
+                const v = Number(e.target.value);
+                if (v > 0) lastNonZeroVol = v;
+                renderVolume(v);
+                pushVolume(v, false);
+            });
+            volSlider.addEventListener("change", (e) => {
+                isDraggingVol = false;
+                pushVolume(Number(e.target.value), true);
+            });
+
+            muteBtn.addEventListener("click", () => {
+                haptic();
+                const cur = Number(volSlider.value);
+                const next = cur > 0 ? 0 : lastNonZeroVol || 100;
+                renderVolume(next);
+                pushVolume(next, true);
+            });
+
+            // --- SEARCH ---
+            const searchInput = document.getElementById("searchInput");
+            const clearBtn = document.getElementById("clearBtn");
+
+            searchInput.addEventListener("input", () => {
+                clearBtn.classList.toggle("visible", searchInput.value.length > 0);
+            });
+
+            clearBtn.addEventListener("click", () => {
+                searchInput.value = "";
+                clearBtn.classList.remove("visible");
+                searchInput.focus();
+            });
+
+            document.getElementById("closeSearchBtn").onclick = () => {
+                document.getElementById("searchSection").style.display = "none";
+            };
+
+            document.getElementById("searchForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const q = searchInput.value.trim();
+                if (!q) return;
+                searchInput.blur();
+                const sec = document.getElementById("searchSection");
+                const list = document.getElementById("searchResults");
+                sec.style.display = "block";
+                list.innerHTML = '<div class="empty">Mencari lagu...</div>';
 
                 try {
                     const res = await fetch(
-                        "/api/search?q=" +
-                            encodeURIComponent(query + " karaoke"),
+                        "/api/search?q=" + encodeURIComponent(q + " karaoke"),
                     );
                     const data = await res.json();
-                    const container = document.getElementById("searchResults");
-                    if (data.length === 0) {
-                        container.innerHTML =
-                            '<p style="color:#aaa; font-size:12px; text-align:center;">Lagu tidak ditemukan.</p>';
+                    if (!Array.isArray(data) || data.length === 0) {
+                        list.innerHTML = '<div class="empty">Lagu tidak ditemukan.</div>';
                         return;
                     }
-                    container.innerHTML = data
+                    list.innerHTML = data
                         .map(
                             (v) => `
-                    <div class="search-result-item">
-                        <img src="${v.thumb}" alt="thumb">
-                        <div class="search-result-info">
-                            <div class="search-result-title">${v.title}</div>
-                        </div>
-                        <button onclick="addSong('${v.id}', '${v.title.replace(/'/g, "\'")}')">ADD</button>
-                    </div>`,
+                        <div class="result-item">
+                            <img src="${esc(v.thumb)}" alt="" loading="lazy" />
+                            <div class="result-title">${esc(v.title)}</div>
+                            <button class="add-btn" data-id="${esc(v.id)}" data-title="${esc(v.title)}">Tambah</button>
+                        </div>`,
                         )
                         .join("");
-                } catch (e) {}
-            }
+                } catch (_) {
+                    list.innerHTML = '<div class="empty">Gagal mencari lagu.</div>';
+                }
+            });
 
-            async function addSong(id, title) {
+            document.getElementById("searchResults").addEventListener("click", async (e) => {
+                const btn = e.target.closest(".add-btn");
+                if (!btn || btn.disabled) return;
+                haptic();
+                btn.disabled = true;
+                btn.textContent = "Ditambah";
                 await fetch("/api/action", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         action: "add-song",
-                        payload: { id, title },
+                        payload: { id: btn.dataset.id, title: btn.dataset.title },
                     }),
-                });
-                showToast("Lagu ditambahkan ke antrean!");
-                document.getElementById("searchSection").style.display = "none";
-                document.getElementById("searchInput").value = "";
-                toggleClearBtn();
-                setTimeout(fetchPlaylist, 300);
+                }).catch(() => {});
+                showToast("Lagu ditambahkan ke antrean");
+                setTimeout(fetchPlaylist, 250);
+            });
+
+            // --- PLAYLIST POLLING (SMART & DIFFED) ---
+            async function fetchPlaylist() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch("/api/status");
+                    const data = await res.json();
+                    if (!isDraggingVol && typeof data.volume === "number") {
+                        if (data.volume > 0) lastNonZeroVol = data.volume;
+                        renderVolume(data.volume);
+                    }
+
+                    const q = Array.isArray(data.queue) ? data.queue : [];
+                    const hash = JSON.stringify(q);
+                    if (hash === lastQueueHash) return;
+                    lastQueueHash = hash;
+
+                    const npCard = document.getElementById("nowPlayingCard");
+                    const npThumb = document.getElementById("npThumb");
+                    const titleEl = document.getElementById("currentTitle");
+                    const statusEl = document.getElementById("currentStatus");
+
+                    if (q.length > 0) {
+                        npCard.classList.remove("idle");
+                        titleEl.textContent = q[0].title;
+                        statusEl.textContent = "NOW PLAYING";
+                        npThumb.innerHTML = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(q[0].id)}/mqdefault.jpg" alt="" />`;
+                    } else {
+                        npCard.classList.add("idle");
+                        titleEl.textContent = "Belum ada lagu diputar";
+                        statusEl.textContent = "IDLE STAGE";
+                        npThumb.innerHTML =
+                            '<svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
+                    }
+
+                    const up = q.slice(1);
+                    document.getElementById("queueCount").textContent = `${up.length} Lagu`;
+                    const box = document.getElementById("remoteQueue");
+                    if (up.length === 0) {
+                        box.innerHTML = '<div class="empty">Antrean kosong. Cari lagu di atas untuk mulai bernyanyi.</div>';
+                    } else {
+                        box.innerHTML = up
+                            .map((item, i) => {
+                                const idx = i + 1;
+                                return `
+                                <div class="track-item">
+                                    <span class="track-idx">${String(idx).padStart(2, "0")}</span>
+                                    <span class="track-name">${esc(item.title)}</span>
+                                    <div class="track-actions">
+                                        <button class="q-btn" onclick="moveSong(${idx}, -1)" title="Naik">
+                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                                        </button>
+                                        <button class="q-btn" onclick="moveSong(${idx}, 1)" title="Turun">
+                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </button>
+                                        <button class="q-btn del" onclick="deleteSong(${idx})" title="Hapus">
+                                            <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                        </button>
+                                    </div>
+                                </div>`;
+                            })
+                            .join("");
+                    }
+                } catch (_) {}
             }
 
             async function deleteSong(index) {
+                haptic();
                 await fetch("/api/action", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action: "delete-song",
-                        payload: index,
-                    }),
-                });
-                showToast("Lagu berhasil dihapus!");
+                    body: JSON.stringify({ action: "delete-song", payload: index }),
+                }).catch(() => {});
+                showToast("Lagu dihapus");
                 setTimeout(fetchPlaylist, 200);
             }
 
             async function moveSong(index, dir) {
+                haptic();
                 await fetch("/api/action", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        action: "move-song",
-                        payload: { index, dir },
-                    }),
-                });
-                setTimeout(fetchPlaylist, 300);
+                    body: JSON.stringify({ action: "move-song", payload: { index, dir } }),
+                }).catch(() => {});
+                setTimeout(fetchPlaylist, 200);
             }
 
-            setInterval(fetchPlaylist, 4000);
-
             async function sendCtrl(cmd) {
+                if (!cmd.startsWith("set-vol:")) haptic();
                 await fetch("/api/action", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ action: "control", payload: cmd }),
-                });
-                if (cmd === "vol-up" || cmd === "vol-down") {
-                    setTimeout(fetchPlaylist, 250);
-                }
+                }).catch(() => {});
             }
 
-            function showToast(msg) {
-                const t = document.getElementById("toast");
-                t.innerText = msg;
-                t.style.display = "block";
-                setTimeout(() => {
-                    t.style.display = "none";
-                }, 2000);
-            }
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) fetchPlaylist();
+            });
 
+            // --- INIT ---
+            let savedTheme = "neon";
+            try {
+                savedTheme = localStorage.getItem("sendana_remote_theme") || "neon";
+            } catch (_) {}
+            applyTheme(savedTheme);
+            renderVolume(100);
             fetchPlaylist();
+            setInterval(fetchPlaylist, 4000);
         </script>
     </body>
 </html>

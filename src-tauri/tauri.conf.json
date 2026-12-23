@@ -25,11 +25,8 @@
       "../remote.html": "remote.html",
       "../bg.mp4": "bg.mp4",
       "../logo.png": "logo.png",
-      "../skin.png": "skin.png",
       "../sendana-logo.png": "sendana-logo.png",
-      "../sendana-logo.ico": "sendana-logo.ico",
-      "../remote-bg.png": "remote-bg.png",
-      "../pad.jpeg": "pad.jpeg"
+      "../sendana-logo.ico": "sendana-logo.ico"
     },
     "windows": {
       "webviewInstallMode": {

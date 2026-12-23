@@ -1,36 +1,15 @@
 {
   "name": "sendana-karaoke",
-  "version": "1.0.0",
-  "description": "Sendana Professional KTV System",
-  "main": "main.js",
+  "version": "2.0.0",
+  "description": "Sendana Professional KTV System (Rust + Tauri v2)",
   "scripts": {
-    "start": "electron .",
-    "build": "electron-builder --win"
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:portable": "tauri build --no-bundle"
   },
   "author": "System Developer",
   "license": "ISC",
-  "build": {
-    "appId": "com.sendana.karaokepro",
-    "productName": "Sendana Karaoke Pro",
-    "directories": {
-      "output": "dist"
-    },
-    "win": {
-      "target": "dir",
-      "icon": "sendana-logo.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
-    }
-  },
-  "dependencies": {
-    "express": "^5.2.1",
-    "yt-search": "^2.13.1"
-  },
   "devDependencies": {
-    "electron": "^42.3.3",
-    "electron-builder": "^26.15.3"
+    "@tauri-apps/cli": "^2.5.0"
   }
 }

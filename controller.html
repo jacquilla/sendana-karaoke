@@ -414,10 +414,10 @@
     <body>
         <div class="panel" id="panelSearch">
             <h2>SEARCH ENGINE</h2>
-            <webview
+            <div
                 id="ytWebview"
-                src="https://m.youtube.com/results?search_query=karaoke"
-            ></webview>
+                style="flex: 1; width: 100%; height: 100%; border-radius: 6px; background: #0a0a0a;"
+            ></div>
         </div>
 
         <div class="panel" id="panelTrack">
@@ -474,37 +474,36 @@
         </div>
 
         <script>
-            const { ipcRenderer } = require("electron");
+            const { invoke } = window.__TAURI__.core;
+            const { listen } = window.__TAURI__.event;
             let queue = [];
             let isPlaying = false;
-            const webview = document.getElementById("ytWebview");
+            const ytSlot = document.getElementById("ytWebview");
 
-            webview.addEventListener("dom-ready", () => {
-                webview.setAudioMuted(true);
-                webview.insertCSS(`
-                ytm-mobile-video-player-renderer, video { display: none !important; }
-                ytm-promoted-sparkles-web-renderer, ytm-companion-ad-renderer, ad-slot-renderer { display: none !important; }
-                body { background-color: #0a0a0a !important; color: #aaa !important; }
-            `);
-                webview.executeJavaScript(`
-                document.addEventListener('click', function(e) {
-                    var link = e.target.closest('a');
-                    if (link && link.href && link.href.includes('watch?v=')) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        var url = new URL(link.href);
-                        var v = url.searchParams.get('v');
-                        if(v) console.log('KARAOKE_ADD_ID:' + v);
-                    }
-                }, true);
-            `);
-            });
+            function syncBrowseBounds() {
+                if (!ytSlot) return;
+                const rect = ytSlot.getBoundingClientRect();
+                invoke("resize_browse_webview", {
+                    x: rect.left,
+                    y: rect.top,
+                    width: rect.width,
+                    height: rect.height,
+                }).catch(() => {});
+            }
 
-            webview.addEventListener("console-message", (e) => {
-                if (e.message.startsWith("KARAOKE_ADD_ID:")) {
-                    addToQueue(e.message.split(":")[1], "Mengambil info...");
-                }
-            });
+            if (ytSlot) {
+                const ro = new ResizeObserver(syncBrowseBounds);
+                ro.observe(ytSlot);
+                window.addEventListener("resize", syncBrowseBounds);
+                setTimeout(syncBrowseBounds, 150);
+            }
+
+            invoke("get_server_ip")
+                .then((ip) => {
+                    document.getElementById("remote-url").innerHTML =
+                        `<span style="color:var(--henson-pink); margin-right:14px;">📱 REMOTE: ${ip}</span> | BY POETRA ROBINSON`;
+                })
+                .catch(() => {});
 
             function addToQueue(id, title) {
                 if (queue.length > 0 && queue[queue.length - 1].id === id)
@@ -521,11 +520,12 @@
                     .then((res) => res.json())
                     .then((data) => {
                         let item = queue.find((q) => q.id === id);
-                        if (item) {
+                        if (item && data.title) {
                             item.title = data.title;
                             renderQueue();
                         }
-                    });
+                    })
+                    .catch(() => {});
             }
 
             window.deleteSong = function (index) {
@@ -540,12 +540,11 @@
                 }
             };
 
-            // PENAMBAHAN FUNGSI UNTUK TOMBOL PURGE AGAR BEKERJA
             window.clearAll = function () {
                 if (confirm("Kosongkan semua antrean lagu?")) {
                     queue = [];
                     isPlaying = false;
-                    ipcRenderer.send("control-player", "idle");
+                    invoke("control_player", { action: "idle" });
                     renderQueue();
                 }
             };
@@ -570,30 +569,30 @@
                         })
                         .join("");
                 }
-                ipcRenderer.send("sync-queue", queue);
+                invoke("sync_queue", { queue }).catch(() => {});
             }
 
             function playNext() {
                 if (queue.length === 0) {
                     isPlaying = false;
-                    ipcRenderer.send("control-player", "idle");
+                    invoke("control_player", { action: "idle" });
                     return;
                 }
                 isPlaying = true;
-                ipcRenderer.send("play-video", queue[0].id);
+                invoke("play_video", { videoId: queue[0].id });
                 renderQueue();
             }
 
             document
                 .getElementById("pauseBtn")
                 .addEventListener("click", () => {
-                    ipcRenderer.send("control-player", "toggle-pause");
+                    invoke("control_player", { action: "toggle-pause" });
                 });
 
             document
                 .getElementById("restartBtn")
                 .addEventListener("click", () => {
-                    ipcRenderer.send("control-player", "restart");
+                    invoke("control_player", { action: "restart" });
                 });
 
             document.getElementById("nextBtn").addEventListener("click", () => {
@@ -608,38 +607,36 @@
             volumeSlider.addEventListener("input", (e) => {
                 const vol = e.target.value;
                 controlVol.innerText = `VOL: ${vol}%`;
-                ipcRenderer.send("control-player", `set-vol:${vol}`);
+                invoke("control_player", { action: `set-vol:${vol}` });
             });
 
-            ipcRenderer.on("song-ended", () => {
+            listen("song-ended", () => {
                 if (queue.length > 0) {
                     queue.shift();
                     playNext();
                 }
             });
 
-            ipcRenderer.on("server-ip", (e, ip) => {
-                document.getElementById("remote-url").innerHTML =
-                    `<span style="color:var(--henson-pink); margin-right:14px;">📱 REMOTE: ${ip}</span> | BY POETRA ROBINSON`;
+            listen("remote-add-song", (e) => {
+                const song = e.payload;
+                if (song && song.id) {
+                    addToQueue(song.id, song.title || "Mengambil info...");
+                }
             });
 
-            ipcRenderer.on("remote-add-song", (e, song) => {
-                addToQueue(song.id, song.title);
-            });
-
-            ipcRenderer.on("remote-next-song", () => {
+            listen("remote-next-song", () => {
                 if (queue.length > 0) {
                     queue.shift();
                     playNext();
                 }
             });
 
-            ipcRenderer.on("remote-delete-song", (e, index) => {
-                deleteSong(index);
+            listen("remote-delete-song", (e) => {
+                deleteSong(e.payload);
             });
 
-            ipcRenderer.on("remote-move-song", (e, data) => {
-                const { index, dir } = data;
+            listen("remote-move-song", (e) => {
+                const { index, dir } = e.payload;
                 if (index <= 0 || index >= queue.length) return;
                 const targetIndex = index + dir;
                 if (targetIndex <= 0 || targetIndex >= queue.length) return;
@@ -649,7 +646,8 @@
                 renderQueue();
             });
 
-            ipcRenderer.on("volume-updated", (e, vol) => {
+            listen("volume-updated", (e) => {
+                const vol = e.payload;
                 volumeSlider.value = vol;
                 controlVol.innerText = `VOL: ${vol}%`;
             });

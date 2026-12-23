@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sendana Karaoke Pro",
+  "version": "2.0.0",
+  "identifier": "com.sendana.karaokepro",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "../sendana-logo.ico",
+      "../sendana-logo.png"
+    ],
+    "resources": {
+      "../controller.html": "controller.html",
+      "../player.html": "player.html",
+      "../remote.html": "remote.html",
+      "../bg.mp4": "bg.mp4",
+      "../logo.png": "logo.png",
+      "../skin.png": "skin.png",
+      "../sendana-logo.png": "sendana-logo.png",
+      "../sendana-logo.ico": "sendana-logo.ico",
+      "../remote-bg.png": "remote-bg.png",
+      "../pad.jpeg": "pad.jpeg"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

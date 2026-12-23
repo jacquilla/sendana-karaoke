@@ -1,130 +1,139 @@
 <div align="center">
 
-<img src="public/sendana-logo.png" alt="Sendana Karaoke Pro" width="140" />
+<img src="public/sendana-logo.png" alt="Sendana Karaoke Pro" width="132" />
 
 # Sendana Karaoke Pro
 
-**A lightweight, professional KTV system built with Rust + Tauri v2 (WebView2) — Dark Glass UI, 3-Layer YouTube AdBlock, Custom 16:9 Idle Video, & Real-Time Mobile Remote.**
+**Sistem Karaoke & DJ Stage modern berbasis Rust + Tauri — ringan, bebas iklan YouTube, siap dual-screen TV, dan terhubung real-time dengan Remote HP via Wi-Fi lokal.**
 
-[![Rust](https://img.shields.io/badge/Rust-1.80%2B-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app/)
-[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011%20(x64)-0078D6?logo=windows&logoColor=white)](https://github.com/jacquilla/sendana-karaoke/releases/latest)
-[![Release](https://img.shields.io/github/v/release/jacquilla/sendana-karaoke?color=f21375&label=Download%20Installer)](https://github.com/jacquilla/sendana-karaoke/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/jacquilla/sendana-karaoke?color=f21375&label=Release&logo=github)](https://github.com/jacquilla/sendana-karaoke/releases/latest)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/jacquilla/sendana-karaoke/release.yml?label=Windows%20Build&logo=githubactions&logoColor=white)](https://github.com/jacquilla/sendana-karaoke/actions)
+[![Rust](https://img.shields.io/badge/Backend-Rust-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Tauri](https://img.shields.io/badge/Desktop-Tauri%20%2B%20WebView2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](https://github.com/jacquilla/sendana-karaoke/releases/latest)
 
-[Download Latest Windows Installer](https://github.com/jacquilla/sendana-karaoke/releases/latest) · [Features](#features) · [Architecture](#architecture) · [Build from Source](#build-from-source)
+[Download Installer Windows](https://github.com/jacquilla/sendana-karaoke/releases/latest) · [Fitur Utama](#fitur-utama) · [Arsitektur](#arsitektur) · [Cara Penggunaan](#cara-penggunaan) · [Build dari Source](#build-dari-source)
 
 </div>
 
 ---
 
-## Why Rust + Tauri v2?
+## Mengapa Sendana Karaoke Pro?
 
-Originally built on Electron + Node.js (`express` + `yt-search`), the entire backend was rewritten in **Rust + Tauri v2 + WebView2** for minimal RAM usage, a tiny binary footprint, and native Windows performance:
+Dirancang khusus untuk operasional ruang karaoke, lounge, hingga penggunaan rumahan yang menginginkan pengalaman setara sistem KTV profesional tanpa beban RAM berat atau biaya lisensi rumit.
 
-| Metric | Legacy (Electron) | Current (Rust + Tauri v2) |
+| Aspek | Pendekatan Konvensional | Sendana Karaoke Pro (Rust + Tauri) |
 | :--- | :--- | :--- |
-| **Main Binary Size** | ~150 MB+ | **~6 MB** |
-| **Runtime Engine** | Bundled Chromium + Node.js | **Native WebView2 (Windows)** |
-| **Ad Blocker** | 4 static URLs | **3-Layer: uBlock Origin Quick Fixes + AdGuard (`adblock-rust`, 24h auto-update) + Seek-Skipper** |
-| **Mobile Remote Server** | Express.js | **Axum + Tokio (Rust async, LAN-only, loopback-locked `/internal/*`)** |
-| **YouTube Search** | `yt-search` (Node.js) | **Direct Innertube API (`reqwest` with timeout)** |
+| **Performa & Memori** | Membundel browser penuh & runtime berat | **Native WebView2 + backend Rust** yang sangat ringan & responsif |
+| **Bebas Iklan YouTube** | Pemblokiran dasar yang mudah tertembus | **AdBlock berlapis** (level jaringan `adblock-rust` + kosmetik + auto-skip) dengan pembaruan filter otomatis |
+| **Kontrol Tamu** | Harus install aplikasi tambahan | **Remote HP berbasis browser** via Wi-Fi lokal dengan sinkronisasi real-time (SSE) |
+| **Tampilan Panggung TV** | Sekadar mirror layar YouTube | **Dual-screen otomatis**, mode **Visual DJ**, dan **Teks TV live** (ucapan, promo, nama DJ) |
+| **Kustomisasi Venue** | Tampilan kaku / hardcoded | **Theme Studio**, branding venue, logo, dan video latar dapat diubah langsung dari aplikasi |
 
 ---
 
-## Features
+## Fitur Utama
 
-- **Dark Glass UI, Custom Themes & 1:1 Volume Control**
-  - Modern Dark Glass interface on both the desktop Control Station and Mobile Remote, with built-in theme presets and a 1:1 precision volume slider.
-- **Dual-Screen Stage Mode & `TV Screen` Control**
-  - **Control Station** runs on the operator screen with an embedded `m.youtube.com` search browser, queue management, playback controls, and volume. **Playback is locked on the controller** — clicking any video or Short adds it directly to the queue.
-  - **Player Stage** automatically moves to a secondary display (TV/Projector) in fullscreen using physical monitor coordinates (DPI-aware, always fit-to-screen), hides YouTube pause/endscreen overlays, and includes a **`TV Screen`** button in the Control Station if an HDMI display is connected after launch.
-- **App Settings & Custom Idle Video (16:9 Recommended)**
-  - Replace the default idle background video (`bg.mp4`, **16:9** recommended) directly from the **Settings** modal without restarting, with one-click reset to default.
-  - Venue name, idle welcome text, venue logo, remote page title, credit text, server port, default volume, and NEXT banner timing are all configurable (and can be left blank). The developer watermark (`logo.png`) remains fixed.
-- **3-Layer YouTube AdBlock (24h Auto-Update + Manual Trigger)**
-  - **Layer 1 (Network-Level Rust):** `adblock` (`brave/adblock-rust`) hooks directly into WebView2 `WebResourceRequested` with real resource context matching, automatically fetching and hot-swapping **uBlock Origin Quick Fixes** and **AdGuard DNS Filter** every 24 hours.
-  - **Layer 2 (Cosmetic & Anti-Adblock):** Hides ad banners, promoted cards, anti-adblock dialogs, and YouTube pause/endscreen recommendation overlays.
-  - **Layer 3 (Seek-Based Ad Skipper):** Fast 150ms loop that mutes in-stream ads, seeks to end / speeds up `16x`, and auto-clicks skip buttons.
-- **Real-Time Mobile Remote (Local Wi-Fi, No App Required)**
-  - Guests on the same local Wi-Fi network simply open the local IP shown in the Control Station footer (e.g. `http://192.168.x.x:3000`) in any phone browser to search YouTube, queue/reorder/delete songs, and control playback or volume.
-- **Ready for Windows 10 & Windows 11**
-  - The NSIS (`x64`) installer automatically installs the **Microsoft Edge WebView2 Runtime** if missing on Windows 10.
+### 1. Dual-Screen Control Station & Player Stage
+- **Control Station (Layar Operator):** Dilengkapi peramban pencarian YouTube terintegrasi, manajemen antrean lagu (tambah, urutkan, hapus), kontrol pemutaran, dan slider volume presisi. Pemutaran video dikunci di layar operator — setiap video yang diklik otomatis masuk ke antrean.
+- **Player Stage (Layar TV / Proyektor):** Otomatis berpindah ke layar eksternal dalam mode fullscreen (*DPI-aware*), menyembunyikan overlay pause/endscreen YouTube, dan menyediakan tombol **TV Screen** jika HDMI baru disambungkan setelah aplikasi berjalan.
+
+### 2. Layar DJ & Teks TV (Live dari PC & HP)
+- **Mode Visual DJ:** Ganti tampilan video YouTube di TV dengan animasi video latar DJ tanpa suara (*seamless loop*) sementara audio karaoke/musik tetap berjalan di latar belakang. Mendukung pemilihan video langsung dari folder lokal PC.
+- **Teks di Layar TV:** Kirim ucapan ulang tahun, promo venue, atau nama DJ secara instan dari Controller PC maupun Remote HP:
+  - **Teks Berjalan** (posisi Atas / Tengah / Bawah, ukuran huruf & kecepatan dapat diatur) atau **Teks Tengah** (ukuran otomatis menyesuaikan panjang pesan).
+  - Pilihan **Efek Cahaya** (*Neon Menyala*, *Pelangi RGB*, *Kedip Beat*, *Polos Tebal*), koleksi **Gaya Huruf offline**, preset warna neon, serta **pratinjau langsung** sebelum ditampilkan ke TV.
+
+### 3. Remote HP Real-Time (Tanpa Install Aplikasi)
+- Tamu atau operator cukup membuka alamat Wi-Fi lokal yang tampil di **Control Station** melalui browser HP mana pun.
+- Didukung **Server-Sent Events (SSE)** untuk sinkronisasi instan: cari lagu YouTube, kelola antrean, atur volume, ganti tema tampilan HP, hingga kontrol **Layar DJ & Teks TV** secara real-time.
+
+### 4. AdBlock YouTube Berlapis & Auto-Update
+- **Level Jaringan (Rust):** Terintegrasi langsung ke WebView2 menggunakan `adblock-rust` dengan filter **uBlock Origin** & **AdGuard** yang diperbarui otomatis secara berkala (serta tombol pembaruan manual).
+- **Level Tampilan & Pemutaran:** Membersihkan elemen iklan, dialog anti-adblock, overlay rekomendasi, dan melewati iklan in-stream secara otomatis.
+
+### 5. Theme Studio, Branding Venue & In-App Updater
+- **Theme Studio:** Ubah preset warna, warna aksen, transparansi/blur *Dark Glass*, serta unggah latar belakang dan aset kustom yang tersimpan permanen.
+- **Pengaturan Venue:** Atur nama venue, teks sambutan, logo venue, video idle, judul remote, folder video DJ, dan preferensi pemutar langsung dari menu pengaturan tanpa perlu restart.
+- **Pembaruan Aplikasi:** Dilengkapi pengecekan update otomatis & manual langsung dari GitHub Releases.
 
 ---
 
-## Architecture
+## Arsitektur
 
 ```mermaid
 flowchart LR
-    HP["Mobile Remote (public/remote.html)"] <-->|HTTP / JSON :3000| Axum["Rust Axum Server (server.rs)"]
+    HP["Remote HP (public/remote.html)"] <-->|HTTP / SSE LAN| Axum["Rust Axum Server (server.rs)"]
     Axum <-->|Innertube API| YTAPI["YouTube Search (yt_search.rs)"]
     Axum <-->|Tauri Events| Ctrl["Control Station (ui/controller.html + yt-browse)"]
-    Ctrl -->|Tauri IPC| Core["Tauri v2 Core (main.rs)"]
-    Core <-->|Auto-Update 24h| AdBlock["uBlock + AdGuard Engine (adguard.rs)"]
-    Core -->|Full-Screen + Ad-Skipper| Stage["Player Stage (ui/player.html + yt-player)"]
-    Stage -->|POST /internal/song-ended| Axum
+    Ctrl -->|Tauri IPC| Core["Tauri Core (main.rs)"]
+    Core <-->|Auto-Update Filter| AdBlock["AdBlock Engine (adguard.rs)"]
+    Core -->|Fullscreen + Ad-Skipper + DJ/Text| Stage["Player Stage (ui/player.html + yt-player)"]
+    Stage -->|Internal Callback| Axum
 ```
 
-### Project Structure
+### Struktur Proyek
 
 ```text
 sendana-karaoke/
 ├─ src-tauri/
 │  ├─ src/
-│  │  ├─ main.rs         # Multi-window Tauri v2, WebView2 AdBlock hook, secondary screen & IPC
-│  │  ├─ config.rs       # Persistent config (16:9 idle video, branding, port, player settings)
-│  │  ├─ adguard.rs      # Auto-updating uBlock Origin + AdGuard engine (adblock-rust)
-│  │  ├─ server.rs       # Axum HTTP server (:3000) for Mobile Remote, media & local callbacks
-│  │  ├─ scripts.rs      # Seek-based YouTube ad-skipper, HUD overlay & No-Play kill-switch
-│  │  └─ yt_search.rs    # Direct YouTube search via Innertube API (reqwest)
-│  ├─ capabilities/      # Tauri v2 IPC permissions for controller-ui & player-ui
-│  ├─ Cargo.toml         # Rust dependencies & release profile (LTO + strip)
-│  └─ tauri.conf.json    # Windows NSIS installer & bundle configuration
+│  │  ├─ main.rs         # Core Tauri multi-window, WebView2 AdBlock hook, dual-screen & IPC
+│  │  ├─ config.rs       # Persistensi konfigurasi aplikasi, tema & state visual DJ/Teks
+│  │  ├─ server.rs       # Server HTTP Axum + SSE untuk Remote HP, upload media & callback lokal
+│  │  ├─ adguard.rs      # Engine AdBlock (adblock-rust) dengan pembaruan filter otomatis
+│  │  ├─ scripts.rs      # Injeksi skrip pemutar YouTube, ad-skipper & proteksi layar operator
+│  │  ├─ yt_search.rs    # Pencarian YouTube langsung via Innertube API
+│  │  └─ updater.rs      # Pengecekan & instalasi pembaruan dari GitHub Releases
+│  ├─ capabilities/      # Izin IPC Tauri untuk Control Station & Player Stage
+│  ├─ Cargo.toml         # Dependensi Rust & profil rilis
+│  └─ tauri.conf.json    # Konfigurasi bundle & installer NSIS Windows
 ├─ ui/
-│  ├─ controller.html    # Control Station UI (Dark Glass UI, Settings, TV Screen & AdBlock)
-│  └─ player.html        # Player Stage UI (TV / Projector idle & stage view)
+│  ├─ controller.html    # UI Control Station (Theme Studio, Settings, Layar DJ & Teks TV)
+│  └─ player.html        # UI Player Stage (TV / Proyektor, seamless loop & overlay teks)
 ├─ public/
-│  ├─ remote.html        # Mobile Remote UI (Dark Glass UI)
-│  └─ *.png / bg.mp4     # Bundled media assets (fixed logo.png watermark, default bg.mp4)
-└─ package.json          # Tauri CLI scripts (dev / build)
+│  ├─ remote.html        # UI Remote HP (Dark Glass, antrean, volume, Layar DJ & Teks TV)
+│  ├─ fonts/             # Koleksi font offline untuk Teks TV
+│  └─ *.png / *.ico      # Aset ikon & logo bawaan
+└─ package.json          # Skrip Tauri CLI (dev / build)
 ```
 
 ---
 
-## Quick Install (Windows 10 / 11)
+## Cara Penggunaan
 
-1. Download the latest Windows `x64` NSIS installer (`*-setup.exe`) from **[GitHub Releases](https://github.com/jacquilla/sendana-karaoke/releases/latest)**.
-2. Run the installer and follow the setup steps.
-3. Connect a TV or projector as an *Extended Display* (optional — **Player Stage** automatically opens fullscreen on the secondary screen, or click **TV Screen** anytime).
-4. Launch **Sendana Karaoke Pro** and connect phones to the local Wi-Fi URL displayed in the **Control Station** footer.
+1. Unduh installer Windows terbaru (`*-setup.exe`) melalui halaman **[GitHub Releases](https://github.com/jacquilla/sendana-karaoke/releases/latest)**.
+2. Jalankan installer (WebView2 Runtime akan diunduh otomatis jika belum terpasang di Windows).
+3. Hubungkan TV atau proyektor dalam mode **Extended Display** (*opsional* — **Player Stage** otomatis terbuka fullscreen di layar kedua, atau klik tombol **TV Screen** kapan saja).
+4. Buka **Sendana Karaoke Pro**, lalu buka alamat Wi-Fi lokal yang tampil di footer **Control Station** pada browser HP untuk mulai mengontrol dari jarak jauh.
 
 ---
 
-## Build from Source
+## Build dari Source
 
-### Prerequisites
-- **Rust** (`rustup`, stable toolchain)
-- **Node.js** ≥ 18 (for `@tauri-apps/cli`)
+### Prasyarat
+- **Rust** (`rustup`, toolchain stabil)
+- **Node.js** & **npm** (untuk `@tauri-apps/cli`)
 - **Windows:** Visual Studio Build Tools (*Desktop development with C++*)
-- **Cross-build from Linux:** `gcc-mingw-w64-x86-64`, `nsis`, and the `x86_64-pc-windows-gnu` target
+- **Cross-build dari Linux:** `gcc-mingw-w64-x86-64`, `nsis`, dan target `x86_64-pc-windows-gnu`
 
-### Commands
+### Perintah
 ```bash
 # Install Tauri CLI
 npm install
 
-# Development mode (Windows)
+# Mode pengembangan (Windows)
 npm run dev
 
-# Build Windows NSIS installer (Windows)
+# Build installer Windows NSIS (Windows)
 npm run build
 
-# Cross-build Windows NSIS installer from Linux
+# Cross-build installer Windows NSIS dari Linux
 npx tauri build --target x86_64-pc-windows-gnu --bundles nsis
 ```
 
 ---
 
 <div align="center">
-  <sub>Built with Rust & Tauri v2 · Sendana Professional KTV System</sub>
+  <sub>Dibangun dengan Rust & Tauri · Sendana Professional KTV System</sub>
 </div>

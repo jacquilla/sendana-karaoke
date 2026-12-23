@@ -191,12 +191,6 @@ pub async fn start_http_server(
             "/sendana-logo.ico",
             ServeFile::new(assets_dir.join("sendana-logo.ico")),
         )
-        .route_service(
-            "/remote-bg.png",
-            ServeFile::new(assets_dir.join("remote-bg.png")),
-        )
-        .route_service("/pad.jpeg", ServeFile::new(assets_dir.join("pad.jpeg")))
-        .route_service("/skin.png", ServeFile::new(assets_dir.join("skin.png")))
         .route_service("/bg.mp4", ServeFile::new(assets_dir.join("bg.mp4")))
         .layer(middleware::from_fn(add_cache_control));
 

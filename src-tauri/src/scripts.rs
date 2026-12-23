@@ -77,7 +77,8 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-banner-promo-renderer,
       ytd-statement-banner-renderer, ytd-enforcement-message-view-model,
       tp-yt-paper-dialog:has(ytd-enforcement-message-view-model),
-      .ytp-ce-element, .ytp-cards-teaser, .ytp-watermark { display: none !important; }
+      .ytp-ce-element, .ytp-ce-covering-overlay, .ytp-cards-teaser, .ytp-watermark,
+      .ytp-chrome-top, .ytp-gradient-top, .ytp-pause-overlay, .ytp-endscreen-content { display: none !important; }
       #page-manager { margin-top: 0 !important; }
       ytd-watch-flexy { padding-top: 0 !important; }
       #primary, #primary-inner { max-width: 100vw !important; min-width: 100vw !important; margin: 0 !important; padding: 0 !important; }

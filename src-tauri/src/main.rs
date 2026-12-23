@@ -275,6 +275,70 @@ fn resize_browse_webview(app: AppHandle, x: f64, y: f64, width: f64, height: f64
     }
 }
 
+fn sync_player_webview_sizes(app: &AppHandle) {
+    if let Some(win) = app.get_window("player") {
+        if let Ok(size) = win.inner_size() {
+            let scale = win.scale_factor().unwrap_or(1.0);
+            let w = size.width as f64 / scale;
+            let h = size.height as f64 / scale;
+            if let Some(ui) = app.get_webview("player-ui") {
+                let _ = ui.set_size(LogicalSize::new(w, h));
+            }
+            if let Some(yt) = app.get_webview("yt-player") {
+                let _ = yt.set_size(LogicalSize::new(w, h));
+            }
+        }
+    }
+}
+
+fn find_secondary_monitor(app: &AppHandle, ref_win: &tauri::Window) -> Option<tauri::Monitor> {
+    let monitors = ref_win.available_monitors().ok()?;
+    if monitors.len() < 2 {
+        return None;
+    }
+    let primary_pos = app
+        .get_window("controller")
+        .and_then(|w| w.current_monitor().ok().flatten())
+        .or_else(|| ref_win.primary_monitor().ok().flatten())
+        .map(|m| *m.position())
+        .unwrap_or(tauri::PhysicalPosition::new(0, 0));
+
+    monitors
+        .into_iter()
+        .find(|m| *m.position() != primary_pos)
+}
+
+fn position_player_on_secondary(app: &AppHandle, player_win: &tauri::Window) -> bool {
+    if let Some(ext) = find_secondary_monitor(app, player_win) {
+        let _ = player_win.set_fullscreen(false);
+        let _ = player_win.set_position(*ext.position());
+        let _ = player_win.set_size(*ext.size());
+        let _ = player_win.set_fullscreen(true);
+        sync_player_webview_sizes(app);
+        return true;
+    }
+    false
+}
+
+#[tauri::command]
+fn move_player_to_secondary(app: AppHandle) -> Result<String, String> {
+    let player_win = app
+        .get_window("player")
+        .ok_or_else(|| "Jendela Player tidak ditemukan".to_string())?;
+    if position_player_on_secondary(&app, &player_win) {
+        Ok("Player dipindahkan ke layar eksternal (fullscreen).".to_string())
+    } else {
+        let is_fs = player_win.is_fullscreen().unwrap_or(false);
+        let _ = player_win.set_fullscreen(!is_fs);
+        sync_player_webview_sizes(&app);
+        if is_fs {
+            Ok("Layar eksternal tidak terdeteksi — mode windowed aktif.".to_string())
+        } else {
+            Ok("Layar eksternal tidak terdeteksi — fullscreen di layar utama.".to_string())
+        }
+    }
+}
+
 #[tauri::command]
 async fn force_update_adblock() -> Result<usize, String> {
     adguard::force_update().await
@@ -415,6 +479,7 @@ fn main() {
             play_video,
             control_player,
             resize_browse_webview,
+            move_player_to_secondary,
             force_update_adblock
         ])
         .setup(move |app| {
@@ -502,35 +567,16 @@ fn main() {
                 _ => {}
             });
 
-            // 2. Player Stage Window (external display fullscreen if available, DPI-aware)
-            let mut player_x = 0.0;
-            let mut player_y = 0.0;
-            let mut player_w = 800.0;
-            let mut player_h = 600.0;
-            let mut has_external = false;
-            if let Ok(monitors) = controller_window.available_monitors() {
-                if let Some(ext) = monitors
-                    .into_iter()
-                    .find(|m| m.position().x != 0 || m.position().y != 0)
-                {
-                    let scale = ext.scale_factor();
-                    player_x = ext.position().x as f64 / scale;
-                    player_y = ext.position().y as f64 / scale;
-                    player_w = ext.size().width as f64 / scale;
-                    player_h = ext.size().height as f64 / scale;
-                    has_external = true;
-                }
-            }
-
+            // 2. Player Stage Window (automatically thrown to secondary screen in fullscreen if available)
             let player_window = WindowBuilder::new(app, "player")
                 .title(format_window_title(
                     &initial_config.venue_name,
                     "Player Stage",
                 ))
-                .position(player_x, player_y)
-                .inner_size(player_w, player_h)
-                .fullscreen(has_external)
+                .inner_size(800.0, 600.0)
                 .build()?;
+
+            position_player_on_secondary(app.handle(), &player_window);
 
             let (init_w, init_h) = player_window
                 .inner_size()
@@ -539,7 +585,7 @@ fn main() {
                     let scale = player_window.scale_factor().unwrap_or(1.0);
                     (size.width as f64 / scale, size.height as f64 / scale)
                 })
-                .unwrap_or((player_w, player_h));
+                .unwrap_or((800.0, 600.0));
 
             let _player_ui = player_window.add_child(
                 WebviewBuilder::new("player-ui", WebviewUrl::App("player.html".into())),
@@ -558,20 +604,11 @@ fn main() {
             attach_adblock_hook(&yt_player);
 
             let player_handle = app.handle().clone();
-            player_window.on_window_event(move |event| {
-                if let tauri::WindowEvent::Resized(size) = event {
-                    if let Some(win) = player_handle.get_window("player") {
-                        let scale = win.scale_factor().unwrap_or(1.0);
-                        let w = size.width as f64 / scale;
-                        let h = size.height as f64 / scale;
-                        if let Some(ui) = player_handle.get_webview("player-ui") {
-                            let _ = ui.set_size(LogicalSize::new(w, h));
-                        }
-                        if let Some(yt) = player_handle.get_webview("yt-player") {
-                            let _ = yt.set_size(LogicalSize::new(w, h));
-                        }
-                    }
+            player_window.on_window_event(move |event| match event {
+                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. } => {
+                    sync_player_webview_sizes(&player_handle);
                 }
+                _ => {}
             });
 
             Ok(())

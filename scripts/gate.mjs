@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+/**
+ * Sendana Karaoke Pro — Lean Anti-Regression Gate (Zero Dependencies)
+ *
+ * Checks:
+ *   1. Secret & Merge-Conflict Hygiene across source & workflow files
+ *   2. Inline <script> JS syntax validation for vanilla HTML surfaces (ui/*.html, public/remote.html)
+ *   3. Rust unit & contract tests (`cargo test --manifest-path src-tauri/Cargo.toml`) unless `--no-rust`
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { spawnSync } from "node:child_process";
+
+const ROOT = process.cwd();
+const skipRust = process.argv.includes("--no-rust");
+
+const TEXT_SCAN_DIRS = ["src-tauri/src", "ui", "public", "scripts", ".github"];
+const TEXT_EXTS = new Set([".rs", ".html", ".js", ".mjs", ".css", ".json", ".yml", ".yaml", ".toml"]);
+const HTML_TARGETS = ["ui/controller.html", "ui/player.html", "public/remote.html"];
+
+const SECRET_PATTERNS = [
+  { name: "GitHub PAT", re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/ },
+  { name: "Private Key Block", re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
+  { name: "AWS Access Key", re: /\bAKIA[0-9A-Z]{16}\b/ },
+];
+
+const CONFLICT_RE = /^(<{7}|={7}|>{7})(?:\s|$)/m;
+
+function walk(dir, out = []) {
+  const full = path.join(ROOT, dir);
+  if (!fs.existsSync(full)) return out;
+  for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+    const rel = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === "node_modules" || entry.name === "target" || entry.name === ".git") continue;
+      walk(rel, out);
+    } else if (TEXT_EXTS.has(path.extname(entry.name))) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
+const results = [];
+let hasFailure = false;
+
+// 1. Secret & Merge-Conflict Guard
+{
+  const files = TEXT_SCAN_DIRS.flatMap((d) => walk(d));
+  const findings = [];
+  for (const rel of files) {
+    if (rel === "scripts/gate.mjs") continue;
+    const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    if (CONFLICT_RE.test(content)) {
+      findings.push(`${rel}: unresolved git merge conflict marker`);
+    }
+    for (const { name, re } of SECRET_PATTERNS) {
+      if (re.test(content)) {
+        findings.push(`${rel}: potential secret detected (${name})`);
+      }
+    }
+  }
+  if (findings.length > 0) {
+    hasFailure = true;
+    results.push(["Secret & Conflict Guard", "FAIL", findings.join("; ")]);
+  } else {
+    results.push(["Secret & Conflict Guard", "PASS", `${files.length} files clean`]);
+  }
+}
+
+// 2. Vanilla HTML Inline <script> Syntax Guard
+{
+  const scriptErrors = [];
+  let checkedBlocks = 0;
+  for (const rel of HTML_TARGETS) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) {
+      scriptErrors.push(`${rel}: missing expected HTML surface`);
+      continue;
+    }
+    const html = fs.readFileSync(abs, "utf8");
+    const matches = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+    for (let i = 0; i < matches.length; i++) {
+      const code = matches[i][1].trim();
+      if (!code) continue;
+      checkedBlocks++;
+      try {
+        new vm.Script(code, { filename: `${rel}#script-${i + 1}` });
+      } catch (err) {
+        scriptErrors.push(`${rel}#script-${i + 1}: ${err.message}`);
+      }
+    }
+  }
+  if (scriptErrors.length > 0) {
+    hasFailure = true;
+    results.push(["HTML Inline JS Syntax", "FAIL", scriptErrors.join("; ")]);
+  } else {
+    results.push(["HTML Inline JS Syntax", "PASS", `${checkedBlocks} script block(s) across ${HTML_TARGETS.length} HTML files`]);
+  }
+}
+
+// 3. Rust Anti-Regression Tests
+if (!skipRust) {
+  const cargo = spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml"], {
+    cwd: ROOT,
+    stdio: "inherit",
+  });
+  if (cargo.error) {
+    hasFailure = true;
+    results.push(["Rust Unit & Contract Tests", "FAIL", `cargo spawn error: ${cargo.error.message}`]);
+  } else if (cargo.status !== 0) {
+    hasFailure = true;
+    results.push(["Rust Unit & Contract Tests", "FAIL", `cargo test exited with code ${cargo.status}`]);
+  } else {
+    results.push(["Rust Unit & Contract Tests", "PASS", "cargo test --manifest-path src-tauri/Cargo.toml -> PASS"]);
+  }
+} else {
+  results.push(["Rust Unit & Contract Tests", "SKIPPED", "--no-rust flag set (runs in CI windows-latest)"]);
+}
+
+console.log("\n### 📋 The Proof & Verification Evidence\n");
+console.log("| Gate / Check | Status | Concrete Evidence Used |");
+console.log("| :--- | :---: | :--- |");
+for (const [name, status, detail] of results) {
+  console.log(`| **${name}** | ${status} | ${detail} |`);
+}
+console.log("");
+
+if (hasFailure) {
+  process.exit(1);
+}

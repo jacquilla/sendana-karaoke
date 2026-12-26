@@ -1,0 +1,51 @@
+name: Anti-Regression CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard-and-ui:
+    name: Secret, Conflict & HTML JS Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Fast Anti-Regression Gate
+        run: npm run gate:fast
+
+  rust-anti-regression:
+    name: Rust Unit Tests & Windows Target Check
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Run Rust Unit & Contract Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Check All Targets (Windows WebView2)
+        run: cargo check --manifest-path src-tauri/Cargo.toml --all-targets

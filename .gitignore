@@ -3,3 +3,5 @@ dist/
 .DS_Store
 *.log
 src-tauri/target/
+.claude/memory/handoff.md
+proof-status.json

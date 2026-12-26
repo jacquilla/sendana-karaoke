@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
-    "build:portable": "tauri build --no-bundle"
+    "build:portable": "tauri build --no-bundle",
+    "gate": "node scripts/gate.mjs",
+    "gate:fast": "node scripts/gate.mjs --no-rust"
   },
   "author": "System Developer",
   "license": "ISC",

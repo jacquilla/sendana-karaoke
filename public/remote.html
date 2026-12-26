@@ -1085,6 +1085,16 @@
                 <span class="vol-val" id="volVal">100%</span>
             </div>
 
+            <!-- Pitch / Key Shift (-6 to +6 semitones) -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 4px 6px;">
+                <span style="font-size:11px; font-weight:700; letter-spacing:0.8px; text-transform:uppercase; color:var(--text-dim, rgba(255,255,255,0.68));">Pitch / Nada</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="mute-btn" onclick="sendCtrl('pitch-down')" aria-label="Turunkan Nada" style="width:32px; height:32px; font-weight:800; font-size:16px; border-radius:8px; background:rgba(255,255,255,0.08);">-</button>
+                    <button id="remotePitchVal" onclick="sendCtrl('pitch-reset')" title="Reset Nada ke 0" style="min-width:44px; height:32px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#fff; font-weight:800; font-size:13px; cursor:pointer;">0</button>
+                    <button class="mute-btn" onclick="sendCtrl('pitch-up')" aria-label="Naikkan Nada" style="width:32px; height:32px; font-weight:800; font-size:16px; border-radius:8px; background:rgba(255,255,255,0.08);">+</button>
+                </div>
+            </div>
+
             <!-- Main Playback Controls -->
             <div class="ctrl-row">
                 <button class="ctrl-btn" onclick="sendCtrl('restart')" title="Ulangi Lagu">
@@ -1694,6 +1704,13 @@
                 if (!isDraggingVol && typeof data.volume === "number") {
                     if (data.volume > 0) lastNonZeroVol = data.volume;
                     renderVolume(data.volume);
+                }
+                if (typeof data.pitch === "number") {
+                    const pEl = document.getElementById("remotePitchVal");
+                    if (pEl) {
+                        const p = Math.max(-6, Math.min(6, Math.round(data.pitch)));
+                        pEl.textContent = p > 0 ? `+${p}` : String(p);
+                    }
                 }
                 if (data.visual && typeof data.visual === "object") {
                     remoteVisual = { ...remoteVisual, ...data.visual };

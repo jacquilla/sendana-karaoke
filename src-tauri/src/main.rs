@@ -91,6 +91,7 @@ pub fn apply_player_control(app: &AppHandle, shared: &Arc<Mutex<SharedState>>, a
     }
 
     let mut new_vol: Option<u8> = None;
+    let mut new_pitch: Option<i8> = None;
     {
         let mut guard = shared.lock().unwrap();
         if action == "vol-up" {
@@ -104,6 +105,20 @@ pub fn apply_player_control(app: &AppHandle, shared: &Arc<Mutex<SharedState>>, a
                 guard.volume = v.min(100);
                 new_vol = Some(guard.volume);
             }
+        } else if action == "pitch-up" {
+            guard.pitch = (guard.pitch + 1).clamp(-6, 6);
+            new_pitch = Some(guard.pitch);
+        } else if action == "pitch-down" {
+            guard.pitch = (guard.pitch - 1).clamp(-6, 6);
+            new_pitch = Some(guard.pitch);
+        } else if action == "pitch-reset" {
+            guard.pitch = 0;
+            new_pitch = Some(0);
+        } else if let Some(val_str) = action.strip_prefix("set-pitch:") {
+            if let Ok(p) = val_str.parse::<i8>() {
+                guard.pitch = p.clamp(-6, 6);
+                new_pitch = Some(guard.pitch);
+            }
         }
     }
 
@@ -113,6 +128,17 @@ pub fn apply_player_control(app: &AppHandle, shared: &Arc<Mutex<SharedState>>, a
         if let Some(yt) = app.get_webview("yt-player") {
             let js = format!(
                 "window.__SENDANA_VOL = {vol_f}; var v = document.querySelector('video'); if(v) v.volume = {vol_f};"
+            );
+            let _ = yt.eval(&js);
+        }
+        return;
+    }
+
+    if let Some(pitch) = new_pitch {
+        let _ = app.emit_to("controller-ui", "pitch-updated", pitch);
+        if let Some(yt) = app.get_webview("yt-player") {
+            let js = format!(
+                "window.__SENDANA_PITCH = {pitch}; if (window.__SENDANA_SET_PITCH) window.__SENDANA_SET_PITCH({pitch});"
             );
             let _ = yt.eval(&js);
         }
@@ -618,6 +644,7 @@ fn main() {
     let shared = Arc::new(Mutex::new(SharedState {
         queue: Vec::new(),
         volume: 100,
+        pitch: 0,
         visual: StageVisualState::default(),
     }));
     let assets_dir = resolve_assets_dir();

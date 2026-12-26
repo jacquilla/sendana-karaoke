@@ -1030,8 +1030,9 @@
             }
 
             #customLogoImg {
-                height: 24px;
-                max-width: 90px;
+                height: var(--custom-logo-size, 24px);
+                width: auto;
+                max-width: none;
                 object-fit: contain;
                 display: none;
                 border-radius: 4px;
@@ -2069,6 +2070,15 @@
                         step="1"
                     />
                 </div>
+
+                <div style="display:flex; flex-direction:column; align-items:center; gap:4px; margin-left:4px;">
+                    <span class="knob-label">Pitch</span>
+                    <div style="display:flex; align-items:center; gap:4px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:3px 5px;">
+                        <button id="pitchDownBtn" class="mute-btn" title="Turunkan Nada (-1)" style="width:22px; height:22px; font-weight:800; font-size:14px; line-height:1;">-</button>
+                        <button id="pitchResetBtn" class="vol-badge" title="Reset Nada ke 0" style="min-width:30px; text-align:center; background:transparent; border:none; cursor:pointer; font-family:inherit;">0</button>
+                        <button id="pitchUpBtn" class="mute-btn" title="Naikkan Nada (+1)" style="width:22px; height:22px; font-weight:800; font-size:14px; line-height:1;">+</button>
+                    </div>
+                </div>
             </div>
 
             <!-- QUEUE LIST + SLIDE-OVER THEME STUDIO DRAWER -->
@@ -2319,6 +2329,16 @@
                                     <button type="button" id="hideVenueLogoBtn" class="sp-btn-secondary">Hide Logo</button>
                                     <button type="button" id="resetVenueLogoBtn" class="sp-btn-secondary">Reset Default</button>
                                 </div>
+                                <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:10px;">
+                                    <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                                        <span style="display:flex; justify-content:space-between;"><span>Venue Logo TV Size</span><strong id="cfgVenueLogoSizeVal" style="color:var(--accent, #f21375);">42px</strong></span>
+                                        <input type="range" id="cfgVenueLogoSize" min="16" max="160" value="42" style="accent-color:var(--accent, #f21375);" />
+                                    </label>
+                                    <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                                        <span style="display:flex; justify-content:space-between;"><span>Watermark Logo TV Size</span><strong id="cfgWatermarkLogoSizeVal" style="color:var(--accent, #f21375);">22px</strong></span>
+                                        <input type="range" id="cfgWatermarkLogoSize" min="12" max="120" value="22" style="accent-color:var(--accent, #f21375);" />
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="sp-card">
@@ -2424,6 +2444,13 @@
                                             <input type="file" id="uploadLogo" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
                                         </label>
                                         <button type="button" class="clear-asset-btn" data-clear-asset="logo" title="Remove Logo">&times;</button>
+                                    </div>
+                                    <div class="slider-row" style="margin-top: 8px;">
+                                        <div class="slider-meta">
+                                            <span>Footer Logo Size</span>
+                                            <span id="logoSizeVal">24px</span>
+                                        </div>
+                                        <input type="range" id="logoSizeSlider" class="studio-range" min="16" max="120" value="24" />
                                     </div>
                                 </div>
                             </div>
@@ -3124,6 +3151,24 @@
                 applyVolumeUI(vol);
             });
 
+            function applyPitchUI(p) {
+                const val = Math.max(-6, Math.min(6, Math.round(Number(p) || 0)));
+                const btn = document.getElementById("pitchResetBtn");
+                if (btn) btn.textContent = val > 0 ? `+${val}` : String(val);
+            }
+            document.getElementById("pitchDownBtn").addEventListener("click", () => {
+                invoke("control_player", { action: "pitch-down" });
+            });
+            document.getElementById("pitchResetBtn").addEventListener("click", () => {
+                invoke("control_player", { action: "pitch-reset" });
+            });
+            document.getElementById("pitchUpBtn").addEventListener("click", () => {
+                invoke("control_player", { action: "pitch-up" });
+            });
+            listen("pitch-updated", (e) => {
+                applyPitchUI(e.payload);
+            });
+
             listen("video-title-resolved", (e) => {
                 const data = e.payload;
                 if (!data || !data.id || !data.title) return;
@@ -3201,6 +3246,7 @@
                 glassOpacity: 72,
                 glassBlur: 18,
                 bgOverlay: 58,
+                logoSize: 24,
             };
 
             let themePrefs = { ...DEFAULT_PREFS };
@@ -3268,11 +3314,20 @@
                     "--bg-overlay",
                     (themePrefs.bgOverlay / 100).toFixed(2),
                 );
+                const logoSz = Math.max(16, Math.min(120, Number(themePrefs.logoSize) || 24));
+                root.style.setProperty("--custom-logo-size", `${logoSz}px`);
 
                 // Sync Studio UI inputs
                 document.getElementById("accentColorPicker").value = themePrefs.accent;
                 document.getElementById("accentHexVal").textContent =
                     themePrefs.accent.toUpperCase();
+
+                const logoSizeSlider = document.getElementById("logoSizeSlider");
+                if (logoSizeSlider) {
+                    logoSizeSlider.value = logoSz;
+                    document.getElementById("logoSizeVal").textContent = `${logoSz}px`;
+                    updateRangeFill(logoSizeSlider);
+                }
 
                 const opSlider = document.getElementById("glassOpacitySlider");
                 opSlider.value = themePrefs.glassOpacity;
@@ -3420,6 +3475,12 @@
                 savePrefs();
             });
 
+            document.getElementById("logoSizeSlider").addEventListener("input", (e) => {
+                themePrefs.logoSize = Number(e.target.value);
+                applyThemeVars();
+                savePrefs();
+            });
+
             // Asset File Uploads (validated by Rust magic-byte inspection)
             function bindUploadInput(inputId, assetKey, label) {
                 document.getElementById(inputId).addEventListener("change", async (e) => {
@@ -3554,6 +3615,8 @@
                 "cfgWelcomeTop",
                 "cfgWelcomeBottom",
                 "cfgCreditText",
+                "cfgVenueLogoSize",
+                "cfgWatermarkLogoSize",
                 "cfgPort",
                 "cfgDefaultVolume",
                 "cfgNextBannerSecs",
@@ -3567,12 +3630,16 @@
                 const volVal = parseInt(document.getElementById("cfgDefaultVolume").value, 10);
                 const nextVal = parseInt(document.getElementById("cfgNextBannerSecs").value, 10);
                 const endVal = parseInt(document.getElementById("cfgEndTriggerSecs").value, 10);
+                const venueLogoSzVal = parseInt(document.getElementById("cfgVenueLogoSize").value, 10);
+                const wmLogoSzVal = parseInt(document.getElementById("cfgWatermarkLogoSize").value, 10);
                 return {
                     venue_name: document.getElementById("cfgVenueName").value,
                     remote_title: document.getElementById("cfgRemoteTitle").value,
                     welcome_top: document.getElementById("cfgWelcomeTop").value,
                     welcome_bottom: document.getElementById("cfgWelcomeBottom").value,
                     credit_text: document.getElementById("cfgCreditText").value,
+                    venue_logo_size: Number.isNaN(venueLogoSzVal) ? 42 : Math.min(160, Math.max(16, venueLogoSzVal)),
+                    watermark_logo_size: Number.isNaN(wmLogoSzVal) ? 22 : Math.min(120, Math.max(12, wmLogoSzVal)),
                     port: Number.isNaN(portVal) ? 3000 : portVal,
                     default_volume: Number.isNaN(volVal) ? 100 : Math.min(100, Math.max(0, volVal)),
                     next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
@@ -3633,6 +3700,12 @@
                 document.getElementById("cfgWelcomeTop").value = cfg.welcome_top || "";
                 document.getElementById("cfgWelcomeBottom").value = cfg.welcome_bottom || "";
                 document.getElementById("cfgCreditText").value = cfg.credit_text || "";
+                const vLogoSz = Math.max(16, Math.min(160, Number(cfg.venue_logo_size) || 42));
+                const wmLogoSz = Math.max(12, Math.min(120, Number(cfg.watermark_logo_size) || 22));
+                document.getElementById("cfgVenueLogoSize").value = vLogoSz;
+                document.getElementById("cfgVenueLogoSizeVal").textContent = vLogoSz + "px";
+                document.getElementById("cfgWatermarkLogoSize").value = wmLogoSz;
+                document.getElementById("cfgWatermarkLogoSizeVal").textContent = wmLogoSz + "px";
                 document.getElementById("cfgPort").value = cfg.port ?? 3000;
                 document.getElementById("cfgDefaultVolume").value = cfg.default_volume ?? 100;
                 document.getElementById("cfgNextBannerSecs").value = cfg.next_banner_secs ?? 90;
@@ -3643,6 +3716,13 @@
                 document.getElementById("cfgAutoCheckUpdate").checked = cfg.auto_check_update !== false;
                 snapshotFormBaseline();
             }
+
+            document.getElementById("cfgVenueLogoSize").addEventListener("input", (e) => {
+                document.getElementById("cfgVenueLogoSizeVal").textContent = e.target.value + "px";
+            });
+            document.getElementById("cfgWatermarkLogoSize").addEventListener("input", (e) => {
+                document.getElementById("cfgWatermarkLogoSizeVal").textContent = e.target.value + "px";
+            });
 
             function setAppSettingsOpen(open) {
                 appSettingsOpen = open;

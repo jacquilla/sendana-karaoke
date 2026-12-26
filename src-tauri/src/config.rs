@@ -18,6 +18,10 @@ pub struct AppConfig {
     pub welcome_bottom: String,
     /// `None` = default bundled `sendana-logo.png`, `Some("")` = hidden/empty, `Some(file)` = custom file in data_dir/media.
     pub venue_logo: Option<String>,
+    /// Height in px for the venue logo on the TV YouTube HUD (16..=160, default 42).
+    pub venue_logo_size: u16,
+    /// Height in px for the developer watermark logo on the TV Idle screen (12..=120, default 22).
+    pub watermark_logo_size: u16,
     /// `None` = default bundled `bg.mp4`, `Some(file)` = custom video file in data_dir/media.
     pub idle_video: Option<String>,
     pub remote_title: String,
@@ -42,6 +46,8 @@ impl Default for AppConfig {
             welcome_top: String::new(),
             welcome_bottom: String::new(),
             venue_logo: None,
+            venue_logo_size: 42,
+            watermark_logo_size: 22,
             idle_video: None,
             remote_title: "Poetra Robinson".to_string(),
             credit_text: "BY POETRA ROBINSON".to_string(),
@@ -74,6 +80,8 @@ impl AppConfig {
         self.default_volume = self.default_volume.min(100);
         self.next_banner_secs = self.next_banner_secs.min(600);
         self.end_trigger_secs = self.end_trigger_secs.clamp(1, 30);
+        self.venue_logo_size = self.venue_logo_size.clamp(16, 160);
+        self.watermark_logo_size = self.watermark_logo_size.clamp(12, 120);
 
         if let Some(ref v) = self.idle_video {
             if v.trim().is_empty() || !is_safe_filename(v) {
@@ -211,6 +219,8 @@ pub struct ThemeConfig {
     pub bg_asset: Option<String>,
     pub deck_asset: Option<String>,
     pub logo_asset: Option<String>,
+    /// Height in px for the custom footer logo in Control Station (16..=120, default 24).
+    pub logo_size: u16,
     pub asset_version: u64,
 }
 
@@ -225,6 +235,7 @@ impl Default for ThemeConfig {
             bg_asset: None,
             deck_asset: None,
             logo_asset: None,
+            logo_size: 24,
             asset_version: 1,
         }
     }
@@ -248,6 +259,7 @@ impl ThemeConfig {
         self.glass_opacity = self.glass_opacity.clamp(30, 95);
         self.glass_blur = self.glass_blur.clamp(0, 40);
         self.bg_overlay = self.bg_overlay.clamp(20, 90);
+        self.logo_size = self.logo_size.clamp(16, 120);
 
         for slot in [&mut self.bg_asset, &mut self.deck_asset, &mut self.logo_asset] {
             if let Some(ref name) = slot {

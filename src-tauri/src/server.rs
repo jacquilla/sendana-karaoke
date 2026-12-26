@@ -53,11 +53,17 @@ pub fn is_valid_video_id(id: &str) -> bool {
 
 pub fn is_valid_control_cmd(cmd: &str) -> bool {
     match cmd {
-        "next" | "toggle-pause" | "restart" | "vol-up" | "vol-down" | "idle" => true,
-        _ => cmd
-            .strip_prefix("set-vol:")
-            .and_then(|v| v.parse::<u8>().ok())
-            .is_some_and(|v| v <= 100),
+        "next" | "toggle-pause" | "restart" | "vol-up" | "vol-down" | "idle"
+        | "pitch-up" | "pitch-down" | "pitch-reset" => true,
+        _ => {
+            if let Some(v) = cmd.strip_prefix("set-vol:").and_then(|v| v.parse::<u8>().ok()) {
+                return v <= 100;
+            }
+            if let Some(p) = cmd.strip_prefix("set-pitch:").and_then(|v| v.parse::<i8>().ok()) {
+                return (-6..=6).contains(&p);
+            }
+            false
+        }
     }
 }
 
@@ -71,6 +77,7 @@ pub struct QueueItem {
 pub struct SharedState {
     pub queue: Vec<QueueItem>,
     pub volume: u8,
+    pub pitch: i8,
     pub visual: StageVisualState,
 }
 
@@ -151,6 +158,7 @@ struct ActionPayload {
 struct StatusResponse {
     queue: Vec<QueueItem>,
     volume: u8,
+    pitch: i8,
     remote_title: String,
     append_karaoke_suffix: bool,
     visual: StageVisualState,
@@ -161,9 +169,9 @@ fn build_status_snapshot(
     shared: &Arc<Mutex<SharedState>>,
     config: &Arc<Mutex<AppConfig>>,
 ) -> StatusResponse {
-    let (queue, volume, visual) = {
+    let (queue, volume, pitch, visual) = {
         let guard = shared.lock().unwrap();
-        (guard.queue.clone(), guard.volume, guard.visual.clone())
+        (guard.queue.clone(), guard.volume, guard.pitch, guard.visual.clone())
     };
     let (remote_title, append_karaoke_suffix, dj_videos) = {
         let cfg = config.lock().unwrap();
@@ -176,6 +184,7 @@ fn build_status_snapshot(
     StatusResponse {
         queue,
         volume,
+        pitch,
         remote_title,
         append_karaoke_suffix,
         visual,
@@ -200,9 +209,11 @@ pub fn broadcast_status(
 #[derive(Serialize)]
 struct PlayerStateResponse {
     volume: u8,
+    pitch: i8,
     next_song: String,
     venue_name: String,
     has_venue_logo: bool,
+    venue_logo_size: u16,
     next_banner_secs: u32,
     end_trigger_secs: u32,
     media_version: u64,
@@ -432,16 +443,17 @@ async fn handle_player_state(
     req_headers: HeaderMap,
     State(state): State<ServerState>,
 ) -> Response {
-    let (volume, next_song, visual) = {
+    let (volume, pitch, next_song, visual) = {
         let guard = state.shared.lock().unwrap();
         let next = guard.queue.get(1).map(|q| q.title.clone()).unwrap_or_default();
-        (guard.volume, next, guard.visual.clone())
+        (guard.volume, guard.pitch, next, guard.visual.clone())
     };
-    let (venue_name, has_venue_logo, next_banner_secs, end_trigger_secs, media_version) = {
+    let (venue_name, has_venue_logo, venue_logo_size, next_banner_secs, end_trigger_secs, media_version) = {
         let cfg = state.config.lock().unwrap();
         (
             cfg.venue_name.clone(),
             cfg.has_venue_logo(),
+            cfg.venue_logo_size,
             cfg.next_banner_secs,
             cfg.end_trigger_secs,
             cfg.media_version,
@@ -449,9 +461,11 @@ async fn handle_player_state(
     };
     let mut resp = Json(PlayerStateResponse {
         volume,
+        pitch,
         next_song,
         venue_name,
         has_venue_logo,
+        venue_logo_size,
         next_banner_secs,
         end_trigger_secs,
         media_version,

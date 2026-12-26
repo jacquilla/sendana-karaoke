@@ -14,11 +14,13 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
 
   const API_BASE = 'http://127.0.0.1:__SENDANA_PORT__';
   window.__SENDANA_VOL = typeof window.__SENDANA_VOL === 'number' ? window.__SENDANA_VOL : 1.0;
+  window.__SENDANA_PITCH = typeof window.__SENDANA_PITCH === 'number' ? window.__SENDANA_PITCH : 0;
   window.__SENDANA_NEXT_SONG = window.__SENDANA_NEXT_SONG || '';
   window.__SENDANA_ENDING_SENT = false;
   window.__SENDANA_STATE = {
     venue_name: '',
     has_venue_logo: true,
+    venue_logo_size: 42,
     next_banner_secs: 90,
     end_trigger_secs: 5,
     media_version: 1
@@ -62,6 +64,163 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     }
   } catch (_) {}
 
+  // Real-time Web Audio API Pitch Shifter (dual-delay Jungle algorithm, no speed change)
+  let pitchEngine = null;
+
+  function createFadeBuffer(ctx, activeTime, fadeTime) {
+    const len1 = Math.floor(activeTime * ctx.sampleRate);
+    const len2 = Math.floor((activeTime - 2 * fadeTime) * ctx.sampleRate);
+    const len = len1 + len2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const p = buf.getChannelData(0);
+    const fadeLen = Math.floor(fadeTime * ctx.sampleRate);
+    const fadeIdx1 = fadeLen;
+    const fadeIdx2 = len1 - fadeLen;
+    for (let i = 0; i < len1; ++i) {
+      if (i < fadeIdx1) p[i] = Math.sqrt(i / fadeLen);
+      else if (i >= fadeIdx2) p[i] = Math.sqrt(1 - (i - fadeIdx2) / fadeLen);
+      else p[i] = 1;
+    }
+    for (let i = len1; i < len; ++i) p[i] = 0;
+    return buf;
+  }
+
+  function createDelayTimeBuffer(ctx, activeTime, fadeTime, shiftUp) {
+    const len1 = Math.floor(activeTime * ctx.sampleRate);
+    const len2 = Math.floor((activeTime - 2 * fadeTime) * ctx.sampleRate);
+    const len = len1 + len2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const p = buf.getChannelData(0);
+    for (let i = 0; i < len1; ++i) {
+      p[i] = shiftUp ? (len1 - i) / len : i / len1;
+    }
+    for (let i = len1; i < len; ++i) p[i] = 0;
+    return buf;
+  }
+
+  function ensurePitchEngine(video) {
+    if (!video) return null;
+    if (pitchEngine && pitchEngine.video === video) {
+      if (pitchEngine.ctx.state === 'suspended') {
+        pitchEngine.ctx.resume().catch(() => {});
+      }
+      return pitchEngine;
+    }
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaElementSource(video);
+      const dryGain = ctx.createGain();
+      const wetGain = ctx.createGain();
+      dryGain.gain.value = 1;
+      wetGain.gain.value = 0;
+
+      const delayTime = 0.1;
+      const fadeTime = 0.05;
+      const bufferTime = 0.1;
+
+      const mod1 = ctx.createBufferSource();
+      const mod2 = ctx.createBufferSource();
+      const mod3 = ctx.createBufferSource();
+      const mod4 = ctx.createBufferSource();
+      const shiftDownBuf = createDelayTimeBuffer(ctx, bufferTime, fadeTime, false);
+      const shiftUpBuf = createDelayTimeBuffer(ctx, bufferTime, fadeTime, true);
+      mod1.buffer = shiftDownBuf; mod2.buffer = shiftDownBuf;
+      mod3.buffer = shiftUpBuf; mod4.buffer = shiftUpBuf;
+      mod1.loop = mod2.loop = mod3.loop = mod4.loop = true;
+
+      const mod1Gain = ctx.createGain();
+      const mod2Gain = ctx.createGain();
+      const mod3Gain = ctx.createGain();
+      const mod4Gain = ctx.createGain();
+      const modGain1 = ctx.createGain();
+      const modGain2 = ctx.createGain();
+      const delay1 = ctx.createDelay(1.0);
+      const delay2 = ctx.createDelay(1.0);
+
+      mod1.connect(mod1Gain); mod2.connect(mod2Gain);
+      mod3.connect(mod3Gain); mod4.connect(mod4Gain);
+      mod1Gain.connect(modGain1); mod2Gain.connect(modGain2);
+      mod3Gain.connect(modGain1); mod4Gain.connect(modGain2);
+      modGain1.connect(delay1.delayTime);
+      modGain2.connect(delay2.delayTime);
+
+      const fade1 = ctx.createBufferSource();
+      const fade2 = ctx.createBufferSource();
+      const fadeBuf = createFadeBuffer(ctx, bufferTime, fadeTime);
+      fade1.buffer = fadeBuf; fade2.buffer = fadeBuf;
+      fade1.loop = fade2.loop = true;
+
+      const mix1 = ctx.createGain();
+      const mix2 = ctx.createGain();
+      mix1.gain.value = 0;
+      mix2.gain.value = 0;
+      fade1.connect(mix1.gain);
+      fade2.connect(mix2.gain);
+
+      source.connect(dryGain);
+      dryGain.connect(ctx.destination);
+
+      source.connect(delay1);
+      source.connect(delay2);
+      delay1.connect(mix1);
+      delay2.connect(mix2);
+      mix1.connect(wetGain);
+      mix2.connect(wetGain);
+      wetGain.connect(ctx.destination);
+
+      const t = ctx.currentTime + 0.05;
+      const t2 = t + bufferTime - fadeTime;
+      mod1.start(t); mod2.start(t2);
+      mod3.start(t); mod4.start(t2);
+      fade1.start(t); fade2.start(t2);
+
+      pitchEngine = {
+        video, ctx, dryGain, wetGain,
+        mod1Gain, mod2Gain, mod3Gain, mod4Gain,
+        modGain1, modGain2, delayTime
+      };
+      return pitchEngine;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  window.__SENDANA_SET_PITCH = function (semitones) {
+    const st = Math.max(-6, Math.min(6, Math.round(Number(semitones) || 0)));
+    window.__SENDANA_PITCH = st;
+    if (st === 0 && !pitchEngine) return;
+    const video = document.querySelector('video.html5-main-video, video');
+    const eng = ensurePitchEngine(video);
+    if (!eng) return;
+    const now = eng.ctx.currentTime;
+    if (st === 0) {
+      eng.dryGain.gain.setTargetAtTime(1, now, 0.02);
+      eng.wetGain.gain.setTargetAtTime(0, now, 0.02);
+      return;
+    }
+    eng.dryGain.gain.setTargetAtTime(0, now, 0.02);
+    eng.wetGain.gain.setTargetAtTime(1, now, 0.02);
+    const ratio = Math.pow(2, st / 12);
+    const offset = ratio - 1;
+    if (offset > 0) {
+      eng.mod1Gain.gain.value = 0;
+      eng.mod2Gain.gain.value = 0;
+      eng.mod3Gain.gain.value = 1;
+      eng.mod4Gain.gain.value = 1;
+      eng.modGain1.gain.value = 0.5 * eng.delayTime * offset;
+      eng.modGain2.gain.value = 0.5 * eng.delayTime * offset;
+    } else {
+      eng.mod1Gain.gain.value = 1;
+      eng.mod2Gain.gain.value = 1;
+      eng.mod3Gain.gain.value = 0;
+      eng.mod4Gain.gain.value = 0;
+      eng.modGain1.gain.value = 0.5 * eng.delayTime * (-offset);
+      eng.modGain2.gain.value = 0.5 * eng.delayTime * (-offset);
+    }
+  };
+
   function sendSongEnded() {
     if (window.__SENDANA_ENDING_SENT) return;
     window.__SENDANA_ENDING_SENT = true;
@@ -84,10 +243,14 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
         if (typeof data.volume === 'number') {
           window.__SENDANA_VOL = Math.max(0, Math.min(1, data.volume / 100));
         }
+        if (typeof data.pitch === 'number') {
+          window.__SENDANA_SET_PITCH(data.pitch);
+        }
         window.__SENDANA_NEXT_SONG = typeof data.next_song === 'string' ? data.next_song : '';
         window.__SENDANA_STATE = {
           venue_name: typeof data.venue_name === 'string' ? data.venue_name : '',
           has_venue_logo: data.has_venue_logo !== false,
+          venue_logo_size: typeof data.venue_logo_size === 'number' ? data.venue_logo_size : 42,
           next_banner_secs: typeof data.next_banner_secs === 'number' ? data.next_banner_secs : 90,
           end_trigger_secs: typeof data.end_trigger_secs === 'number' ? data.end_trigger_secs : 5,
           media_version: typeof data.media_version === 'number' ? data.media_version : 1,
@@ -267,6 +430,8 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
           lastLogoSrc = nextSrc;
           img.src = nextSrc;
         }
+        const logoSize = Math.max(16, Math.min(160, Number(st.venue_logo_size) || 42));
+        img.style.height = logoSize + 'px';
         img.style.display = '';
       } else {
         img.style.display = 'none';

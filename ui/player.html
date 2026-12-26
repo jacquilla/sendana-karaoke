@@ -404,6 +404,8 @@
                 document.title = cfg.venue_name && cfg.venue_name.trim()
                     ? cfg.venue_name.trim() + " - Player Stage"
                     : "Player Stage";
+                const wmSize = Math.max(12, Math.min(120, Number(cfg.watermark_logo_size) || 22));
+                watermarkLogo.style.height = wmSize + "px";
                 setSeamlessVideoSource(resolveDesiredVideoUrl());
                 syncStageVisibility();
             }

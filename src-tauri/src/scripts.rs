@@ -28,6 +28,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
   let lastMutedByAd = false;
   let stateFetching = false;
   let lastLogoSrc = '';
+  let lastMeasuredNextSong = '';
   let lastAdCurrentTime = -1;
   let adStallTicks = 0;
 
@@ -308,20 +309,42 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       #sendana-tv-logo img { height: 42px; width: auto; filter: drop-shadow(0 0 8px rgba(134,220,61,0.6)); }
 
       #sendana-next-wrapper {
-        position: fixed; bottom: 36px; right: 0; z-index: 2147483646;
-        display: none; align-items: center; gap: 16px;
-        background: linear-gradient(90deg, rgba(15,15,20,0.95), rgba(35,10,25,0.92));
-        border-left: 5px solid #f21375; border-radius: 12px 0 0 12px;
-        padding: 16px 36px; box-shadow: 0 8px 32px rgba(0,0,0,0.75);
-        max-width: 70vw; pointer-events: none;
+        position: fixed; top: 24px; left: 0; z-index: 2147483646;
+        display: none; align-items: center; gap: 18px;
+        min-width: 24vw; max-width: 50vw; box-sizing: border-box;
+        background: linear-gradient(90deg, rgba(10,10,16,0.95), rgba(28,8,20,0.93));
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        border-top: 1px solid rgba(255,255,255,0.16);
+        border-bottom: 1px solid rgba(255,255,255,0.16);
+        border-right: 5px solid #f21375; border-radius: 0 14px 14px 0;
+        padding: 20px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+        pointer-events: none; overflow: hidden;
         font-family: 'Segoe UI', Roboto, Arial, sans-serif;
       }
       #sendana-next-label {
-        color: #f21375; font-weight: 900; font-size: 20px; letter-spacing: 2px; white-space: nowrap;
+        color: #f21375; font-weight: 900; font-size: clamp(24px, 2.1vw, 40px);
+        letter-spacing: 2px; line-height: 1.1; white-space: nowrap; flex-shrink: 0;
+        text-shadow: 0 0 12px rgba(242,19,117,0.65), 0 2px 6px rgba(0,0,0,0.95);
+        padding-right: 18px; border-right: 1px solid rgba(255,255,255,0.22);
       }
-      #sendana-next-text {
-        color: #fff; font-weight: 700; font-size: 22px; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis;
+      #sendana-next-viewport {
+        flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+      }
+      #sendana-next-track {
+        display: inline-flex; align-items: center; will-change: transform;
+        animation: sendanaNextScroll var(--sendana-next-dur, 8s) linear infinite;
+      }
+      .sendana-next-item {
+        display: inline-block; flex-shrink: 0; white-space: pre;
+        color: #fff; font-weight: 800; font-size: clamp(26px, 2.5vw, 48px);
+        letter-spacing: 0.5px; line-height: 1.15;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.95);
+      }
+      @keyframes sendanaNextScroll {
+        0% { transform: translate3d(0,0,0); }
+        100% { transform: translate3d(-50%,0,0); }
       }
 
       #sendana-vt-layer {
@@ -372,6 +395,47 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     host.appendChild(style);
   }
 
+  function isTopTvTextActive() {
+    const v = window.__SENDANA_STATE && window.__SENDANA_STATE.visual;
+    if (!v) return false;
+    const mode = v.textMode || 'off';
+    const txt = typeof v.text === 'string' ? v.text.trim() : '';
+    const pos = v.textPosition || 'bottom';
+    return mode === 'marquee' && pos === 'top' && txt.length > 0;
+  }
+
+  // WHY: Size the marquee viewport to 1x title width (not 2x duplicated track) so the flexible
+  // 24vw..50vw box fits short titles cleanly, while repeating units when needed to fill min-width.
+  function updateNextMarquee(title) {
+    const viewport = document.getElementById('sendana-next-viewport');
+    const track = document.getElementById('sendana-next-track');
+    const itemA = document.getElementById('sendana-next-item-a');
+    const itemB = document.getElementById('sendana-next-item-b');
+    if (!viewport || !track || !itemA || !itemB) return;
+
+    const clean = (title || '').trim();
+    if (!clean || lastMeasuredNextSong === clean) return;
+
+    const unit = clean + '   •   ';
+    itemA.textContent = unit;
+    itemB.textContent = unit;
+
+    const unitWidth = itemA.getBoundingClientRect().width;
+    if (unitWidth <= 0) return;
+
+    viewport.style.width = Math.ceil(unitWidth) + 'px';
+    const vpWidth = viewport.getBoundingClientRect().width;
+    const copiesPerHalf = Math.max(1, Math.ceil(vpWidth / unitWidth));
+    const halfText = unit.repeat(copiesPerHalf);
+    itemA.textContent = halfText;
+    itemB.textContent = halfText;
+
+    const halfWidth = unitWidth * copiesPerHalf;
+    const durSecs = Math.max(4, halfWidth / 100);
+    track.style.setProperty('--sendana-next-dur', durSecs.toFixed(2) + 's');
+    lastMeasuredNextSong = clean;
+  }
+
   function updateVideotronOverlay() {
     const layer = document.getElementById('sendana-vt-layer');
     const mq = document.getElementById('sendana-vt-mq');
@@ -383,6 +447,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     const mode = v && v.textMode ? v.textMode : 'off';
     if (!v || mode === 'off' || !txt) {
       layer.style.display = 'none';
+      checkProgress();
       return;
     }
     layer.style.display = 'block';
@@ -414,6 +479,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       stEl.className = effClass;
       stEl.textContent = txt;
     }
+    checkProgress();
   }
 
   function updateHudBranding() {
@@ -465,11 +531,24 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       const label = document.createElement('div');
       label.id = 'sendana-next-label';
       label.textContent = 'NEXT:';
-      const text = document.createElement('div');
-      text.id = 'sendana-next-text';
+      const viewport = document.createElement('div');
+      viewport.id = 'sendana-next-viewport';
+      const track = document.createElement('div');
+      track.id = 'sendana-next-track';
+      const itemA = document.createElement('span');
+      itemA.id = 'sendana-next-item-a';
+      itemA.className = 'sendana-next-item';
+      const itemB = document.createElement('span');
+      itemB.id = 'sendana-next-item-b';
+      itemB.className = 'sendana-next-item';
+      itemB.setAttribute('aria-hidden', 'true');
+      track.appendChild(itemA);
+      track.appendChild(itemB);
+      viewport.appendChild(track);
       wrap.appendChild(label);
-      wrap.appendChild(text);
+      wrap.appendChild(viewport);
       document.body.appendChild(wrap);
+      lastMeasuredNextSong = '';
     }
     if (!document.getElementById('sendana-vt-layer')) {
       const layer = document.createElement('div');
@@ -567,7 +646,6 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     const video = document.querySelector('video.html5-main-video, video');
     const isAd = document.querySelector('.ad-showing, .ad-interrupting') !== null;
     const nextWrap = document.getElementById('sendana-next-wrapper');
-    const nextText = document.getElementById('sendana-next-text');
     const st = window.__SENDANA_STATE;
 
     if (video && !video.__sendanaEndedBound) {
@@ -587,11 +665,17 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     const nextBannerSecs = st.next_banner_secs;
     const endTriggerSecs = Math.max(1, st.end_trigger_secs);
 
-    if (nextBannerSecs > 0 && timeLeft <= nextBannerSecs && window.__SENDANA_NEXT_SONG) {
-      if (nextText && nextText.textContent !== window.__SENDANA_NEXT_SONG) {
-        nextText.textContent = window.__SENDANA_NEXT_SONG;
+    const shouldShowNext =
+      nextBannerSecs > 0 &&
+      timeLeft <= nextBannerSecs &&
+      !!window.__SENDANA_NEXT_SONG &&
+      !isTopTvTextActive();
+
+    if (shouldShowNext) {
+      if (nextWrap) {
+        nextWrap.style.display = 'flex';
+        updateNextMarquee(window.__SENDANA_NEXT_SONG);
       }
-      if (nextWrap) nextWrap.style.display = 'flex';
     } else if (nextWrap) {
       nextWrap.style.display = 'none';
     }
@@ -614,6 +698,14 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     syncPlayerState();
     skipAds();
   }
+
+  window.addEventListener('resize', () => {
+    lastMeasuredNextSong = '';
+    const nextWrap = document.getElementById('sendana-next-wrapper');
+    if (nextWrap && nextWrap.style.display !== 'none' && window.__SENDANA_NEXT_SONG) {
+      updateNextMarquee(window.__SENDANA_NEXT_SONG);
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
@@ -725,5 +817,44 @@ mod tests {
         let script = controller_browse_init_script(3456);
         assert!(script.contains("http://127.0.0.1:3456/internal/add-song"));
         assert!(!script.contains("__SENDANA_PORT__"));
+    }
+
+    #[test]
+    fn next_banner_layout_is_top_left_half_screen_and_2x_responsive() {
+        let js = player_yt_init_script(3000);
+        // Positive contracts: top-left docked, flexible 24vw..50vw, 2x responsive clamp, high contrast
+        assert!(js.contains("position: fixed; top: 24px; left: 0;"));
+        assert!(js.contains("min-width: 24vw; max-width: 50vw;"));
+        assert!(js.contains("border-right: 5px solid #f21375;"));
+        assert!(js.contains("backdrop-filter: blur(8px);"));
+        assert!(js.contains("font-size: clamp(24px, 2.1vw, 40px);"));
+        assert!(js.contains("font-size: clamp(26px, 2.5vw, 48px);"));
+        assert!(js.contains("border-right: 1px solid rgba(255,255,255,0.22);"));
+
+        // Negative contracts: old bottom-right static ellipsis layout must not remain
+        assert!(!js.contains("bottom: 36px; right: 0;"));
+        assert!(!js.contains("max-width: 70vw;"));
+        assert!(!js.contains("text-overflow: ellipsis;"));
+    }
+
+    #[test]
+    fn next_banner_marquee_is_seamless_loop_with_fade_and_constant_speed() {
+        let js = player_yt_init_script(3000);
+        assert!(js.contains("#sendana-next-viewport"));
+        assert!(js.contains("#sendana-next-track"));
+        assert!(js.contains("sendanaNextScroll"));
+        assert!(js.contains("translate3d(-50%,0,0)"));
+        assert!(js.contains("mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%)"));
+        assert!(js.contains("--sendana-next-dur"));
+        assert!(js.contains("'   •   '"));
+        assert!(js.contains("addEventListener('resize'"));
+    }
+
+    #[test]
+    fn next_banner_hides_when_top_tv_text_is_active() {
+        let js = player_yt_init_script(3000);
+        assert!(js.contains("function isTopTvTextActive()"));
+        assert!(js.contains("mode === 'marquee' && pos === 'top' && txt.length > 0"));
+        assert!(js.contains("!isTopTvTextActive()"));
     }
 }

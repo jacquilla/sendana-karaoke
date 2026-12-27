@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" data-theme="sendana-neon">
+<html lang="en" data-theme="dark-sendana">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,18 +10,18 @@
         />
         <style>
             :root {
-                --accent: #f21375;
-                --accent-rgb: 242, 19, 117;
-                --bg-base: #08080c;
-                --bg-grad-1: rgba(242, 19, 117, 0.14);
-                --bg-grad-2: rgba(99, 102, 241, 0.08);
-                --surface-rgb: 16, 16, 22;
-                --glass-opacity: 0.72;
-                --glass-blur: 18px;
-                --bg-overlay: 0.58;
+                --accent: #1db954;
+                --accent-rgb: 29, 185, 84;
+                --bg-base: #121212;
+                --bg-grad-1: rgba(29, 185, 84, 0.14);
+                --bg-grad-2: rgba(18, 18, 18, 0.08);
+                --surface-rgb: 24, 24, 24;
+                --glass-opacity: 0.88;
+                --glass-blur: 14px;
+                --bg-overlay: 0.62;
                 --glass-border: rgba(255, 255, 255, 0.08);
                 --glass-highlight: rgba(255, 255, 255, 0.05);
-                --text-main: #f3f4f6;
+                --text-main: #ffffff;
                 --text-muted: #9ca3af;
                 --text-dim: #6b7280;
                 --danger: #ef4444;
@@ -2211,7 +2211,7 @@
                     </button>
                     <div class="sp-sidebar-foot">
                         <span>Sendana Karaoke Pro</span>
-                        <span id="spSidebarVersion">v2.3.0</span>
+                        <span id="spSidebarVersion">v2.4.0</span>
                     </div>
                 </aside>
 
@@ -2331,12 +2331,12 @@
                                 </div>
                                 <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:10px;">
                                     <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                                        <span style="display:flex; justify-content:space-between;"><span>Venue Logo TV Size</span><strong id="cfgVenueLogoSizeVal" style="color:var(--accent, #f21375);">42px</strong></span>
-                                        <input type="range" id="cfgVenueLogoSize" min="16" max="160" value="42" style="accent-color:var(--accent, #f21375);" />
+                                        <span style="display:flex; justify-content:space-between;"><span>Venue Logo TV Size</span><strong id="cfgVenueLogoSizeVal" style="color:var(--accent, #1db954);">42px</strong></span>
+                                        <input type="range" id="cfgVenueLogoSize" min="16" max="160" value="42" class="styled-range" />
                                     </label>
                                     <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
-                                        <span style="display:flex; justify-content:space-between;"><span>Watermark Logo TV Size</span><strong id="cfgWatermarkLogoSizeVal" style="color:var(--accent, #f21375);">22px</strong></span>
-                                        <input type="range" id="cfgWatermarkLogoSize" min="12" max="120" value="22" style="accent-color:var(--accent, #f21375);" />
+                                        <span style="display:flex; justify-content:space-between;"><span>Watermark Logo TV Size</span><strong id="cfgWatermarkLogoSizeVal" style="color:var(--accent, #1db954);">22px</strong></span>
+                                        <input type="range" id="cfgWatermarkLogoSize" min="12" max="120" value="22" class="styled-range" />
                                     </label>
                                 </div>
                             </div>
@@ -2380,24 +2380,24 @@
                                         <span class="sp-row-desc">Highlights active controls and indicators.</span>
                                     </div>
                                     <div class="color-picker-wrap">
-                                        <span class="control-val" id="accentHexVal">#F21375</span>
-                                        <input type="color" id="accentColorPicker" value="#f21375" />
+                                        <span class="control-val" id="accentHexVal">#1DB954</span>
+                                        <input type="color" id="accentColorPicker" value="#1db954" />
                                     </div>
                                 </div>
                                 <div class="sp-divider"></div>
                                 <div class="control-row">
                                     <div class="control-row-head">
                                         <span>Glass Opacity</span>
-                                        <span class="control-val" id="glassOpacityVal">72%</span>
+                                        <span class="control-val" id="glassOpacityVal">88%</span>
                                     </div>
-                                    <input type="range" id="glassOpacitySlider" class="styled-range" min="35" max="95" value="72" />
+                                    <input type="range" id="glassOpacitySlider" class="styled-range" min="35" max="95" value="88" />
                                 </div>
                                 <div class="control-row">
                                     <div class="control-row-head">
                                         <span>Glass Blur</span>
-                                        <span class="control-val" id="glassBlurVal">18px</span>
+                                        <span class="control-val" id="glassBlurVal">14px</span>
                                     </div>
-                                    <input type="range" id="glassBlurSlider" class="styled-range" min="0" max="28" value="18" />
+                                    <input type="range" id="glassBlurSlider" class="styled-range" min="0" max="28" value="14" />
                                 </div>
                             </div>
 
@@ -2416,9 +2416,9 @@
                                     </div>
                                     <div class="control-row-head" style="margin-top:4px;">
                                         <span style="font-size:11px; color:var(--sp-muted);">Wallpaper Dark Overlay</span>
-                                        <span class="control-val" id="bgOverlayVal">58%</span>
+                                        <span class="control-val" id="bgOverlayVal">62%</span>
                                     </div>
-                                    <input type="range" id="bgOverlaySlider" class="styled-range" min="20" max="90" value="58" />
+                                    <input type="range" id="bgOverlaySlider" class="styled-range" min="20" max="90" value="62" />
                                 </div>
 
                                 <div class="asset-card">
@@ -2445,12 +2445,12 @@
                                         </label>
                                         <button type="button" class="clear-asset-btn" data-clear-asset="logo" title="Remove Logo">&times;</button>
                                     </div>
-                                    <div class="slider-row" style="margin-top: 8px;">
-                                        <div class="slider-meta">
+                                    <div class="control-row" style="margin-top:8px;">
+                                        <div class="control-row-head">
                                             <span>Footer Logo Size</span>
-                                            <span id="logoSizeVal">24px</span>
+                                            <span class="control-val" id="logoSizeVal">24px</span>
                                         </div>
-                                        <input type="range" id="logoSizeSlider" class="studio-range" min="16" max="120" value="24" />
+                                        <input type="range" id="logoSizeSlider" class="styled-range" min="16" max="120" value="24" />
                                     </div>
                                 </div>
                             </div>
@@ -2476,7 +2476,7 @@
                                     <div>
                                         <div class="sp-card-title">
                                             App Updates
-                                            <span id="spUpdateBadge" class="sp-badge sp-badge-green">v2.3.0</span>
+                                            <span id="spUpdateBadge" class="sp-badge sp-badge-green">v2.4.0</span>
                                         </div>
                                         <div class="sp-card-desc">Check GitHub Releases for new Sendana Karaoke Pro builds.</div>
                                     </div>
@@ -3194,6 +3194,15 @@
 
             const THEME_PRESETS = [
                 {
+                    id: "dark-sendana",
+                    name: "Dark Sendana",
+                    accent: "#1db954",
+                    bgBase: "#121212",
+                    grad1: "rgba(29, 185, 84, 0.14)",
+                    grad2: "rgba(18, 18, 18, 0.08)",
+                    surfaceRgb: "24, 24, 24",
+                },
+                {
                     id: "sendana-neon",
                     name: "Sendana Neon",
                     accent: "#f21375",
@@ -3241,11 +3250,11 @@
             ];
 
             const DEFAULT_PREFS = {
-                presetId: "sendana-neon",
-                accent: "#f21375",
-                glassOpacity: 72,
-                glassBlur: 18,
-                bgOverlay: 58,
+                presetId: "dark-sendana",
+                accent: "#1db954",
+                glassOpacity: 88,
+                glassBlur: 14,
+                bgOverlay: 62,
                 logoSize: 24,
             };
 
@@ -3915,20 +3924,22 @@
 
                 if (isOff) return;
 
-                const txt = document.getElementById("vtTextInput").value.trim() || "CONTOH PESAN DI LAYAR TV";
-                const color = document.getElementById("vtColorInput").value || "#f21375";
+                const txt = document.getElementById("vtTextInput").value.trim() || "SAMPLE TV MESSAGE";
+                const color = document.getElementById("vtColorInput").value || "#1db954";
                 const effect = document.getElementById("vtEffectSelect").value || "neon";
-                const posLabel = pos === "top" ? "Atas" : pos === "center" ? "Tengah" : "Bawah";
+                const font = document.getElementById("vtFontSelect").value || "Orbitron";
+                const posLabel = pos === "top" ? "Top" : pos === "center" ? "Center" : "Bottom";
                 const tag = document.getElementById("vtPreviewTag");
                 const preview = document.getElementById("vtPreviewText");
 
                 if (tag) {
                     tag.textContent = isStatic
-                        ? "Pratinjau · Teks Tengah (Otomatis)"
-                        : `Pratinjau · Teks Berjalan (${posLabel})`;
+                        ? `Preview · Centered (Auto) · ${font}`
+                        : `Preview · Scrolling (${posLabel}) · ${font}`;
                 }
                 if (preview) {
                     preview.textContent = txt;
+                    preview.style.fontFamily = `"${font}", sans-serif`;
                     if (effect === "rgb") {
                         preview.style.color = "#fff";
                         preview.style.textShadow = "0 0 10px #f21375, 0 0 18px #00e5ff";
@@ -4129,7 +4140,7 @@
                     } else {
                         if (notesWrap) notesWrap.style.display = "none";
                         if (manual) {
-                            showToast("You are on the latest version (v" + (info?.currentVersion || "2.3.0") + ")");
+                            showToast("You are on the latest version (v" + (info?.currentVersion || "2.4.0") + ")");
                         }
                     }
                 } catch (err) {
@@ -4152,6 +4163,13 @@
                     const p = await invoke("get_server_port");
                     if (p) appServerPort = p;
                 } catch (_) {}
+                if (!document.getElementById("sendana-fonts-link")) {
+                    const link = document.createElement("link");
+                    link.id = "sendana-fonts-link";
+                    link.rel = "stylesheet";
+                    link.href = `http://127.0.0.1:${appServerPort}/fonts/fonts.css`;
+                    document.head.appendChild(link);
+                }
                 await loadPrefs();
                 applyThemeVars();
                 applyThemeAssetsFromPrefs();

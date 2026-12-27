@@ -221,10 +221,19 @@ struct PlayerStateResponse {
 }
 
 async fn add_cache_control(req: axum::extract::Request, next: Next) -> Response {
+    let is_font = req.uri().path().starts_with("/fonts/");
     let mut resp = next.run(req).await;
     resp.headers_mut()
         .entry(header::CACHE_CONTROL)
         .or_insert_with(|| HeaderValue::from_static("public, max-age=3600"));
+    if is_font {
+        // WHY: yt-player runs on https://www.youtube.com and loads @font-face from 127.0.0.1;
+        // without CORS ACAO on /fonts/*, WebView2 blocks .woff2 and silently falls back to sans-serif.
+        resp.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
+    }
     resp
 }
 

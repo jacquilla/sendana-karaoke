@@ -110,6 +110,7 @@ struct StatusResponse {
     pitch: i8,
     remote_title: String,
     append_karaoke_suffix: bool,
+    language: String,
     visual: StageVisualState,
     dj_videos: Vec<String>,
 }
@@ -122,11 +123,12 @@ fn build_status_snapshot(
         let guard = shared.lock().unwrap();
         (guard.queue.clone(), guard.volume, guard.pitch, guard.visual.clone())
     };
-    let (remote_title, append_karaoke_suffix, dj_videos) = {
+    let (remote_title, append_karaoke_suffix, language, dj_videos) = {
         let cfg = config.lock().unwrap();
         (
             cfg.remote_title.clone(),
             cfg.append_karaoke_suffix,
+            cfg.language.clone(),
             cfg.list_dj_videos(),
         )
     };
@@ -136,6 +138,7 @@ fn build_status_snapshot(
         pitch,
         remote_title,
         append_karaoke_suffix,
+        language,
         visual,
         dj_videos,
     }

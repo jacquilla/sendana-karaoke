@@ -1294,6 +1294,136 @@
             let volThrottleTimer = null;
             let pendingVol = null;
             let toastTimer = null;
+            let remoteLang = "en";
+
+            const REMOTE_I18N = {
+                en: {
+                    search_placeholder: "Search karaoke songs on YouTube...",
+                    search_btn: "Search",
+                    search_results: "Search Results",
+                    close: "Close",
+                    searching: "Searching songs...",
+                    no_results: "No songs found.",
+                    add_btn: "Add",
+                    added_btn: "Added",
+                    added_toast: "Added to queue",
+                    queue_title: "Up Next",
+                    songs_unit: "Songs",
+                    idle_stage: "STANDBY",
+                    now_playing: "NOW PLAYING",
+                    no_song: "No song playing",
+                    empty_queue: "Queue is empty. Search above to start singing.",
+                    pitch_label: "Pitch / Key",
+                    theme_title: "Remote Theme",
+                    done: "Done",
+                    dj_title: "DJ & TV Text",
+                    dj_sub: "Control DJ visuals and text shown on the TV",
+                    dj_mode: "DJ Visual Mode",
+                    dj_mode_desc: "Show DJ visuals on TV — karaoke music keeps playing.",
+                    dj_video: "Background DJ Video",
+                    vt_title: "TV Text Overlay",
+                    vt_hint: "Draft → Show",
+                    vt_placeholder: "Type a message, e.g. HAPPY BIRTHDAY RINA!",
+                    vt_mode: "Display Mode",
+                    vt_scroll: "Scrolling",
+                    vt_center: "Centered",
+                    vt_hide: "Hide Text",
+                    vt_show: "Show Text",
+                    dj_on_toast: "DJ Visual Mode enabled",
+                    dj_off_toast: "Returned to Karaoke screen",
+                    dj_vid_toast: "DJ video updated",
+                    vt_empty: "Type a message first",
+                    vt_on_toast: "Text is now live on TV",
+                    vt_off_toast: "TV text hidden",
+                    status_on: "ON",
+                    status_off: "OFF",
+                    status_live: "LIVE",
+                    conn_err: "Could not reach Karaoke PC",
+                    deleted_toast: "Song removed",
+                },
+                id: {
+                    search_placeholder: "Cari lagu karaoke di YouTube...",
+                    search_btn: "Cari",
+                    search_results: "Hasil Pencarian",
+                    close: "Tutup",
+                    searching: "Mencari lagu...",
+                    no_results: "Lagu tidak ditemukan.",
+                    add_btn: "Tambah",
+                    added_btn: "Ditambah",
+                    added_toast: "Lagu ditambahkan ke antrean",
+                    queue_title: "Antrean Berikutnya",
+                    songs_unit: "Lagu",
+                    idle_stage: "SIAP PUTAR",
+                    now_playing: "SEDANG DIPUTAR",
+                    no_song: "Belum ada lagu diputar",
+                    empty_queue: "Antrean kosong. Cari lagu di atas untuk mulai bernyanyi.",
+                    pitch_label: "Nada / Pitch",
+                    theme_title: "Tema Remote",
+                    done: "Selesai",
+                    dj_title: "DJ & Teks TV",
+                    dj_sub: "Atur visual DJ & pesan teks di layar TV",
+                    dj_mode: "Mode Visual DJ",
+                    dj_mode_desc: "Tampilkan visual DJ di TV — musik karaoke tetap jalan.",
+                    dj_video: "Video Latar DJ",
+                    vt_title: "Teks di Layar TV",
+                    vt_hint: "Draf → Tampilkan",
+                    vt_placeholder: "Ketik pesan, mis: HAPPY BIRTHDAY RINA!",
+                    vt_mode: "Tampilan Teks",
+                    vt_scroll: "Berjalan",
+                    vt_center: "Di Tengah",
+                    vt_hide: "Sembunyikan Teks",
+                    vt_show: "Tampilkan Teks",
+                    dj_on_toast: "Mode Visual DJ aktif",
+                    dj_off_toast: "Kembali ke layar karaoke",
+                    dj_vid_toast: "Video latar DJ diganti",
+                    vt_empty: "Ketik pesan terlebih dahulu",
+                    vt_on_toast: "Teks tampil di layar TV",
+                    vt_off_toast: "Teks di TV disembunyikan",
+                    status_on: "AKTIF",
+                    status_off: "MATI",
+                    status_live: "TAMPIL",
+                    conn_err: "Gagal terhubung ke PC Karaoke",
+                    deleted_toast: "Lagu dihapus",
+                },
+            };
+
+            function rt(key) {
+                return (REMOTE_I18N[remoteLang] && REMOTE_I18N[remoteLang][key]) || REMOTE_I18N.en[key] || key;
+            }
+
+            function applyRemoteLanguage(lang) {
+                const next = lang === "id" ? "id" : "en";
+                if (remoteLang === next && document.documentElement.lang === next) return;
+                remoteLang = next;
+                document.documentElement.lang = next;
+                const setTxt = (sel, key) => {
+                    const el = document.querySelector(sel);
+                    if (el) el.textContent = rt(key);
+                };
+                const si = document.getElementById("searchInput");
+                if (si) si.placeholder = rt("search_placeholder");
+                setTxt(".search-submit", "search_btn");
+                setTxt("#searchSection .section-label", "search_results");
+                setTxt("#closeSearchBtn", "close");
+                setTxt("#themeSheet .section-label", "theme_title");
+                setTxt("#closeThemeBtn", "done");
+                setTxt("#djSheet .dj-sheet-title", "dj_title");
+                setTxt("#djSheet .dj-sheet-sub", "dj_sub");
+                setTxt("#closeDjBtn", "close");
+                setTxt("#rDjCard label > div > div:first-child > span:first-child", "dj_mode");
+                setTxt("#rDjCard label > div > div:last-child", "dj_mode_desc");
+                setTxt("#rVtCard > .dj-lbl > span:first-child > span:first-child", "vt_title");
+                setTxt("#rVtCard > .dj-lbl > span:last-child", "vt_hint");
+                const vi = document.getElementById("rVtText");
+                if (vi) vi.placeholder = rt("vt_placeholder");
+                setTxt("#rVtModeSeg [data-mode='marquee']", "vt_scroll");
+                setTxt("#rVtModeSeg [data-mode='static']", "vt_center");
+                setTxt("#rVtOffBtn", "vt_hide");
+                setTxt("#rVtApplyBtn", "vt_show");
+                if (typeof updateRemoteDjCard === "function") updateRemoteDjCard();
+                if (typeof updateRemoteTextUi === "function") updateRemoteTextUi();
+                lastQueueHash = "";
+            }
 
             function haptic() {
                 if (navigator.vibrate) navigator.vibrate(10);
@@ -1379,7 +1509,7 @@
                 const pill = document.getElementById("rDjStatusPill");
                 if (card) card.classList.toggle("dj-active", on);
                 if (pill) {
-                    pill.textContent = on ? "AKTIF" : "NONAKTIF";
+                    pill.textContent = on ? rt("status_on") : rt("status_off");
                     pill.classList.toggle("on", on);
                 }
             }
@@ -1408,7 +1538,7 @@
                 const pill = document.getElementById("rVtStatusPill");
                 const card = document.getElementById("rVtCard");
                 if (pill) {
-                    pill.textContent = liveTextOn ? "LIVE" : "OFF";
+                    pill.textContent = liveTextOn ? rt("status_live") : rt("status_off");
                     pill.classList.toggle("on", liveTextOn);
                 }
                 if (card) card.classList.toggle("dj-active", liveTextOn);
@@ -1546,17 +1676,17 @@
                 const nextDj = Boolean(e.target.checked);
                 updateRemoteDjCard();
                 const ok = await pushRemoteVisualPatch({ djMode: nextDj });
-                if (ok) showToast(nextDj ? "Mode Visual DJ aktif" : "Kembali ke layar karaoke");
+                if (ok) showToast(nextDj ? rt("dj_on_toast") : rt("dj_off_toast"));
             };
             // Live instant DJ video picker (never forces djMode or touches TV Text)
             document.getElementById("rDjVideo").onchange = async (e) => {
                 const ok = await pushRemoteVisualPatch({ video: e.target.value || "" });
-                if (ok) showToast("Video latar DJ diganti");
+                if (ok) showToast(rt("dj_vid_toast"));
             };
             document.getElementById("rVtApplyBtn").onclick = async () => {
                 const txt = document.getElementById("rVtText").value.trim();
                 if (!txt) {
-                    showToast("Ketik pesan terlebih dahulu");
+                    showToast(rt("vt_empty"));
                     return;
                 }
                 const mode = document.getElementById("rVtMode").value === "static" ? "static" : "marquee";
@@ -1570,12 +1700,12 @@
                     textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("rVtSize").value, 10) || 72)),
                     marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("rVtSpeed").value, 10) || 5)),
                 });
-                if (ok) showToast("Teks ditampilkan di layar TV");
+                if (ok) showToast(rt("vt_on_toast"));
             };
             document.getElementById("rVtOffBtn").onclick = async () => {
                 // Keep draft text in the input so user can edit & re-send anytime.
                 const ok = await pushRemoteVisualPatch({ textMode: "off" });
-                if (ok) showToast("Teks di layar TV disembunyikan");
+                if (ok) showToast(rt("vt_off_toast"));
             };
 
             // --- SMOOTH 1:1 MASTER VOLUME SLIDER ---
@@ -1726,6 +1856,9 @@
             // --- PLAYLIST SYNC (SSE REAL-TIME + FALLBACK) ---
             function applyStatusData(data) {
                 if (!data) return;
+                if (typeof data.language === "string") {
+                    applyRemoteLanguage(data.language);
+                }
                 if (typeof data.remote_title === "string" && document.title !== data.remote_title) {
                     document.title = data.remote_title;
                 }
@@ -1777,21 +1910,21 @@
                 if (q.length > 0) {
                     npCard.classList.remove("idle");
                     titleEl.textContent = q[0].title;
-                    statusEl.textContent = "NOW PLAYING";
+                    statusEl.textContent = rt("now_playing");
                     npThumb.innerHTML = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(q[0].id)}/mqdefault.jpg" alt="" />`;
                 } else {
                     npCard.classList.add("idle");
-                    titleEl.textContent = "Belum ada lagu diputar";
-                    statusEl.textContent = "IDLE STAGE";
+                    titleEl.textContent = rt("no_song");
+                    statusEl.textContent = rt("idle_stage");
                     npThumb.innerHTML =
                         '<svg class="icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
                 }
 
                 const up = q.slice(1);
-                document.getElementById("queueCount").textContent = `${up.length} Lagu`;
+                document.getElementById("queueCount").textContent = `${up.length} ${rt("songs_unit")}`;
                 const box = document.getElementById("remoteQueue");
                 if (up.length === 0) {
-                    box.innerHTML = '<div class="empty">Antrean kosong. Cari lagu di atas untuk mulai bernyanyi.</div>';
+                    box.innerHTML = `<div class="empty">${esc(rt("empty_queue"))}</div>`;
                 } else {
                     box.innerHTML = up
                         .map((item, i) => {

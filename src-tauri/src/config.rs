@@ -37,6 +37,8 @@ pub struct AppConfig {
     pub dj_video_dir: String,
     /// Monotonic counter bumped whenever idle_video or venue_logo changes to bust caches.
     pub media_version: u64,
+    /// UI language for Controller & Mobile Remote ("en" or "id").
+    pub language: String,
 }
 
 impl Default for AppConfig {
@@ -60,6 +62,7 @@ impl Default for AppConfig {
             auto_check_update: true,
             dj_video_dir: String::new(),
             media_version: 1,
+            language: "en".to_string(),
         }
     }
 }
@@ -93,6 +96,12 @@ impl AppConfig {
                 self.venue_logo = None;
             }
         }
+        let lang = self.language.trim().to_ascii_lowercase();
+        self.language = if lang == "id" {
+            "id".to_string()
+        } else {
+            "en".to_string()
+        };
     }
 
     /// Scans `dj_video_dir` (non-recursive) and returns sorted safe video filenames.
@@ -338,6 +347,7 @@ mod tests {
             end_trigger_secs: 0,
             idle_video: Some("../evil.mp4".to_string()),
             venue_logo: Some("sub/logo.png".to_string()),
+            language: "fr".to_string(),
             ..Default::default()
         };
         cfg.sanitize();
@@ -347,6 +357,11 @@ mod tests {
         assert_eq!(cfg.end_trigger_secs, 1);
         assert_eq!(cfg.idle_video, None);
         assert_eq!(cfg.venue_logo, None);
+        assert_eq!(cfg.language, "en");
+
+        cfg.language = " ID ".to_string();
+        cfg.sanitize();
+        assert_eq!(cfg.language, "id");
     }
 
     #[test]

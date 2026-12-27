@@ -3417,6 +3417,10 @@
                         const btn = document.getElementById("appUpdateBtn");
                         const lbl = document.getElementById("appUpdateLabel");
                         lbl.textContent = "Update v" + info.latestVersion;
+                        const changelogText = (info.changelog || "").trim();
+                        btn.title = changelogText
+                            ? "Update v" + info.latestVersion + "\n" + changelogText
+                            : "Update aplikasi Sendana Karaoke Pro v" + info.latestVersion;
                         btn.style.display = "";
                         btn.onclick = async () => {
                             if (btn.disabled) return;
@@ -3433,7 +3437,12 @@
                             }
                         };
                         if (manual) {
-                            showToast("Versi baru v" + info.latestVersion + " tersedia! Klik tombol Update di atas.");
+                            const shortLog = changelogText.split("\n").find((l) => l.trim()) || "";
+                            showToast(
+                                shortLog
+                                    ? "Versi baru v" + info.latestVersion + ": " + shortLog.trim().slice(0, 110)
+                                    : "Versi baru v" + info.latestVersion + " tersedia! Klik tombol Update di atas."
+                            );
                         }
                     } else if (manual) {
                         showToast("Aplikasi sudah versi terbaru (v" + (info?.currentVersion || "2.1.0") + ")");

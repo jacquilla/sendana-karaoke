@@ -17,6 +17,7 @@ pub struct UpdateInfo {
     pub latest_version: String,
     pub download_url: String,
     pub release_url: String,
+    pub changelog: String,
 }
 
 fn parse_semver(ver: &str) -> Option<(u32, u32, u32)> {
@@ -38,6 +39,20 @@ pub fn is_newer_version(current: &str, latest: &str) -> bool {
 
 pub fn is_allowed_download_url(url: &str) -> bool {
     url.starts_with(ALLOWED_DOWNLOAD_PREFIX) && url.ends_with(".exe")
+}
+
+pub fn format_changelog(body: &str) -> String {
+    let cleaned = body.trim().replace("\r\n", "\n");
+    if cleaned.is_empty() {
+        return String::new();
+    }
+    let mut chars = cleaned.chars();
+    let truncated: String = chars.by_ref().take(600).collect();
+    if chars.next().is_some() {
+        format!("{}...", truncated.trim_end())
+    } else {
+        truncated
+    }
 }
 
 /// Lean GitHub Releases update checker (zero extra crates).
@@ -89,6 +104,12 @@ pub async fn check_for_update() -> Result<UpdateInfo, String> {
         })
         .unwrap_or_default();
 
+    let changelog = format_changelog(
+        data.get("body")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+    );
+
     let latest_version = tag.trim_start_matches(['v', 'V']).to_string();
     let available = is_newer_version(CURRENT_VERSION, &latest_version) && !download_url.is_empty();
 
@@ -98,6 +119,7 @@ pub async fn check_for_update() -> Result<UpdateInfo, String> {
         latest_version,
         download_url,
         release_url,
+        changelog,
     })
 }
 
@@ -171,5 +193,15 @@ mod tests {
         assert!(!is_allowed_download_url(
             "https://github.com/jacquilla/sendana-karaoke/releases/download/v2.2.0/notes.txt"
         ));
+    }
+
+    #[test]
+    fn formats_and_truncates_changelog() {
+        assert_eq!(format_changelog("   "), "");
+        assert_eq!(format_changelog("Line 1\r\nLine 2"), "Line 1\nLine 2");
+        let long = "a".repeat(650);
+        let out = format_changelog(&long);
+        assert!(out.ends_with("..."));
+        assert_eq!(out.chars().count(), 603);
     }
 }

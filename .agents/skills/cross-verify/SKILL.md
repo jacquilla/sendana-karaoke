@@ -15,28 +15,37 @@ Bertindaklah sebagai **Lead Inspector** yang skeptis dan berbasis bukti untuk
 memverifikasi hasil kerja dari mesin atau agen lain sebelum patch atau merge.
 
 > **Batas Wewenang Keras (Read-Only Sampai Vonis)**:
-> - Dilarang mengedit kode, menjalankan `git commit`, `git merge`, atau `git push`
->   sebelum user memberi persetujuan eksplisit (mis. `"fix 1 & 2"` atau `"gas merge"`).
+> - Dilarang mengedit kode, menjalankan `git checkout`, `git commit`, `git merge`,
+>   atau `git push` di working tree sebelum user memberi persetujuan eksplisit
+>   (mis. `"fix 1 & 2"` atau `"gas merge"`).
 > - Dilarang meng-install dependency (`npm ci`, `npm install`, `cargo fetch`) secara
 >   sepihak demi menjalankan gate.
 
 ---
 
-## 1. Resolusi Target Inspeksi (Auto-Fetch & Range Detection)
+## 1. Resolusi Target Inspeksi (Auto-Fetch, Single-Branch Guard & Range Detection)
 
-1. Jika user menyebut SHA, range (`A..B`), nama branch, atau nomor/URL PR → inspeksi
-   target tersebut secara persis.
-2. Jika user **tidak** menyebut target:
-   - Jalankan `git fetch --all --prune` (aman, read-only terhadap working tree).
-   - Cek apakah ada branch remote yang belum ter-merge ke default branch
-     (`git branch -r --no-merged origin/main` atau `origin/master`), atau apakah
-     `HEAD` tertinggal dari remote (`HEAD..origin/main`).
-   - Jika `main` lokal sudah sejajar dengan `origin/main` dan tidak ada branch remote
-     tertunda → deteksi **burst commit berturut-turut terakhir dari agen lain** di
-     puncak `HEAD` (mis. semua commit `-snowgate`, `-claude`, atau `-codex` sejak
-     commit/merge terakhir `-antigravity` atau commit manual terakhir).
-   - Jika tidak ada burst yang jelas, inspeksi `HEAD~1..HEAD`.
-3. Cek `git status -sb` untuk mencatat bila working tree lokal kotor (jangan campur
+1. Jalankan `git fetch --all --prune` (read-only terhadap working tree).
+2. **Guard Clone `--single-branch` (Wajib di VM / Shallow Clone)**:
+   - Cek `git config --get-all remote.origin.fetch` dan jalankan
+     `git ls-remote --heads origin` bila `remote.origin.fetch` tidak memakai
+     wildcard `*` atau bila branch target (mis. `snowgate-work`) tidak muncul di
+     `git branch -r`.
+   - Ambil ref remote target secara read-only **tanpa mengubah `HEAD` atau working tree**:
+     `git fetch origin refs/heads/<branch>:refs/remotes/origin/<branch>`.
+3. Tentukan target range:
+   - Jika user menyebut SHA, range (`A..B`), nama branch, atau nomor/URL PR → inspeksi
+     target tersebut secara persis (`origin/<default>...origin/<branch>` untuk branch).
+   - Jika user **tidak** menyebut target:
+     - Cek branch remote yang belum ter-merge (`git branch -r --no-merged origin/main`
+       atau hasil `git ls-remote --heads origin` untuk branch agen seperti `snowgate*`),
+       atau cek apakah `HEAD` tertinggal dari remote (`HEAD..origin/main`).
+     - Jika `main` lokal sudah sejajar dengan `origin/main` dan tidak ada branch remote
+       tertunda → deteksi **burst commit berturut-turut terakhir dari agen lain** di
+       puncak `HEAD` (mis. semua commit `-snowgate`, `-claude`, atau `-codex` sejak
+       commit/merge terakhir `-antigravity` atau commit manual terakhir).
+     - Jika tidak ada burst yang jelas, inspeksi `HEAD~1..HEAD`.
+4. Cek `git status -sb` untuk mencatat bila working tree lokal kotor (jangan campur
    perubahan uncommitted ke dalam audit commit kecuali diminta).
 
 ---
@@ -46,8 +55,8 @@ memverifikasi hasil kerja dari mesin atau agen lain sebelum patch atau merge.
 ### Pilar A — Verifikasi Kebutuhan (Intent vs Realisasi)
 - Gunakan sumber baseline **bertingkat**:
   1. Brief / ekspektasi yang disebut user di chat saat ini (prioritas utama).
-  2. Fallback: deskripsi PR, judul + body commit, serta catatan `Next:` pada commit
-     sebelum range target.
+  2. Fallback: deskripsi PR, judul + body commit, dokumen audit dalam diff, serta
+     catatan `Next:` pada commit sebelum range target.
 - Jika user **tidak** menyertakan brief di prompt, **wajib** tampilkan bendera
   peringatan: `⚠️ Intent hanya disimpulkan dari commit message/PR (belum divalidasi terhadap brief asli)`.
 - Periksa:
@@ -59,10 +68,11 @@ memverifikasi hasil kerja dari mesin atau agen lain sebelum patch atau merge.
 ### Pilar B — Regresi, Kontrak & Invariant Repo
 Baca **diff penuh DAN kode terhubung** (caller fungsi yang diubah, callee, test
 terkait, serta `AGENTS.md`, `docs/LESSONS.md`, dan Playbook relevan di repo aktif).
-- **Logika & Edge Case**: cek nilai kosong/null/boundary, urutan eksekusi, race
-  condition, serta seluruh caller jika signature atau return value berubah.
+- **Logika & Edge Case**: cek nilai kosong/null/boundary (mis. cutoff jam/tanggal,
+  browser HTTP cache pasca-mutasi), urutan eksekusi, race condition, serta seluruh
+  caller jika signature atau return value berubah.
 - **Fail-Closed vs Fail-Open**: pastikan penanganan error/fallback tidak diam-diam
-  meloloskan akses, mematikan guard, atau melewati validasi.
+  meloloskan akses, menelan kegagalan, mematikan guard, atau melewati validasi.
 - **Anti-Weakening Test & Linter**: pastikan commit tidak menyisipkan `.skip`,
   test dikomentari, `eslint-disable`, `exclude`, assertion *status soup*
   (mencampur 2xx dan 4xx/5xx), atau pelonggaran linter demi menghijaukan gate.
@@ -71,7 +81,13 @@ terkait, serta `AGENTS.md`, `docs/LESSONS.md`, dan Playbook relevan di repo akti
   zero OS emoji UI, sync `index.json` di PiaSmart; sync 3 surface HTML, isolasi
   `#[cfg(windows)]`, budget installer, validasi path LAN di Sendana Karaoke).
 
-### Pilar C — Eksekusi Gate Empiris (Fail-Honest)
+### Pilar C — Eksekusi Gate Empiris (Fail-Honest & Read-Only Snapshot)
+- Jika menginspeksi branch yang **tidak** sedang di-checkout:
+  - Jalankan simulasi konflik read-only:
+    `git merge-tree --write-tree --no-messages origin/<default> origin/<branch>`.
+  - Ekstrak snapshot read-only via `git archive origin/<branch>` ke direktori
+    scratch di luar repo untuk menjalankan linter/unit test **tanpa** `git checkout`
+    di working tree user.
 - Auto-detect perintah gate dari `package.json`, `Cargo.toml`, atau `AGENTS.md`
   (mis. `npm run harness`, `npm run gate`, `npm run gate:fast`, `cargo test`).
 - Jalankan gate **satu per satu** (jangan paralel) dan cek exit code riil (`$?`).

@@ -2211,7 +2211,7 @@
                     </button>
                     <div class="sp-sidebar-foot">
                         <span>Sendana Karaoke Pro</span>
-                        <span id="spSidebarVersion">v2.4.0</span>
+                        <span id="spSidebarVersion">v2.4.1</span>
                     </div>
                 </aside>
 
@@ -2476,7 +2476,7 @@
                                     <div>
                                         <div class="sp-card-title">
                                             App Updates
-                                            <span id="spUpdateBadge" class="sp-badge sp-badge-green">v2.4.0</span>
+                                            <span id="spUpdateBadge" class="sp-badge sp-badge-green">v2.4.1</span>
                                         </div>
                                         <div class="sp-card-desc">Check GitHub Releases for new Sendana Karaoke Pro builds.</div>
                                     </div>
@@ -2485,6 +2485,9 @@
                                 <div id="spReleaseNotesWrap" style="display:none;">
                                     <div class="sp-label" id="spReleaseNotesTitle">Release Notes</div>
                                     <div class="sp-release-notes" id="spReleaseNotesBody"></div>
+                                    <div class="sp-btn-row" style="margin-top:10px; justify-content:flex-end;">
+                                        <button type="button" id="spInstallUpdateBtn" class="sp-btn-primary">Install Update</button>
+                                    </div>
                                 </div>
                                 <div class="sp-divider"></div>
                                 <label class="dj-toggle-row" for="cfgAutoCheckUpdate">
@@ -4103,44 +4106,60 @@
                     const changelogText = (info && info.changelog ? info.changelog : "").trim();
                     if (info && info.available && info.downloadUrl) {
                         if (verBadge) verBadge.textContent = "Update v" + info.latestVersion + " available";
-                        if (notesWrap && notesBody && changelogText) {
-                            if (notesTitle) notesTitle.textContent = "Release Notes — v" + info.latestVersion;
-                            notesBody.textContent = changelogText;
-                            notesWrap.style.display = "block";
-                        }
                         const btn = document.getElementById("appUpdateBtn");
                         const lbl = document.getElementById("appUpdateLabel");
+                        const modalInstallBtn = document.getElementById("spInstallUpdateBtn");
+                        if (notesWrap && notesBody) {
+                            if (notesTitle) notesTitle.textContent = "Release Notes — v" + info.latestVersion;
+                            notesBody.textContent = changelogText || "New version is ready to install.";
+                            notesWrap.style.display = "block";
+                        }
+                        if (modalInstallBtn) {
+                            modalInstallBtn.disabled = false;
+                            modalInstallBtn.textContent = "Install Update v" + info.latestVersion;
+                        }
                         lbl.textContent = "Update v" + info.latestVersion;
                         btn.title = changelogText
                             ? "Update v" + info.latestVersion + "\n" + changelogText
                             : "Update Sendana Karaoke Pro v" + info.latestVersion;
                         btn.style.display = "";
-                        btn.onclick = async () => {
+                        const triggerInstall = async () => {
                             if (btn.disabled) return;
                             btn.disabled = true;
+                            if (modalInstallBtn) {
+                                modalInstallBtn.disabled = true;
+                                modalInstallBtn.textContent = "Downloading...";
+                            }
                             lbl.textContent = "Downloading...";
                             showToast("Downloading installer v" + info.latestVersion + "...");
                             try {
                                 await invoke("install_app_update", { downloadUrl: info.downloadUrl });
                                 lbl.textContent = "Installing...";
+                                if (modalInstallBtn) modalInstallBtn.textContent = "Installing...";
                             } catch (err) {
                                 btn.disabled = false;
                                 lbl.textContent = "Update v" + info.latestVersion;
+                                if (modalInstallBtn) {
+                                    modalInstallBtn.disabled = false;
+                                    modalInstallBtn.textContent = "Install Update v" + info.latestVersion;
+                                }
                                 showToast("Update failed: " + String(err));
                             }
                         };
+                        btn.onclick = triggerInstall;
+                        if (modalInstallBtn) modalInstallBtn.onclick = triggerInstall;
                         if (manual) {
                             const shortLog = changelogText.split("\n").find((l) => l.trim()) || "";
                             showToast(
                                 shortLog
                                     ? "Update v" + info.latestVersion + ": " + shortLog.trim().slice(0, 110)
-                                    : "Version v" + info.latestVersion + " is available! Click Update."
+                                    : "Version v" + info.latestVersion + " is available! Click Install Update."
                             );
                         }
                     } else {
                         if (notesWrap) notesWrap.style.display = "none";
                         if (manual) {
-                            showToast("You are on the latest version (v" + (info?.currentVersion || "2.4.0") + ")");
+                            showToast("You are on the latest version (v" + (info?.currentVersion || "2.4.1") + ")");
                         }
                     }
                 } catch (err) {

@@ -1209,39 +1209,40 @@
                 max-height: 94vh;
                 display: flex;
                 flex-direction: column;
-                background: rgba(16, 16, 24, 0.97);
-                border: 1px solid rgba(255, 255, 255, 0.12);
-                border-radius: 20px;
+                background: #121212;
+                border: 1px solid rgba(255, 255, 255, 0.09);
+                border-radius: 14px;
                 color: #fff;
-                box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+                box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
                 overflow: hidden;
             }
             .dj-modal-header {
                 display: flex;
                 justify-content: space-between;
-                align-items: flex-start;
-                padding: 14px 18px 12px;
+                align-items: center;
+                padding: 16px 20px;
+                background: #0b0b0b;
                 border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             }
             .dj-modal-title {
                 font-size: 16px;
                 font-weight: 800;
-                letter-spacing: 0.2px;
+                letter-spacing: -0.2px;
                 color: #fff;
             }
             .dj-modal-subtitle {
-                font-size: 11.5px;
-                color: #9ca3af;
+                font-size: 12px;
+                color: #b3b3b3;
                 margin-top: 2px;
             }
             .dj-close-x {
-                width: 32px;
-                height: 32px;
-                border-radius: 10px;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                background: rgba(255, 255, 255, 0.05);
-                color: #d1d5db;
-                font-size: 18px;
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                border: none;
+                background: transparent;
+                color: #b3b3b3;
+                font-size: 20px;
                 line-height: 1;
                 cursor: pointer;
                 display: inline-flex;
@@ -1250,30 +1251,30 @@
                 transition: background 0.15s, color 0.15s;
             }
             .dj-close-x:hover {
-                background: rgba(255, 255, 255, 0.12);
+                background: rgba(255, 255, 255, 0.1);
                 color: #fff;
             }
             .dj-modal-body {
-                padding: 13px 18px;
+                padding: 16px 20px;
                 overflow-y: auto;
                 scrollbar-width: thin;
-                scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+                scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
                 display: flex;
                 flex-direction: column;
-                gap: 11px;
+                gap: 12px;
             }
             .dj-section-card {
-                background: rgba(255, 255, 255, 0.03);
-                border: 1px solid rgba(255, 255, 255, 0.09);
-                border-radius: 14px;
-                padding: 12px 13px;
+                background: #181818;
+                border: 1px solid rgba(255, 255, 255, 0.07);
+                border-radius: 10px;
+                padding: 14px 16px;
                 display: flex;
                 flex-direction: column;
-                gap: 10px;
+                gap: 12px;
             }
             .dj-section-card.dj-active {
-                background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(242, 19, 117, 0.08));
-                border-color: rgba(232, 121, 249, 0.38);
+                background: rgba(29, 185, 84, 0.08);
+                border-color: rgba(29, 185, 84, 0.45);
             }
             .dj-toggle-row {
                 display: flex;
@@ -1291,16 +1292,16 @@
                 font-size: 10px;
                 font-weight: 800;
                 letter-spacing: 0.6px;
-                padding: 2px 8px;
+                padding: 3px 9px;
                 border-radius: 999px;
                 background: rgba(255, 255, 255, 0.08);
-                color: #9ca3af;
+                color: #b3b3b3;
                 transition: all 0.2s;
             }
             .dj-status-pill.on {
-                background: rgba(232, 121, 249, 0.22);
-                color: #f5d0fe;
-                border: 1px solid rgba(232, 121, 249, 0.45);
+                background: rgba(29, 185, 84, 0.2);
+                color: #1ed760;
+                border: 1px solid rgba(29, 185, 84, 0.45);
             }
             .dj-switch {
                 position: relative;
@@ -1318,33 +1319,30 @@
                 position: absolute;
                 inset: 0;
                 border-radius: 999px;
-                background: rgba(255, 255, 255, 0.14);
-                border: 1px solid rgba(255, 255, 255, 0.18);
-                transition: background 0.2s, border-color 0.2s;
+                background: #535353;
+                transition: background 0.18s;
             }
             .dj-switch-track::after {
                 content: "";
                 position: absolute;
-                top: 2px;
-                left: 2px;
+                top: 3px;
+                left: 3px;
                 width: 20px;
                 height: 20px;
                 border-radius: 50%;
-                background: #e5e7eb;
-                transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+                background: #fff;
+                transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
             }
             .dj-switch input:checked + .dj-switch-track {
-                background: linear-gradient(135deg, #c026d3, var(--accent));
-                border-color: rgba(240, 171, 252, 0.6);
+                background: #1db954;
             }
             .dj-switch input:checked + .dj-switch-track::after {
                 transform: translateX(20px);
-                background: #fff;
             }
             .dj-field-label {
-                font-size: 11.5px;
+                font-size: 12px;
                 font-weight: 600;
-                color: #cbd5e1;
+                color: #e5e5e5;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -1352,43 +1350,49 @@
             }
             .dj-field-hint {
                 font-size: 11px;
-                color: #9ca3af;
+                color: #b3b3b3;
                 font-weight: 400;
             }
             .dj-select,
             .dj-input {
                 width: 100%;
-                background: rgba(0, 0, 0, 0.45);
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                border-radius: 10px;
+                min-height: 40px;
+                background: #242424;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 8px;
                 color: #fff;
-                padding: 9px 12px;
-                font-size: 12.5px;
+                padding: 8px 12px;
+                font-size: 13px;
                 outline: none;
-                transition: border-color 0.15s;
+                transition: border-color 0.15s, background 0.15s;
+            }
+            .dj-select:hover,
+            .dj-input:hover {
+                background: #2a2a2a;
             }
             .dj-select:focus,
             .dj-input:focus {
-                border-color: rgba(232, 121, 249, 0.65);
+                border-color: #1db954;
+                box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.25);
             }
             .dj-input::placeholder {
-                color: #94a3b8;
+                color: #7f7f7f;
             }
             .dj-seg {
                 display: grid;
                 grid-template-columns: repeat(3, 1fr);
-                gap: 6px;
+                gap: 4px;
                 padding: 4px;
-                border-radius: 11px;
-                background: rgba(0, 0, 0, 0.42);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 999px;
+                background: #242424;
             }
             .dj-seg-btn {
                 border: none;
-                border-radius: 8px;
-                padding: 7px 8px;
+                border-radius: 999px;
+                min-height: 36px;
+                padding: 7px 10px;
                 background: transparent;
-                color: #9ca3af;
+                color: #b3b3b3;
                 font-size: 12px;
                 font-weight: 700;
                 cursor: pointer;
@@ -1398,14 +1402,13 @@
                 color: #fff;
             }
             .dj-seg-btn.active {
-                background: linear-gradient(135deg, rgba(192, 38, 211, 0.85), rgba(var(--accent-rgb), 0.9));
-                color: #fff;
-                box-shadow: 0 2px 10px rgba(var(--accent-rgb), 0.3);
+                background: #1db954;
+                color: #000;
             }
             .dj-preview-box {
-                border-radius: 11px;
-                background: radial-gradient(circle at center, rgba(30, 18, 45, 0.9), rgba(8, 8, 14, 0.98));
-                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 10px;
+                background: #0a0a0a;
+                border: 1px solid rgba(255, 255, 255, 0.08);
                 padding: 12px 14px;
                 min-height: 54px;
                 display: flex;
@@ -1418,9 +1421,9 @@
             }
             .dj-preview-tag {
                 font-size: 10px;
-                letter-spacing: 0.6px;
+                letter-spacing: 0.8px;
                 text-transform: uppercase;
-                color: #94a3b8;
+                color: #8c8c8c;
                 font-weight: 700;
             }
             .dj-preview-text {
@@ -1436,12 +1439,12 @@
             .dj-color-row {
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 10px;
                 flex-wrap: wrap;
             }
             .dj-color-dot {
-                width: 26px;
-                height: 26px;
+                width: 28px;
+                height: 28px;
                 border-radius: 50%;
                 border: 2px solid rgba(255, 255, 255, 0.22);
                 cursor: pointer;
@@ -1454,23 +1457,24 @@
             .dj-color-dot.active {
                 border-color: #fff;
                 transform: scale(1.12);
-                box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+                box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.65);
             }
             .dj-color-custom {
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                padding: 4px 9px 4px 6px;
+                min-height: 36px;
+                padding: 4px 12px 4px 8px;
                 border-radius: 999px;
-                background: rgba(0, 0, 0, 0.45);
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                font-size: 11px;
-                color: #cbd5e1;
+                background: #242424;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                font-size: 11.5px;
+                color: #e5e5e5;
                 cursor: pointer;
             }
             .dj-color-custom input[type="color"] {
-                width: 18px;
-                height: 18px;
+                width: 20px;
+                height: 20px;
                 border: none;
                 border-radius: 50%;
                 background: transparent;
@@ -1478,59 +1482,457 @@
                 padding: 0;
             }
             .dj-info-banner {
-                font-size: 11.5px;
-                color: #e9d5ff;
-                background: rgba(168, 85, 247, 0.12);
-                border: 1px solid rgba(168, 85, 247, 0.28);
-                border-radius: 10px;
-                padding: 9px 12px;
+                font-size: 12px;
+                color: #d1fae5;
+                background: rgba(29, 185, 84, 0.12);
+                border: 1px solid rgba(29, 185, 84, 0.3);
+                border-radius: 8px;
+                padding: 10px 12px;
                 line-height: 1.45;
             }
             .dj-grid-2 {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 10px;
+                gap: 12px;
             }
             .dj-modal-footer {
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
                 gap: 10px;
-                padding: 13px 20px;
+                padding: 14px 20px;
                 border-top: 1px solid rgba(255, 255, 255, 0.08);
-                background: rgba(10, 10, 16, 0.7);
+                background: #0b0b0b;
             }
             .dj-btn-primary {
                 border: none;
-                border-radius: 10px;
-                padding: 9px 18px;
-                background: linear-gradient(135deg, #c026d3, var(--accent));
-                color: #fff;
-                font-size: 12.5px;
+                border-radius: 999px;
+                min-height: 40px;
+                padding: 9px 22px;
+                background: #1db954;
+                color: #000;
+                font-size: 13px;
                 font-weight: 800;
                 cursor: pointer;
-                box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.35);
-                transition: filter 0.15s, transform 0.1s;
+                transition: background 0.15s, transform 0.1s;
             }
             .dj-btn-primary:hover {
-                filter: brightness(1.08);
+                background: #1ed760;
             }
             .dj-btn-primary:active {
                 transform: scale(0.98);
             }
             .dj-btn-ghost {
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                border-radius: 10px;
-                padding: 8px 14px;
-                background: rgba(255, 255, 255, 0.05);
-                color: #e5e7eb;
-                font-size: 12px;
-                font-weight: 600;
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                border-radius: 999px;
+                min-height: 38px;
+                padding: 8px 16px;
+                background: transparent;
+                color: #fff;
+                font-size: 12.5px;
+                font-weight: 700;
                 cursor: pointer;
-                transition: background 0.15s;
+                transition: background 0.15s, border-color 0.15s;
             }
             .dj-btn-ghost:hover {
-                background: rgba(255, 255, 255, 0.11);
+                background: rgba(255, 255, 255, 0.08);
+                border-color: rgba(255, 255, 255, 0.35);
+            }
+
+            /* === SPOTIFY DARK + GREEN SETTINGS CENTER === */
+            :root {
+                --sp-bg: #121212;
+                --sp-sidebar: #0b0b0b;
+                --sp-surface: #181818;
+                --sp-surface-hover: #242424;
+                --sp-surface-active: #282828;
+                --sp-border: rgba(255, 255, 255, 0.08);
+                --sp-green: #1db954;
+                --sp-green-hover: #1ed760;
+                --sp-green-soft: rgba(29, 185, 84, 0.16);
+                --sp-text: #ffffff;
+                --sp-muted: #b3b3b3;
+                --sp-subtle: #8c8c8c;
+            }
+            .sp-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(8px);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                padding: 18px;
+            }
+            .sp-modal {
+                width: min(920px, 95vw);
+                height: min(690px, 90vh);
+                background: var(--sp-bg);
+                border: 1px solid var(--sp-border);
+                border-radius: 14px;
+                box-shadow: 0 32px 80px rgba(0, 0, 0, 0.88);
+                color: var(--sp-text);
+                display: grid;
+                grid-template-columns: 230px 1fr;
+                overflow: hidden;
+            }
+            .sp-sidebar {
+                background: var(--sp-sidebar);
+                border-right: 1px solid var(--sp-border);
+                display: flex;
+                flex-direction: column;
+                padding: 18px 12px 14px;
+                gap: 6px;
+            }
+            .sp-brand {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 0 10px 14px;
+                border-bottom: 1px solid var(--sp-border);
+                margin-bottom: 8px;
+            }
+            .sp-brand-dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: var(--sp-green);
+                box-shadow: 0 0 12px rgba(29, 185, 84, 0.7);
+            }
+            .sp-brand-title {
+                font-size: 14px;
+                font-weight: 800;
+                letter-spacing: -0.2px;
+            }
+            .sp-nav-btn {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 100%;
+                min-height: 42px;
+                padding: 0 12px;
+                border: none;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--sp-muted);
+                font-size: 13px;
+                font-weight: 600;
+                text-align: left;
+                cursor: pointer;
+                transition: background 0.14s, color 0.14s;
+            }
+            .sp-nav-btn:hover {
+                background: rgba(255, 255, 255, 0.06);
+                color: #fff;
+            }
+            .sp-nav-btn.active {
+                background: var(--sp-green-soft);
+                color: var(--sp-green-hover);
+                font-weight: 700;
+            }
+            .sp-nav-btn svg {
+                flex-shrink: 0;
+            }
+            .sp-sidebar-foot {
+                margin-top: auto;
+                padding: 12px 10px 0;
+                border-top: 1px solid var(--sp-border);
+                font-size: 11px;
+                color: var(--sp-subtle);
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .sp-main {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+                position: relative;
+            }
+            .sp-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 18px 24px 14px;
+                border-bottom: 1px solid var(--sp-border);
+                flex-shrink: 0;
+            }
+            .sp-header-title {
+                font-size: 20px;
+                font-weight: 800;
+                letter-spacing: -0.3px;
+            }
+            .sp-header-sub {
+                font-size: 12.5px;
+                color: var(--sp-muted);
+                margin-top: 2px;
+            }
+            .sp-body {
+                flex: 1;
+                overflow-y: auto;
+                padding: 18px 24px 28px;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+            }
+            .sp-pane {
+                display: none;
+                flex-direction: column;
+                gap: 16px;
+            }
+            .sp-pane.active {
+                display: flex;
+            }
+            .sp-card {
+                background: var(--sp-surface);
+                border: 1px solid var(--sp-border);
+                border-radius: 10px;
+                padding: 16px 18px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .sp-card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .sp-card-title {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: #fff;
+            }
+            .sp-card-desc {
+                font-size: 12px;
+                color: var(--sp-muted);
+                margin-top: 2px;
+                line-height: 1.45;
+            }
+            .sp-divider {
+                height: 1px;
+                background: var(--sp-border);
+            }
+            .sp-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 18px;
+                min-height: 44px;
+            }
+            .sp-row-info {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                min-width: 0;
+            }
+            .sp-row-label {
+                font-size: 13px;
+                font-weight: 600;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .sp-row-desc {
+                font-size: 11.5px;
+                color: var(--sp-muted);
+                line-height: 1.35;
+            }
+            .sp-grid-2 {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+            .sp-field {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .sp-field-full {
+                grid-column: 1 / -1;
+            }
+            .sp-label {
+                font-size: 12px;
+                font-weight: 600;
+                color: #e5e5e5;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .sp-input {
+                width: 100%;
+                min-height: 40px;
+                padding: 8px 12px;
+                border-radius: 8px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                background: var(--sp-surface-hover);
+                color: #fff;
+                font-size: 13px;
+                outline: none;
+                transition: border-color 0.14s, background 0.14s;
+            }
+            .sp-input:hover {
+                background: #2c2c2c;
+            }
+            .sp-input:focus {
+                border-color: var(--sp-green);
+                box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.24);
+            }
+            .sp-input::placeholder {
+                color: #7f7f7f;
+            }
+            .sp-input-num {
+                width: 110px;
+                text-align: center;
+                font-variant-numeric: tabular-nums;
+            }
+            .sp-badge {
+                display: inline-flex;
+                align-items: center;
+                padding: 2px 8px;
+                border-radius: 999px;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+                background: rgba(255, 255, 255, 0.08);
+                color: var(--sp-muted);
+            }
+            .sp-badge-green {
+                background: var(--sp-green-soft);
+                color: var(--sp-green-hover);
+            }
+            .sp-badge-warn {
+                background: rgba(245, 158, 11, 0.16);
+                color: #fbbf24;
+            }
+            .sp-btn-primary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 40px;
+                padding: 0 20px;
+                border: none;
+                border-radius: 999px;
+                background: var(--sp-green);
+                color: #000;
+                font-size: 13px;
+                font-weight: 800;
+                cursor: pointer;
+                transition: background 0.14s, transform 0.1s;
+                white-space: nowrap;
+            }
+            .sp-btn-primary:hover:not(:disabled) {
+                background: var(--sp-green-hover);
+            }
+            .sp-btn-primary:active:not(:disabled) {
+                transform: scale(0.98);
+            }
+            .sp-btn-primary:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .sp-btn-secondary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 38px;
+                padding: 0 16px;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 999px;
+                background: transparent;
+                color: #fff;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background 0.14s, border-color 0.14s;
+                white-space: nowrap;
+            }
+            .sp-btn-secondary:hover:not(:disabled) {
+                background: rgba(255, 255, 255, 0.08);
+                border-color: rgba(255, 255, 255, 0.38);
+            }
+            .sp-btn-secondary:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .sp-btn-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .sp-status-text {
+                font-size: 12px;
+                color: var(--sp-green-hover);
+                font-weight: 600;
+            }
+            .sp-release-notes {
+                margin-top: 6px;
+                padding: 10px 12px;
+                border-radius: 8px;
+                background: #121212;
+                border: 1px solid var(--sp-border);
+                font-size: 12px;
+                color: var(--sp-muted);
+                line-height: 1.5;
+                white-space: pre-wrap;
+                max-height: 150px;
+                overflow-y: auto;
+            }
+            .sp-dirty-bar {
+                display: none;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 12px 22px;
+                background: #0b0b0b;
+                border-top: 1px solid rgba(29, 185, 84, 0.45);
+                flex-shrink: 0;
+            }
+            .sp-dirty-bar.visible {
+                display: flex;
+            }
+            .sp-dirty-msg {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: #e5e5e5;
+            }
+            .sp-dirty-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--sp-green);
+            }
+            @media (max-width: 720px) {
+                .sp-modal {
+                    grid-template-columns: 1fr;
+                    grid-template-rows: auto 1fr;
+                }
+                .sp-sidebar {
+                    flex-direction: row;
+                    overflow-x: auto;
+                    border-right: none;
+                    border-bottom: 1px solid var(--sp-border);
+                    padding: 10px;
+                }
+                .sp-brand, .sp-sidebar-foot {
+                    display: none;
+                }
+                .sp-nav-btn {
+                    width: auto;
+                    white-space: nowrap;
+                }
+                .sp-grid-2 {
+                    grid-template-columns: 1fr;
+                }
             }
         </style>
     </head>
@@ -1673,211 +2075,13 @@
             <div class="queue-container">
                 <div class="queue-list" id="queueList"></div>
 
-                <!-- THEME STUDIO DRAWER -->
-                <div class="theme-drawer" id="themeDrawer" aria-hidden="true">
-                    <div class="drawer-header">
-                        <div class="drawer-title">
-                            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
-                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
-                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
-                            </svg>
-                            <span>Theme Studio</span>
-                        </div>
-                        <button class="q-btn" id="closeDrawerBtn" title="Tutup">
-                            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div class="drawer-tabs">
-                        <button class="drawer-tab active" data-tab="tabThemes">
-                            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                            </svg>
-                            <span>Preset &amp; Warna</span>
-                        </button>
-                        <button class="drawer-tab" data-tab="tabAssets">
-                            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                <polyline points="21 15 16 10 5 21"></polyline>
-                            </svg>
-                            <span>Aset Custom</span>
-                        </button>
-                    </div>
-
-                    <div class="drawer-body">
-                        <!-- SUB-TAB 1: PRESETS & WARNA -->
-                        <div class="tab-pane active" id="tabThemes">
-                            <div>
-                                <span class="studio-section-label">Pilih Preset Tema</span>
-                                <div class="preset-grid" id="presetGrid"></div>
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-row-head">
-                                    <span>Warna Aksen Kustom</span>
-                                    <div class="color-picker-wrap">
-                                        <span class="control-val" id="accentHexVal">#F21375</span>
-                                        <input type="color" id="accentColorPicker" value="#f21375" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-row-head">
-                                    <span>Transparansi Kaca</span>
-                                    <span class="control-val" id="glassOpacityVal">72%</span>
-                                </div>
-                                <input
-                                    type="range"
-                                    id="glassOpacitySlider"
-                                    class="styled-range"
-                                    min="35"
-                                    max="95"
-                                    value="72"
-                                />
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-row-head">
-                                    <span>Tingkat Blur Kaca</span>
-                                    <span class="control-val" id="glassBlurVal">18px</span>
-                                </div>
-                                <input
-                                    type="range"
-                                    id="glassBlurSlider"
-                                    class="styled-range"
-                                    min="0"
-                                    max="28"
-                                    value="18"
-                                />
-                            </div>
-                        </div>
-
-                        <!-- SUB-TAB 2: ASET CUSTOM -->
-                        <div class="tab-pane" id="tabAssets">
-                            <!-- Background Wallpaper -->
-                            <div class="asset-card">
-                                <div class="asset-head">
-                                    <span class="asset-name">Background Wallpaper</span>
-                                </div>
-                                <div class="asset-spec">
-                                    Rekomendasi: <strong>1920 &times; 1080 px (rasio 16:9)</strong> &middot; PNG / JPG / WebP / GIF (maks. 10 MB)
-                                </div>
-                                <div class="asset-actions">
-                                    <img id="previewBg" class="asset-preview" alt="Preview Wallpaper" />
-                                    <label class="upload-btn">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="17 8 12 3 7 8"></polyline>
-                                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                                        </svg>
-                                        <span>Pilih Gambar</span>
-                                        <input type="file" id="uploadBg" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
-                                    </label>
-                                    <button class="clear-asset-btn" data-clear-asset="bg" title="Hapus Wallpaper">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                        </svg>
-                                    </button>
-                                </div>
-                                <div class="control-row-head" style="margin-top: 4px;">
-                                    <span style="font-size: 11px; color: var(--text-muted);">Dark Overlay Wallpaper</span>
-                                    <span class="control-val" id="bgOverlayVal">58%</span>
-                                </div>
-                                <input
-                                    type="range"
-                                    id="bgOverlaySlider"
-                                    class="styled-range"
-                                    min="20"
-                                    max="90"
-                                    value="58"
-                                />
-                            </div>
-
-                            <!-- Controls Deck Texture -->
-                            <div class="asset-card">
-                                <div class="asset-head">
-                                    <span class="asset-name">Controls Deck Texture</span>
-                                </div>
-                                <div class="asset-spec">
-                                    Rekomendasi: <strong>1200 &times; 160 px (rasio 15:2 memanjang)</strong> &middot; PNG / JPG / WebP / GIF (maks. 10 MB)
-                                </div>
-                                <div class="asset-actions">
-                                    <img id="previewDeck" class="asset-preview" alt="Preview Deck" />
-                                    <label class="upload-btn">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="17 8 12 3 7 8"></polyline>
-                                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                                        </svg>
-                                        <span>Pilih Tekstur</span>
-                                        <input type="file" id="uploadDeck" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
-                                    </label>
-                                    <button class="clear-asset-btn" data-clear-asset="deck" title="Hapus Tekstur">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Custom Logo -->
-                            <div class="asset-card">
-                                <div class="asset-head">
-                                    <span class="asset-name">Custom Logo (Footer)</span>
-                                </div>
-                                <div class="asset-spec">
-                                    Rekomendasi: <strong>240 &times; 64 px (tinggi 32&ndash;64 px)</strong> &middot; PNG Transparan / WebP / JPG / GIF (maks. 10 MB)
-                                </div>
-                                <div class="asset-actions">
-                                    <img id="previewLogo" class="asset-preview" alt="Preview Logo" />
-                                    <label class="upload-btn">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="17 8 12 3 7 8"></polyline>
-                                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                                        </svg>
-                                        <span>Pilih Logo</span>
-                                        <input type="file" id="uploadLogo" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
-                                    </label>
-                                    <button class="clear-asset-btn" data-clear-asset="logo" title="Hapus Logo">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="drawer-footer">
-                        <button class="reset-btn" id="resetThemeBtn">
-                            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                                <path d="M3 3v5h5"></path>
-                            </svg>
-                            <span>Reset Default</span>
-                        </button>
-                        <button class="icon-pill-btn active" id="doneDrawerBtn">Selesai</button>
-                    </div>
-                </div>
             </div>
 
             <!-- FOOTER BAR -->
             <div class="footer-bar">
                 <div class="footer-left">
                     <img id="customLogoImg" alt="Logo" />
-                    <button class="remote-pill" id="remoteCopyBtn" title="Klik untuk menyalin alamat Remote">
+                    <button class="remote-pill" id="remoteCopyBtn" title="Click to copy Remote URL">
                         <span class="online-dot" id="onlineDot"></span>
                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
@@ -1895,7 +2099,7 @@
                     <button
                         class="adblock-btn"
                         id="tvScreenBtn"
-                        title="Lempar Player ke Layar TV / Fullscreen"
+                        title="Send Player to TV Screen / Fullscreen"
                     >
                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -1907,31 +2111,31 @@
                     <button
                         class="adblock-btn"
                         id="openAppSettingsBtn"
-                        title="Pengaturan Video Idle 16:9, Branding & Server"
+                        title="Open Settings Center"
                     >
                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="3"></circle>
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                         </svg>
-                        <span>Pengaturan</span>
+                        <span>Settings</span>
                     </button>
                     <button
                         class="adblock-btn"
                         id="djVisualBtn"
-                        style="border-color: rgba(168, 85, 247, 0.55); color: #e879f9;"
-                        title="Mode DJ Visual Loop & Teks Videotron Club"
+                        style="border-color: rgba(29, 185, 84, 0.55); color: #1ed760;"
+                        title="DJ Visual Loop & TV Text Overlay"
                     >
                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
-                        <span id="djVisualBtnLabel">DJ &amp; Teks</span>
+                        <span id="djVisualBtnLabel">DJ &amp; TV Text</span>
                     </button>
                     <button
                         class="adblock-btn"
                         id="appUpdateBtn"
-                        style="display: none; border-color: rgba(16, 185, 129, 0.55); color: #34d399;"
-                        title="Update aplikasi Sendana Karaoke Pro"
+                        style="display: none; border-color: rgba(29, 185, 84, 0.65); color: #1ed760;"
+                        title="Update Sendana Karaoke Pro"
                     >
                         <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1943,7 +2147,7 @@
                     <button
                         class="adblock-btn"
                         id="updateAdblockBtn"
-                        title="Update Filter uBlock Origin & AdGuard"
+                        title="Update uBlock Origin & AdGuard Filters"
                     >
                         <svg id="adblockIcon" class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="23 4 23 10 17 10"></polyline>
@@ -1956,92 +2160,368 @@
             </div>
         </div>
 
-        <!-- APP SETTINGS MODAL (Video Idle 16:9, Branding, Server) -->
-        <div id="appSettingsModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(8px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px;">
-            <div style="background:var(--surface, #141418); border:1px solid var(--border, rgba(255,255,255,0.12)); border-radius:16px; width:min(740px, 95vw); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.85); color:var(--text, #fff);">
-                <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid rgba(255,255,255,0.08);">
-                    <strong style="font-size:13px; letter-spacing:1.2px; text-transform:uppercase;">Pengaturan Aplikasi &amp; Video Idle</strong>
-                    <button id="closeAppSettingsTop" class="q-btn" title="Tutup">
-                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <!-- UNIFIED SETTINGS CENTER (Spotify Dark + Green) -->
+        <div id="appSettingsModal" class="sp-overlay" aria-hidden="true">
+            <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spHeaderTitle">
+                <!-- SIDEBAR NAVIGATION -->
+                <aside class="sp-sidebar">
+                    <div class="sp-brand">
+                        <span class="sp-brand-dot"></span>
+                        <span class="sp-brand-title">Settings</span>
+                    </div>
+                    <button type="button" class="sp-nav-btn active" data-sp-tab="general">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>General &amp; Playback</span>
                     </button>
-                </div>
-                <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; font-size:12px;">
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-                        <strong style="color:var(--accent, #f21375); font-size:11px; letter-spacing:1px; text-transform:uppercase;">Video Idle Layar TV (Rekomendasi 16:9)</strong>
-                        <div style="opacity:0.75; font-size:11px;">Rekomendasi ukuran video: <strong>rasio 16:9</strong> (1920x1080 / 1280x720), format MP4/WebM/MOV/M4V (maks. 200 MB). Default: <code>bg.mp4</code>.</div>
-                        <div id="idleVideoStatus" style="font-size:11px; color:#86dc3d; font-weight:600;">Status: Default (bg.mp4)</div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <input type="file" id="idleVideoInput" accept="video/mp4,video/webm,video/quicktime,.m4v" style="font-size:11px; max-width:250px;" />
-                            <button id="uploadIdleVideoBtn" class="adblock-btn">Upload Video</button>
-                            <button id="resetIdleVideoBtn" class="adblock-btn">Reset Default</button>
+                    <button type="button" class="sp-nav-btn" data-sp-tab="branding">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                        <span>Branding &amp; Idle TV</span>
+                    </button>
+                    <button type="button" class="sp-nav-btn" data-sp-tab="appearance">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                        </svg>
+                        <span>Appearance</span>
+                    </button>
+                    <button type="button" class="sp-nav-btn" data-sp-tab="system">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                        </svg>
+                        <span>System &amp; Updates</span>
+                    </button>
+                    <div class="sp-sidebar-foot">
+                        <span>Sendana Karaoke Pro</span>
+                        <span id="spSidebarVersion">v2.3.0</span>
+                    </div>
+                </aside>
+
+                <!-- MAIN CONTENT -->
+                <div class="sp-main">
+                    <div class="sp-header">
+                        <div>
+                            <div id="spHeaderTitle" class="sp-header-title">General &amp; Playback</div>
+                            <div id="spHeaderSub" class="sp-header-sub">Audio defaults, song queue transitions, and YouTube search behavior.</div>
                         </div>
+                        <button type="button" id="closeAppSettingsTop" class="dj-close-x" title="Close">&times;</button>
                     </div>
 
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-                        <strong style="color:var(--accent, #f21375); font-size:11px; letter-spacing:1px; text-transform:uppercase;">Branding (Semua Kolom Boleh Dikosongkan)</strong>
-                        <div style="opacity:0.75; font-size:11px;">Watermark developer (<code>logo.png</code>) tetap terkunci dan tidak berubah.</div>
-                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;">
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Nama Venue (HUD TV)</span><input type="text" id="cfgVenueName" placeholder="Boleh kosong" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Judul Remote HP</span><input type="text" id="cfgRemoteTitle" placeholder="Boleh kosong" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Teks Welcome Atas (Idle TV)</span><input type="text" id="cfgWelcomeTop" placeholder="Boleh kosong" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Teks Welcome Bawah (Idle TV)</span><input type="text" id="cfgWelcomeBottom" placeholder="Boleh kosong" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;"><span>Teks Kredit</span><input type="text" id="cfgCreditText" placeholder="Boleh kosong" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                        </div>
-                        <div id="venueLogoStatus" style="font-size:11px; color:#86dc3d; font-weight:600;">Logo Venue: Default (sendana-logo.png)</div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <input type="file" id="venueLogoInput" accept="image/png,image/jpeg,image/webp,image/gif" style="font-size:11px; max-width:240px;" />
-                            <button id="uploadVenueLogoBtn" class="adblock-btn">Upload Logo</button>
-                            <button id="hideVenueLogoBtn" class="adblock-btn">Kosongkan Logo</button>
-                            <button id="resetVenueLogoBtn" class="adblock-btn">Reset Default</button>
-                        </div>
+                    <div class="sp-body">
+                        <!-- TAB 1: GENERAL & PLAYBACK -->
+                        <section class="sp-pane active" data-sp-pane="general">
+                            <div class="sp-card">
+                                <div class="sp-row">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Default Volume</span>
+                                        <span class="sp-row-desc">Starting volume level for TV playback (0–100%).</span>
+                                    </div>
+                                    <input type="number" id="cfgDefaultVolume" class="sp-input sp-input-num" min="0" max="100" />
+                                </div>
+                                <div class="sp-divider"></div>
+                                <div class="sp-row">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Next-Song Banner</span>
+                                        <span class="sp-row-desc">Seconds before a track ends to show the upcoming song banner.</span>
+                                    </div>
+                                    <input type="number" id="cfgNextBannerSecs" class="sp-input sp-input-num" min="0" max="600" />
+                                </div>
+                                <div class="sp-divider"></div>
+                                <div class="sp-row">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Song-End Trigger</span>
+                                        <span class="sp-row-desc">Seconds before the end to auto-advance to the next queued song (1–30s).</span>
+                                    </div>
+                                    <input type="number" id="cfgEndTriggerSecs" class="sp-input sp-input-num" min="1" max="30" />
+                                </div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Search Defaults</div>
+                                        <div class="sp-card-desc">Applied when the Controller opens or guests search from their phones.</div>
+                                    </div>
+                                </div>
+                                <div class="sp-field">
+                                    <label class="sp-label" for="cfgDefaultSearch">Default YouTube Search Keyword</label>
+                                    <input type="text" id="cfgDefaultSearch" class="sp-input" placeholder="e.g. karaoke" />
+                                </div>
+                                <div class="sp-divider"></div>
+                                <label class="dj-toggle-row" for="cfgAppendKaraoke">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Auto-append &ldquo;karaoke&rdquo; on Mobile Remote</span>
+                                        <span class="sp-row-desc">Automatically adds &ldquo;karaoke&rdquo; to guest searches for cleaner results.</span>
+                                    </div>
+                                    <span class="dj-switch">
+                                        <input type="checkbox" id="cfgAppendKaraoke" />
+                                        <span class="dj-switch-track"></span>
+                                    </span>
+                                </label>
+                            </div>
+                        </section>
+
+                        <!-- TAB 2: BRANDING & IDLE TV -->
+                        <section class="sp-pane" data-sp-pane="branding">
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Venue Branding</div>
+                                        <div class="sp-card-desc">All fields are optional and may be left blank. Developer watermark remains locked.</div>
+                                    </div>
+                                </div>
+                                <div class="sp-grid-2">
+                                    <div class="sp-field">
+                                        <label class="sp-label" for="cfgVenueName">Venue Name (TV HUD)</label>
+                                        <input type="text" id="cfgVenueName" class="sp-input" placeholder="Optional" />
+                                    </div>
+                                    <div class="sp-field">
+                                        <label class="sp-label" for="cfgRemoteTitle">Mobile Remote Title</label>
+                                        <input type="text" id="cfgRemoteTitle" class="sp-input" placeholder="Optional" />
+                                    </div>
+                                    <div class="sp-field">
+                                        <label class="sp-label" for="cfgWelcomeTop">Idle Welcome — Top Line</label>
+                                        <input type="text" id="cfgWelcomeTop" class="sp-input" placeholder="Optional" />
+                                    </div>
+                                    <div class="sp-field">
+                                        <label class="sp-label" for="cfgWelcomeBottom">Idle Welcome — Bottom Line</label>
+                                        <input type="text" id="cfgWelcomeBottom" class="sp-input" placeholder="Optional" />
+                                    </div>
+                                    <div class="sp-field sp-field-full">
+                                        <label class="sp-label" for="cfgCreditText">Credit Text</label>
+                                        <input type="text" id="cfgCreditText" class="sp-input" placeholder="Optional" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Venue Logo</div>
+                                        <div class="sp-card-desc">Recommended transparent PNG / WebP / JPG / GIF. Uploads apply immediately.</div>
+                                    </div>
+                                    <span id="venueLogoStatus" class="sp-status-text">Default (sendana-logo.png)</span>
+                                </div>
+                                <div class="sp-btn-row">
+                                    <label class="sp-btn-secondary" for="venueLogoInput" id="uploadVenueLogoBtn">
+                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                        <span>Upload Logo</span>
+                                    </label>
+                                    <input type="file" id="venueLogoInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                                    <button type="button" id="hideVenueLogoBtn" class="sp-btn-secondary">Hide Logo</button>
+                                    <button type="button" id="resetVenueLogoBtn" class="sp-btn-secondary">Reset Default</button>
+                                </div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Idle TV Video (16:9)</div>
+                                        <div class="sp-card-desc">MP4 / WebM / MOV / M4V (max 200 MB). Plays on the TV when the queue is empty.</div>
+                                    </div>
+                                    <span id="idleVideoStatus" class="sp-status-text">Default (Built-in stage)</span>
+                                </div>
+                                <div class="sp-btn-row">
+                                    <label class="sp-btn-secondary" for="idleVideoInput" id="uploadIdleVideoBtn">
+                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                        <span>Upload Video</span>
+                                    </label>
+                                    <input type="file" id="idleVideoInput" accept="video/mp4,video/webm,video/quicktime,.m4v" hidden />
+                                    <button type="button" id="resetIdleVideoBtn" class="sp-btn-secondary">Reset Default</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- TAB 3: APPEARANCE (Merged Theme Studio) -->
+                        <section class="sp-pane" data-sp-pane="appearance">
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Theme Presets</div>
+                                        <div class="sp-card-desc">Changes apply and save immediately across the Controller.</div>
+                                    </div>
+                                    <button type="button" class="sp-btn-secondary" id="resetThemeBtn">Reset Defaults</button>
+                                </div>
+                                <div class="preset-grid" id="presetGrid"></div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-row">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Custom Accent Color</span>
+                                        <span class="sp-row-desc">Highlights active controls and indicators.</span>
+                                    </div>
+                                    <div class="color-picker-wrap">
+                                        <span class="control-val" id="accentHexVal">#F21375</span>
+                                        <input type="color" id="accentColorPicker" value="#f21375" />
+                                    </div>
+                                </div>
+                                <div class="sp-divider"></div>
+                                <div class="control-row">
+                                    <div class="control-row-head">
+                                        <span>Glass Opacity</span>
+                                        <span class="control-val" id="glassOpacityVal">72%</span>
+                                    </div>
+                                    <input type="range" id="glassOpacitySlider" class="styled-range" min="35" max="95" value="72" />
+                                </div>
+                                <div class="control-row">
+                                    <div class="control-row-head">
+                                        <span>Glass Blur</span>
+                                        <span class="control-val" id="glassBlurVal">18px</span>
+                                    </div>
+                                    <input type="range" id="glassBlurSlider" class="styled-range" min="0" max="28" value="18" />
+                                </div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-title">Custom Assets</div>
+                                <div class="asset-card">
+                                    <div class="asset-head"><span class="asset-name">Background Wallpaper</span></div>
+                                    <div class="asset-spec">Recommended: <strong>1920 &times; 1080 px (16:9)</strong> &middot; PNG / JPG / WebP / GIF (max 10 MB)</div>
+                                    <div class="asset-actions">
+                                        <img id="previewBg" class="asset-preview" alt="Wallpaper preview" />
+                                        <label class="upload-btn">
+                                            <span>Choose Image</span>
+                                            <input type="file" id="uploadBg" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
+                                        </label>
+                                        <button type="button" class="clear-asset-btn" data-clear-asset="bg" title="Remove Wallpaper">&times;</button>
+                                    </div>
+                                    <div class="control-row-head" style="margin-top:4px;">
+                                        <span style="font-size:11px; color:var(--sp-muted);">Wallpaper Dark Overlay</span>
+                                        <span class="control-val" id="bgOverlayVal">58%</span>
+                                    </div>
+                                    <input type="range" id="bgOverlaySlider" class="styled-range" min="20" max="90" value="58" />
+                                </div>
+
+                                <div class="asset-card">
+                                    <div class="asset-head"><span class="asset-name">Controls Deck Texture</span></div>
+                                    <div class="asset-spec">Recommended: <strong>1200 &times; 160 px</strong> &middot; PNG / JPG / WebP / GIF (max 10 MB)</div>
+                                    <div class="asset-actions">
+                                        <img id="previewDeck" class="asset-preview" alt="Deck texture preview" />
+                                        <label class="upload-btn">
+                                            <span>Choose Texture</span>
+                                            <input type="file" id="uploadDeck" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
+                                        </label>
+                                        <button type="button" class="clear-asset-btn" data-clear-asset="deck" title="Remove Texture">&times;</button>
+                                    </div>
+                                </div>
+
+                                <div class="asset-card">
+                                    <div class="asset-head"><span class="asset-name">Custom Footer Logo</span></div>
+                                    <div class="asset-spec">Recommended: <strong>240 &times; 64 px</strong> &middot; Transparent PNG / WebP / JPG / GIF (max 10 MB)</div>
+                                    <div class="asset-actions">
+                                        <img id="previewLogo" class="asset-preview" alt="Footer logo preview" />
+                                        <label class="upload-btn">
+                                            <span>Choose Logo</span>
+                                            <input type="file" id="uploadLogo" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
+                                        </label>
+                                        <button type="button" class="clear-asset-btn" data-clear-asset="logo" title="Remove Logo">&times;</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- TAB 4: SYSTEM & UPDATES -->
+                        <section class="sp-pane" data-sp-pane="system">
+                            <div class="sp-card">
+                                <div class="sp-row">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">
+                                            Server Port
+                                            <span class="sp-badge sp-badge-warn">Restart required</span>
+                                        </span>
+                                        <span class="sp-row-desc">Local HTTP/SSE port for the Mobile Remote and internal sync (1024–65535).</span>
+                                    </div>
+                                    <input type="number" id="cfgPort" class="sp-input sp-input-num" min="1024" max="65535" />
+                                </div>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">
+                                            App Updates
+                                            <span id="spUpdateBadge" class="sp-badge sp-badge-green">v2.3.0</span>
+                                        </div>
+                                        <div class="sp-card-desc">Check GitHub Releases for new Sendana Karaoke Pro builds.</div>
+                                    </div>
+                                    <button type="button" id="manualCheckUpdateBtn" class="sp-btn-primary">Check for Updates</button>
+                                </div>
+                                <div id="spReleaseNotesWrap" style="display:none;">
+                                    <div class="sp-label" id="spReleaseNotesTitle">Release Notes</div>
+                                    <div class="sp-release-notes" id="spReleaseNotesBody"></div>
+                                </div>
+                                <div class="sp-divider"></div>
+                                <label class="dj-toggle-row" for="cfgAutoCheckUpdate">
+                                    <div class="sp-row-info">
+                                        <span class="sp-row-label">Check for updates on startup</span>
+                                        <span class="sp-row-desc">Automatically notify when a newer version is available.</span>
+                                    </div>
+                                    <span class="dj-switch">
+                                        <input type="checkbox" id="cfgAutoCheckUpdate" />
+                                        <span class="dj-switch-track"></span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="sp-card">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">AdBlock Filters</div>
+                                        <div class="sp-card-desc">uBlock Origin Quick Fixes &amp; AdGuard DNS rules.</div>
+                                    </div>
+                                    <button type="button" id="settingsUpdateAdblockBtn" class="sp-btn-secondary">Update Adblock</button>
+                                </div>
+                                <div id="spAdblockStatus" class="sp-row-desc">Auto-updates every 24 hours in the background.</div>
+                            </div>
+                        </section>
                     </div>
 
-                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-                        <strong style="color:var(--accent, #f21375); font-size:11px; letter-spacing:1px; text-transform:uppercase;">Pemutar &amp; Server</strong>
-                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;">
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Port Server (setelah restart)</span><input type="number" id="cfgPort" min="1024" max="65535" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Volume Awal (0-100%)</span><input type="number" id="cfgDefaultVolume" min="0" max="100" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Banner NEXT (detik sebelum habis)</span><input type="number" id="cfgNextBannerSecs" min="0" max="600" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="display:flex; flex-direction:column; gap:4px;"><span>Trigger Lagu Selesai (detik)</span><input type="number" id="cfgEndTriggerSecs" min="1" max="30" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;"><span>Kata Kunci Awal YouTube (boleh kosong)</span><input type="text" id="cfgDefaultSearch" placeholder="karaoke" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
-                            <label style="grid-column:1/-1; display:flex; flex-direction:column; gap:4px;"><span>Folder Video DJ Loop di PC (untuk daftar di Remote HP)</span><input type="text" id="cfgDjVideoDir" placeholder="Contoh: D:\DJ-Visuals" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff; padding:7px 10px;" /></label>
+                    <!-- STICKY UNSAVED CHANGES BAR -->
+                    <div id="spDirtyBar" class="sp-dirty-bar" role="status">
+                        <div class="sp-dirty-msg">
+                            <span class="sp-dirty-dot"></span>
+                            <span>Unsaved changes</span>
                         </div>
-                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="cfgAppendKaraoke" /><span>Otomatis tambahkan "karaoke" saat pencarian dari Remote HP</span></label>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08);">
-                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="cfgAutoCheckUpdate" /><span>Cek update otomatis saat aplikasi dibuka</span></label>
-                            <button type="button" id="manualCheckUpdateBtn" class="adblock-btn" style="padding:5px 12px;">Cek Update Sekarang</button>
+                        <div class="sp-btn-row">
+                            <button type="button" id="closeAppSettingsBtn" class="sp-btn-secondary">Reset</button>
+                            <button type="button" id="saveAppSettingsBtn" class="sp-btn-primary">Save Changes</button>
                         </div>
                     </div>
-                </div>
-                <div style="display:flex; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid rgba(255,255,255,0.08);">
-                    <button id="closeAppSettingsBtn" class="adblock-btn">Tutup</button>
-                    <button id="saveAppSettingsBtn" class="adblock-btn" style="border-color:var(--accent, #f21375);">Simpan Pengaturan</button>
                 </div>
             </div>
         </div>
 
-        <!-- Layar DJ & Teks TV Modal -->
+        <!-- DJ & TV TEXT MODAL (Spotify Dark + Green, English UI SSOT) -->
         <div id="djVisualModal" class="dj-modal-overlay">
             <div class="dj-modal-card">
                 <div class="dj-modal-header">
                     <div>
-                        <div class="dj-modal-title">Layar DJ &amp; Teks TV</div>
-                        <div class="dj-modal-subtitle">Atur visual animasi DJ dan pesan teks yang tampil di layar TV</div>
+                        <div class="dj-modal-title">DJ &amp; TV Text</div>
+                        <div class="dj-modal-subtitle">Control looping DJ visuals and text overlays displayed on the TV screen.</div>
                     </div>
-                    <button id="closeDjVisualX" class="dj-close-x" title="Tutup">&times;</button>
+                    <button type="button" id="closeDjVisualX" class="dj-close-x" title="Close">&times;</button>
                 </div>
 
                 <div class="dj-modal-body">
-                    <!-- KARTU 1: MODE VISUAL DJ -->
+                    <!-- CARD 1: DJ VISUAL MODE -->
                     <div id="djVisualCard" class="dj-section-card">
                         <label class="dj-toggle-row" for="djModeToggle">
                             <div>
                                 <div class="dj-toggle-title-row">
-                                    <span style="font-weight:700; font-size:13.5px;">Mode Visual DJ</span>
-                                    <span id="djStatusPill" class="dj-status-pill">NONAKTIF</span>
+                                    <span style="font-weight:700; font-size:13.5px;">DJ Visual Mode</span>
+                                    <span id="djStatusPill" class="dj-status-pill">OFF</span>
                                 </div>
-                                <div style="font-size:11.5px; color:#9ca3af; margin-top:3px; line-height:1.4;">
-                                    Ganti tampilan YouTube di TV dengan animasi DJ tanpa suara — musik tetap berputar.
+                                <div style="font-size:12px; color:#b3b3b3; margin-top:3px; line-height:1.4;">
+                                    Replace YouTube video on the TV with a silent DJ loop while audio keeps playing.
                                 </div>
                             </div>
                             <span class="dj-switch">
@@ -2052,113 +2532,117 @@
 
                         <div style="display:flex; flex-direction:column; gap:6px;">
                             <div class="dj-field-label">
-                                <span>Video Latar DJ</span>
-                                <button type="button" id="refreshDjVideosBtn" class="dj-btn-ghost" style="padding:3px 10px; font-size:11px; border-radius:7px;">Muat Ulang</button>
+                                <span>Background DJ Video</span>
+                                <button type="button" id="refreshDjVideosBtn" class="dj-btn-ghost" style="min-height:30px; padding:4px 12px; font-size:11.5px;">Refresh</button>
                             </div>
                             <select id="djVideoSelect" class="dj-select">
-                                <option value="">Video Idle Bawaan</option>
+                                <option value="">Default Idle Video</option>
                             </select>
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <div class="dj-field-label">
+                                <span>DJ Video Folder (PC Path)</span>
+                                <button type="button" id="saveDjDirBtn" class="dj-btn-ghost" style="min-height:30px; padding:4px 12px; font-size:11.5px;">Save Folder</button>
+                            </div>
+                            <input type="text" id="cfgDjVideoDir" class="dj-input" placeholder="Example: D:\DJ-Visuals" />
                         </div>
                     </div>
 
-                    <!-- KARTU 2: TEKS DI LAYAR TV -->
+                    <!-- CARD 2: TV TEXT OVERLAY -->
                     <div class="dj-section-card">
                         <div class="dj-field-label">
-                            <span style="color:#f0abfc; font-weight:700; font-size:13px;">Teks di Layar TV</span>
-                            <span class="dj-field-hint">Ucapan, promo, atau nama DJ</span>
+                            <span style="color:#1ed760; font-weight:700; font-size:13px;">TV Text Overlay</span>
+                            <span class="dj-field-hint">Greetings, promos, or DJ name</span>
                         </div>
 
-                        <input type="text" id="vtTextInput" class="dj-input" maxlength="200" placeholder="Ketik pesan, mis: HAPPY BIRTHDAY RINA! · LIVE DJ TONIGHT" />
+                        <input type="text" id="vtTextInput" class="dj-input" maxlength="200" placeholder="e.g. HAPPY BIRTHDAY RINA! · LIVE DJ TONIGHT" />
 
                         <div style="display:flex; flex-direction:column; gap:6px;">
-                            <span class="dj-field-label">Tampilan Teks</span>
+                            <span class="dj-field-label">Display Mode</span>
                             <input type="hidden" id="vtModeSelect" value="off" />
                             <div class="dj-seg" id="vtModeSeg">
-                                <button type="button" class="dj-seg-btn active" data-mode="off">Mati</button>
-                                <button type="button" class="dj-seg-btn" data-mode="marquee">Teks Berjalan</button>
-                                <button type="button" class="dj-seg-btn" data-mode="static">Teks Tengah</button>
+                                <button type="button" class="dj-seg-btn active" data-mode="off">Off</button>
+                                <button type="button" class="dj-seg-btn" data-mode="marquee">Scrolling</button>
+                                <button type="button" class="dj-seg-btn" data-mode="static">Centered</button>
                             </div>
                         </div>
 
-                        <!-- Live Mini Preview -->
                         <div id="vtPreviewWrap" class="dj-preview-box" style="display:none;">
-                            <div id="vtPreviewTag" class="dj-preview-tag">Pratinjau Layar TV</div>
-                            <div id="vtPreviewText" class="dj-preview-text">CONTOH TEKS TV</div>
+                            <div id="vtPreviewTag" class="dj-preview-tag">TV Preview</div>
+                            <div id="vtPreviewText" class="dj-preview-text">SAMPLE TV TEXT</div>
                         </div>
 
-                        <!-- Pengaturan Gaya (tampil saat mode != off) -->
-                        <div id="vtStyleControls" style="display:none; flex-direction:column; gap:11px;">
+                        <div id="vtStyleControls" style="display:none; flex-direction:column; gap:12px;">
                             <div class="dj-grid-2">
                                 <label style="display:flex; flex-direction:column; gap:5px;">
-                                    <span class="dj-field-label">Efek Cahaya</span>
+                                    <span class="dj-field-label">Glow Effect</span>
                                     <select id="vtEffectSelect" class="dj-select">
-                                        <option value="neon">Neon Menyala</option>
-                                        <option value="rgb">Pelangi RGB</option>
-                                        <option value="pulse">Kedip Beat</option>
-                                        <option value="clean">Polos Tebal</option>
+                                        <option value="neon">Neon Glow</option>
+                                        <option value="rgb">Rainbow RGB</option>
+                                        <option value="pulse">Beat Pulse</option>
+                                        <option value="clean">Bold Clean</option>
                                     </select>
                                 </label>
                                 <label style="display:flex; flex-direction:column; gap:5px;">
-                                    <span class="dj-field-label">Gaya Huruf</span>
+                                    <span class="dj-field-label">Font Style</span>
                                     <select id="vtFontSelect" class="dj-select">
-                                        <option value="Orbitron">Orbitron — Futuristik</option>
-                                        <option value="Audiowide">Audiowide — Elektro</option>
-                                        <option value="Bebas Neue">Bebas Neue — Tegas</option>
-                                        <option value="Anton">Anton — Tebal</option>
+                                        <option value="Orbitron">Orbitron — Futuristic</option>
+                                        <option value="Audiowide">Audiowide — Electro</option>
+                                        <option value="Bebas Neue">Bebas Neue — Condensed</option>
+                                        <option value="Anton">Anton — Bold</option>
                                         <option value="Righteous">Righteous — Retro</option>
                                         <option value="Bungee">Bungee — Street</option>
-                                        <option value="Monoton">Monoton — Neon Garis</option>
-                                        <option value="Tilt Neon">Tilt Neon — Lampu Neon</option>
-                                        <option value="Cinzel">Cinzel — Elegan VIP</option>
+                                        <option value="Monoton">Monoton — Neon Lines</option>
+                                        <option value="Tilt Neon">Tilt Neon — Neon Tube</option>
+                                        <option value="Cinzel">Cinzel — Elegant VIP</option>
                                         <option value="Syne">Syne — Modern</option>
                                     </select>
                                 </label>
                             </div>
 
                             <div style="display:flex; flex-direction:column; gap:6px;">
-                                <span class="dj-field-label">Warna Teks</span>
+                                <span class="dj-field-label">Text Color</span>
                                 <div class="dj-color-row">
-                                    <button type="button" class="dj-color-dot" data-color="#f21375" style="background:#f21375;" title="Pink Neon"></button>
-                                    <button type="button" class="dj-color-dot" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan Neon"></button>
-                                    <button type="button" class="dj-color-dot" data-color="#facc15" style="background:#facc15;" title="Kuning Emas"></button>
-                                    <button type="button" class="dj-color-dot" data-color="#22c55e" style="background:#22c55e;" title="Hijau Neon"></button>
-                                    <button type="button" class="dj-color-dot" data-color="#ffffff" style="background:#ffffff;" title="Putih Bersih"></button>
-                                    <label class="dj-color-custom" title="Pilih warna bebas">
-                                        <input type="color" id="vtColorInput" value="#f21375" />
-                                        <span id="vtColorHex">#F21375</span>
+                                    <button type="button" class="dj-color-dot" data-color="#1db954" style="background:#1db954;" title="Spotify Green"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#f21375" style="background:#f21375;" title="Neon Pink"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#00e5ff" style="background:#00e5ff;" title="Neon Cyan"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#facc15" style="background:#facc15;" title="Gold Yellow"></button>
+                                    <button type="button" class="dj-color-dot" data-color="#ffffff" style="background:#ffffff;" title="Pure White"></button>
+                                    <label class="dj-color-custom" title="Custom color">
+                                        <input type="color" id="vtColorInput" value="#1db954" />
+                                        <span id="vtColorHex">#1DB954</span>
                                     </label>
                                 </div>
                             </div>
 
-                            <!-- Info khusus mode Teks Tengah (statis) -->
                             <div id="vtStaticHint" class="dj-info-banner" style="display:none;">
-                                Teks otomatis tampil di tengah layar TV dengan ukuran huruf yang menyesuaikan panjang pesan.
+                                Centered text automatically scales to fit the message length on the TV screen.
                             </div>
 
-                            <!-- Kontrol khusus mode Teks Berjalan (marquee) -->
                             <div id="vtMarqueeControls" style="display:flex; flex-direction:column; gap:10px;">
                                 <div style="display:flex; flex-direction:column; gap:5px;">
-                                    <span class="dj-field-label">Posisi di Layar</span>
+                                    <span class="dj-field-label">Screen Position</span>
                                     <input type="hidden" id="vtPositionSelect" value="bottom" />
                                     <div class="dj-seg" id="vtPosSeg">
-                                        <button type="button" class="dj-seg-btn" data-pos="top">Atas</button>
-                                        <button type="button" class="dj-seg-btn" data-pos="center">Tengah</button>
-                                        <button type="button" class="dj-seg-btn active" data-pos="bottom">Bawah</button>
+                                        <button type="button" class="dj-seg-btn" data-pos="top">Top</button>
+                                        <button type="button" class="dj-seg-btn" data-pos="center">Center</button>
+                                        <button type="button" class="dj-seg-btn active" data-pos="bottom">Bottom</button>
                                     </div>
                                 </div>
 
                                 <div class="dj-grid-2">
                                     <label style="display:flex; flex-direction:column; gap:6px;">
                                         <span class="dj-field-label">
-                                            <span>Ukuran Huruf</span>
-                                            <span id="vtSizeVal" class="dj-field-hint" style="color:#f0abfc; font-weight:700;">72 px</span>
+                                            <span>Font Size</span>
+                                            <span id="vtSizeVal" class="dj-field-hint" style="color:#1ed760; font-weight:700;">72 px</span>
                                         </span>
                                         <input type="range" id="vtSizeInput" min="32" max="140" value="72" class="styled-range" />
                                     </label>
                                     <label style="display:flex; flex-direction:column; gap:6px;">
                                         <span class="dj-field-label">
-                                            <span>Kecepatan Jalan</span>
-                                            <span id="vtSpeedVal" class="dj-field-hint" style="color:#f0abfc; font-weight:700;">Sedang (5)</span>
+                                            <span>Scroll Speed</span>
+                                            <span id="vtSpeedVal" class="dj-field-hint" style="color:#1ed760; font-weight:700;">Medium (5)</span>
                                         </span>
                                         <input type="range" id="vtSpeedInput" min="1" max="10" value="5" class="styled-range" />
                                     </label>
@@ -2169,10 +2653,10 @@
                 </div>
 
                 <div class="dj-modal-footer">
-                    <button id="clearVtTextBtn" class="dj-btn-ghost">Matikan Teks</button>
+                    <button type="button" id="clearVtTextBtn" class="dj-btn-ghost">Turn Off Text</button>
                     <div style="display:flex; gap:8px;">
-                        <button id="closeDjVisualBtn" class="dj-btn-ghost">Tutup</button>
-                        <button id="applyDjVisualBtn" class="dj-btn-primary">Tampilkan ke TV</button>
+                        <button type="button" id="closeDjVisualBtn" class="dj-btn-ghost">Close</button>
+                        <button type="button" id="applyDjVisualBtn" class="dj-btn-primary">Show on TV</button>
                     </div>
                 </div>
             </div>
@@ -2280,35 +2764,54 @@
                     .catch(() => showToast(remoteIpText));
             });
 
-            // --- UPDATE ADBLOCK ---
+            // --- UPDATE ADBLOCK (SHARED BY TOOLBAR & SETTINGS CENTER) ---
             const updateAdblockBtn = document.getElementById("updateAdblockBtn");
+            const settingsUpdateAdblockBtn = document.getElementById("settingsUpdateAdblockBtn");
             const adblockIcon = document.getElementById("adblockIcon");
             const adblockLabel = document.getElementById("adblockLabel");
+            const spAdblockStatus = document.getElementById("spAdblockStatus");
 
-            if (updateAdblockBtn) {
-                updateAdblockBtn.addEventListener("click", async () => {
-                    updateAdblockBtn.disabled = true;
-                    adblockIcon.classList.add("spin");
-                    adblockLabel.textContent = "Updating...";
-                    try {
-                        const rulesCount = await invoke("force_update_adblock");
-                        const countText = rulesCount
-                            ? `Updated (${Math.round(rulesCount / 1000)}K)`
-                            : "Updated";
-                        adblockLabel.textContent = countText;
-                        showToast("Filter Adblock berhasil diperbarui");
-                    } catch (err) {
-                        adblockLabel.textContent = "Update Gagal";
-                        showToast("Gagal update Adblock: " + String(err));
-                    } finally {
-                        adblockIcon.classList.remove("spin");
-                        setTimeout(() => {
-                            updateAdblockBtn.disabled = false;
-                            adblockLabel.textContent = "Update Adblock";
-                        }, 3000);
+            async function runAdblockUpdate() {
+                if (updateAdblockBtn) updateAdblockBtn.disabled = true;
+                if (settingsUpdateAdblockBtn) {
+                    settingsUpdateAdblockBtn.disabled = true;
+                    settingsUpdateAdblockBtn.textContent = "Updating...";
+                }
+                if (adblockIcon) adblockIcon.classList.add("spin");
+                if (adblockLabel) adblockLabel.textContent = "Updating...";
+                try {
+                    const rulesCount = await invoke("force_update_adblock");
+                    const countText = rulesCount
+                        ? `Updated (${Math.round(rulesCount / 1000)}K)`
+                        : "Updated";
+                    if (adblockLabel) adblockLabel.textContent = countText;
+                    if (spAdblockStatus) {
+                        spAdblockStatus.textContent = rulesCount
+                            ? `Active filters updated (${rulesCount.toLocaleString()} rules).`
+                            : "Active filters updated successfully.";
                     }
-                });
+                    showToast("Adblock filters updated successfully");
+                } catch (err) {
+                    if (adblockLabel) adblockLabel.textContent = "Update Failed";
+                    if (spAdblockStatus) {
+                        spAdblockStatus.textContent = "Last update failed: " + String(err);
+                    }
+                    showToast("Adblock update failed: " + String(err));
+                } finally {
+                    if (adblockIcon) adblockIcon.classList.remove("spin");
+                    setTimeout(() => {
+                        if (updateAdblockBtn) updateAdblockBtn.disabled = false;
+                        if (adblockLabel) adblockLabel.textContent = "Update Adblock";
+                        if (settingsUpdateAdblockBtn) {
+                            settingsUpdateAdblockBtn.disabled = false;
+                            settingsUpdateAdblockBtn.textContent = "Update Adblock";
+                        }
+                    }, 3000);
+                }
             }
+
+            if (updateAdblockBtn) updateAdblockBtn.addEventListener("click", runAdblockUpdate);
+            if (settingsUpdateAdblockBtn) settingsUpdateAdblockBtn.addEventListener("click", runAdblockUpdate);
 
             // --- QUEUE MANAGEMENT ---
             function escapeHtml(str) {
@@ -2976,40 +3479,55 @@
                 });
             });
 
-            // Drawer Open / Close & Sub-tabs
-            const themeDrawer = document.getElementById("themeDrawer");
+            // Settings Center Tabs & Theme button routing (merged Appearance tab)
             const themeToggleBtn = document.getElementById("themeToggleBtn");
+            const appSettingsModal = document.getElementById("appSettingsModal");
+            const spDirtyBar = document.getElementById("spDirtyBar");
+            const SP_TAB_META = {
+                general: {
+                    title: "General & Playback",
+                    sub: "Audio defaults, song queue transitions, and YouTube search behavior.",
+                },
+                branding: {
+                    title: "Branding & Idle TV",
+                    sub: "Venue identity, idle welcome text, logo, and 16:9 background video.",
+                },
+                appearance: {
+                    title: "Appearance",
+                    sub: "Theme presets, accent color, glass effects, and custom textures.",
+                },
+                system: {
+                    title: "System & Updates",
+                    sub: "Server port, app updates, release notes, and AdBlock filters.",
+                },
+            };
 
-            function setDrawerOpen(open) {
-                themeDrawer.classList.toggle("open", open);
-                themeDrawer.setAttribute("aria-hidden", String(!open));
-                themeToggleBtn.classList.toggle("active", open);
+            function switchSettingsTab(tabId) {
+                const meta = SP_TAB_META[tabId] || SP_TAB_META.general;
+                document.querySelectorAll("[data-sp-tab]").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.spTab === tabId);
+                });
+                document.querySelectorAll("[data-sp-pane]").forEach((pane) => {
+                    pane.classList.toggle("active", pane.dataset.spPane === tabId);
+                });
+                const t = document.getElementById("spHeaderTitle");
+                const s = document.getElementById("spHeaderSub");
+                if (t) t.textContent = meta.title;
+                if (s) s.textContent = meta.sub;
             }
 
-            themeToggleBtn.addEventListener("click", () => {
-                setDrawerOpen(!themeDrawer.classList.contains("open"));
+            document.querySelectorAll("[data-sp-tab]").forEach((btn) => {
+                btn.addEventListener("click", () => switchSettingsTab(btn.dataset.spTab));
             });
-            document
-                .getElementById("closeDrawerBtn")
-                .addEventListener("click", () => setDrawerOpen(false));
-            document
-                .getElementById("doneDrawerBtn")
-                .addEventListener("click", () => setDrawerOpen(false));
 
-            document.querySelectorAll(".drawer-tab").forEach((tab) => {
-                tab.addEventListener("click", () => {
-                    document
-                        .querySelectorAll(".drawer-tab")
-                        .forEach((t) => t.classList.remove("active"));
-                    document
-                        .querySelectorAll(".tab-pane")
-                        .forEach((p) => p.classList.remove("active"));
-                    tab.classList.add("active");
-                    document.getElementById(tab.dataset.tab).classList.add("active");
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener("click", () => {
+                    switchSettingsTab("appearance");
+                    setAppSettingsOpen(true);
                 });
-            });
+            }
 
-            // Reset Default
+            // Reset Default Theme
             document.getElementById("resetThemeBtn").addEventListener("click", async () => {
                 if (hasTauri) {
                     try {
@@ -3026,24 +3544,86 @@
                 } catch (_) {}
                 applyThemeVars();
                 applyThemeAssetsFromPrefs();
-                showToast("Tema & aset dikembalikan ke default");
+                showToast("Theme & assets reset to default");
             });
 
-            // --- TV SCREEN & APP SETTINGS (Idle Video 16:9, Branding, Server) ---
-            const appSettingsModal = document.getElementById("appSettingsModal");
+            // --- UNIFIED SETTINGS CENTER (Smart Save) ---
+            const SP_FORM_IDS = [
+                "cfgVenueName",
+                "cfgRemoteTitle",
+                "cfgWelcomeTop",
+                "cfgWelcomeBottom",
+                "cfgCreditText",
+                "cfgPort",
+                "cfgDefaultVolume",
+                "cfgNextBannerSecs",
+                "cfgEndTriggerSecs",
+                "cfgDefaultSearch",
+            ];
+            let formBaseline = null;
+
+            function readConfigPayloadFromForm() {
+                const portVal = parseInt(document.getElementById("cfgPort").value, 10);
+                const volVal = parseInt(document.getElementById("cfgDefaultVolume").value, 10);
+                const nextVal = parseInt(document.getElementById("cfgNextBannerSecs").value, 10);
+                const endVal = parseInt(document.getElementById("cfgEndTriggerSecs").value, 10);
+                return {
+                    venue_name: document.getElementById("cfgVenueName").value,
+                    remote_title: document.getElementById("cfgRemoteTitle").value,
+                    welcome_top: document.getElementById("cfgWelcomeTop").value,
+                    welcome_bottom: document.getElementById("cfgWelcomeBottom").value,
+                    credit_text: document.getElementById("cfgCreditText").value,
+                    port: Number.isNaN(portVal) ? 3000 : portVal,
+                    default_volume: Number.isNaN(volVal) ? 100 : Math.min(100, Math.max(0, volVal)),
+                    next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
+                    end_trigger_secs: Number.isNaN(endVal) ? 5 : Math.min(30, Math.max(1, endVal)),
+                    default_search_query: document.getElementById("cfgDefaultSearch").value,
+                    dj_video_dir: document.getElementById("cfgDjVideoDir").value,
+                    append_karaoke_suffix: document.getElementById("cfgAppendKaraoke").checked,
+                    auto_check_update: document.getElementById("cfgAutoCheckUpdate").checked,
+                };
+            }
+
+            function snapshotFormBaseline() {
+                const snap = {};
+                SP_FORM_IDS.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) snap[id] = el.value;
+                });
+                formBaseline = snap;
+                if (spDirtyBar) spDirtyBar.classList.remove("visible");
+            }
+
+            function checkFormDirty() {
+                if (!formBaseline || !spDirtyBar) return;
+                const dirty = SP_FORM_IDS.some((id) => {
+                    const el = document.getElementById(id);
+                    return el && el.value !== formBaseline[id];
+                });
+                spDirtyBar.classList.toggle("visible", dirty);
+            }
+
+            SP_FORM_IDS.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener("input", checkFormDirty);
+            });
 
             function applyAppConfigToUi(cfg) {
                 if (!cfg) return;
                 appConfig = cfg;
                 const vName = (cfg.venue_name || "").trim();
                 document.title = vName ? vName + " - Control Station" : "Control Station";
-                document.getElementById("idleVideoStatus").textContent = cfg.idle_video
-                    ? "Status: Custom (" + cfg.idle_video + ")"
-                    : "Status: Default (bg.mp4)";
-                let logoText = "Logo Venue: Default (sendana-logo.png)";
-                if (cfg.venue_logo === "") logoText = "Logo Venue: Disembunyikan (kosong)";
-                else if (cfg.venue_logo) logoText = "Logo Venue: Custom (" + cfg.venue_logo + ")";
-                document.getElementById("venueLogoStatus").textContent = logoText;
+                const idleEl = document.getElementById("idleVideoStatus");
+                if (idleEl) {
+                    idleEl.textContent = cfg.idle_video
+                        ? "Custom (" + cfg.idle_video + ")"
+                        : "Default (Built-in stage)";
+                }
+                let logoText = "Default (sendana-logo.png)";
+                if (cfg.venue_logo === "") logoText = "Hidden";
+                else if (cfg.venue_logo) logoText = "Custom (" + cfg.venue_logo + ")";
+                const logoEl = document.getElementById("venueLogoStatus");
+                if (logoEl) logoEl.textContent = logoText;
             }
 
             function populateAppSettingsForm(cfg) {
@@ -3061,13 +3641,33 @@
                 document.getElementById("cfgDjVideoDir").value = cfg.dj_video_dir || "";
                 document.getElementById("cfgAppendKaraoke").checked = cfg.append_karaoke_suffix !== false;
                 document.getElementById("cfgAutoCheckUpdate").checked = cfg.auto_check_update !== false;
+                snapshotFormBaseline();
             }
 
             function setAppSettingsOpen(open) {
                 appSettingsOpen = open;
                 if (open && appConfig) populateAppSettingsForm(appConfig);
                 appSettingsModal.style.display = open ? "flex" : "none";
+                appSettingsModal.setAttribute("aria-hidden", String(!open));
                 syncBrowseBounds();
+            }
+
+            async function saveConfigPayload(toastMsg) {
+                const payload = readConfigPayloadFromForm();
+                if (payload.port < 1024 || payload.port > 65535) {
+                    showToast("Port must be between 1024 and 65535");
+                    return false;
+                }
+                try {
+                    const updated = await invoke("save_config", { newConfig: payload });
+                    applyAppConfigToUi(updated);
+                    snapshotFormBaseline();
+                    if (toastMsg) showToast(toastMsg);
+                    return true;
+                } catch (err) {
+                    showToast("Failed to save: " + String(err));
+                    return false;
+                }
             }
 
             document.getElementById("tvScreenBtn").addEventListener("click", async () => {
@@ -3079,54 +3679,35 @@
                 }
             });
 
-            document.getElementById("openAppSettingsBtn").addEventListener("click", () => setAppSettingsOpen(true));
-            document.getElementById("closeAppSettingsBtn").addEventListener("click", () => setAppSettingsOpen(false));
+            document.getElementById("openAppSettingsBtn").addEventListener("click", () => {
+                switchSettingsTab("general");
+                setAppSettingsOpen(true);
+            });
             document.getElementById("closeAppSettingsTop").addEventListener("click", () => setAppSettingsOpen(false));
+            document.getElementById("closeAppSettingsBtn").addEventListener("click", () => {
+                if (appConfig) populateAppSettingsForm(appConfig);
+                showToast("Changes discarded");
+            });
+            document.getElementById("saveAppSettingsBtn").addEventListener("click", () => {
+                saveConfigPayload("Settings saved");
+            });
 
-            document.getElementById("saveAppSettingsBtn").addEventListener("click", async () => {
-                const portVal = parseInt(document.getElementById("cfgPort").value, 10);
-                const volVal = parseInt(document.getElementById("cfgDefaultVolume").value, 10);
-                const nextVal = parseInt(document.getElementById("cfgNextBannerSecs").value, 10);
-                const endVal = parseInt(document.getElementById("cfgEndTriggerSecs").value, 10);
-                if (Number.isNaN(portVal) || portVal < 1024 || portVal > 65535) {
-                    showToast("Port harus antara 1024 dan 65535");
-                    return;
-                }
-                const payload = {
-                    venue_name: document.getElementById("cfgVenueName").value,
-                    remote_title: document.getElementById("cfgRemoteTitle").value,
-                    welcome_top: document.getElementById("cfgWelcomeTop").value,
-                    welcome_bottom: document.getElementById("cfgWelcomeBottom").value,
-                    credit_text: document.getElementById("cfgCreditText").value,
-                    port: portVal,
-                    default_volume: Number.isNaN(volVal) ? 100 : Math.min(100, Math.max(0, volVal)),
-                    next_banner_secs: Number.isNaN(nextVal) ? 90 : Math.min(600, Math.max(0, nextVal)),
-                    end_trigger_secs: Number.isNaN(endVal) ? 5 : Math.min(30, Math.max(1, endVal)),
-                    default_search_query: document.getElementById("cfgDefaultSearch").value,
-                    dj_video_dir: document.getElementById("cfgDjVideoDir").value,
-                    append_karaoke_suffix: document.getElementById("cfgAppendKaraoke").checked,
-                    auto_check_update: document.getElementById("cfgAutoCheckUpdate").checked,
-                };
-                try {
-                    const updated = await invoke("save_config", { newConfig: payload });
-                    applyAppConfigToUi(updated);
-                    showToast("Pengaturan disimpan");
-                } catch (err) {
-                    showToast("Gagal menyimpan: " + String(err));
-                }
+            // Auto-save toggles immediately (Smart Save)
+            document.getElementById("cfgAppendKaraoke").addEventListener("change", () => {
+                if (hasTauri && appConfig) saveConfigPayload("Search preference updated");
+            });
+            document.getElementById("cfgAutoCheckUpdate").addEventListener("change", () => {
+                if (hasTauri && appConfig) saveConfigPayload("Update preference saved");
             });
 
             async function uploadAppMedia(inputId, endpoint, btnId) {
                 const input = document.getElementById(inputId);
                 const btn = document.getElementById(btnId);
                 const file = input.files && input.files[0];
-                if (!file) {
-                    showToast("Pilih file terlebih dahulu");
-                    return;
-                }
+                if (!file) return;
                 const ext = (file.name.split(".").pop() || "").toLowerCase();
-                btn.disabled = true;
-                showToast("Mengunggah " + file.name + "...");
+                if (btn) btn.style.pointerEvents = "none";
+                showToast("Uploading " + file.name + "...");
                 try {
                     const res = await fetch("http://127.0.0.1:" + appServerPort + endpoint, {
                         method: "POST",
@@ -3137,42 +3718,43 @@
                     if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
                     if (data.config) applyAppConfigToUi(data.config);
                     input.value = "";
-                    showToast("Upload berhasil dan langsung diterapkan");
+                    showToast("Upload complete and applied");
                 } catch (err) {
-                    showToast("Upload gagal: " + String(err.message || err));
+                    showToast("Upload failed: " + String(err.message || err));
                 } finally {
-                    btn.disabled = false;
+                    if (btn) btn.style.pointerEvents = "";
                 }
             }
 
-            document.getElementById("uploadIdleVideoBtn").addEventListener("click", () => {
+            // 1-click upload on file selection
+            document.getElementById("idleVideoInput").addEventListener("change", () => {
                 uploadAppMedia("idleVideoInput", "/internal/upload-idle-video", "uploadIdleVideoBtn");
             });
             document.getElementById("resetIdleVideoBtn").addEventListener("click", async () => {
                 try {
                     applyAppConfigToUi(await invoke("reset_idle_video"));
-                    showToast("Video idle dikembalikan ke default (bg.mp4)");
+                    showToast("Idle video reset to default");
                 } catch (err) {
-                    showToast("Gagal reset video: " + String(err));
+                    showToast("Failed to reset video: " + String(err));
                 }
             });
-            document.getElementById("uploadVenueLogoBtn").addEventListener("click", () => {
+            document.getElementById("venueLogoInput").addEventListener("change", () => {
                 uploadAppMedia("venueLogoInput", "/internal/upload-venue-logo", "uploadVenueLogoBtn");
             });
             document.getElementById("hideVenueLogoBtn").addEventListener("click", async () => {
                 try {
                     applyAppConfigToUi(await invoke("set_venue_logo_mode", { mode: "none" }));
-                    showToast("Logo venue disembunyikan");
+                    showToast("Venue logo hidden");
                 } catch (err) {
-                    showToast("Gagal menyembunyikan logo: " + String(err));
+                    showToast("Failed to hide logo: " + String(err));
                 }
             });
             document.getElementById("resetVenueLogoBtn").addEventListener("click", async () => {
                 try {
                     applyAppConfigToUi(await invoke("set_venue_logo_mode", { mode: "default" }));
-                    showToast("Logo venue dikembalikan ke default");
+                    showToast("Venue logo reset to default");
                 } catch (err) {
-                    showToast("Gagal reset logo: " + String(err));
+                    showToast("Failed to reset logo: " + String(err));
                 }
             });
 
@@ -3195,9 +3777,9 @@
 
             function formatSpeedLabel(val) {
                 const n = Number(val) || 5;
-                if (n <= 3) return `Lambat (${n})`;
-                if (n <= 7) return `Sedang (${n})`;
-                return `Cepat (${n})`;
+                if (n <= 3) return `Slow (${n})`;
+                if (n <= 7) return `Medium (${n})`;
+                return `Fast (${n})`;
             }
 
             function updateCtrlDjCardState() {
@@ -3206,7 +3788,7 @@
                 const pill = document.getElementById("djStatusPill");
                 if (card) card.classList.toggle("dj-active", active);
                 if (pill) {
-                    pill.textContent = active ? "AKTIF" : "NONAKTIF";
+                    pill.textContent = active ? "ON" : "OFF";
                     pill.classList.toggle("on", active);
                 }
             }
@@ -3328,7 +3910,7 @@
                 updateCtrlDjCardState();
                 updateCtrlTextPreview();
                 const lbl = document.getElementById("djVisualBtnLabel");
-                if (lbl) lbl.textContent = stageVisual.djMode ? "DJ: ON" : "DJ & Teks";
+                if (lbl) lbl.textContent = stageVisual.djMode ? "DJ: ON" : "DJ & TV Text";
             }
 
             async function refreshDjVideoOptions() {
@@ -3338,7 +3920,7 @@
                     const sel = document.getElementById("djVideoSelect");
                     const cur = stageVisual.video || "";
                     sel.innerHTML =
-                        '<option value="">Video Idle Bawaan</option>' +
+                        '<option value="">Default Idle Video</option>' +
                         (Array.isArray(list) ? list : [])
                             .map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
                             .join("");
@@ -3349,6 +3931,7 @@
             function setDjVisualOpen(open) {
                 appSettingsOpen = open;
                 if (open) {
+                    if (appConfig) document.getElementById("cfgDjVideoDir").value = appConfig.dj_video_dir || "";
                     refreshDjVideoOptions();
                     syncDjVisualUi(stageVisual);
                 }
@@ -3361,7 +3944,11 @@
             document.getElementById("closeDjVisualX").addEventListener("click", () => setDjVisualOpen(false));
             document.getElementById("refreshDjVideosBtn").addEventListener("click", async () => {
                 await refreshDjVideoOptions();
-                showToast("Daftar video DJ diperbarui");
+                showToast("DJ video list refreshed");
+            });
+            document.getElementById("saveDjDirBtn").addEventListener("click", async () => {
+                const ok = await saveConfigPayload("DJ video folder saved");
+                if (ok) await refreshDjVideoOptions();
             });
 
             async function pushDjVisualFromForm(override = {}) {
@@ -3394,12 +3981,12 @@
                     document.getElementById("vtModeSelect").value = "marquee";
                 }
                 await pushDjVisualFromForm({ textMode: mode });
-                showToast("Tampilan TV diperbarui");
+                showToast("TV display updated");
             });
             document.getElementById("clearVtTextBtn").addEventListener("click", async () => {
                 document.getElementById("vtModeSelect").value = "off";
                 await pushDjVisualFromForm({ textMode: "off" });
-                showToast("Teks di layar TV dimatikan");
+                showToast("TV text overlay turned off");
             });
             listen("visual-updated", (e) => syncDjVisualUi(e.payload));
 
@@ -3409,50 +3996,68 @@
                 const manualBtn = document.getElementById("manualCheckUpdateBtn");
                 if (manual && manualBtn) {
                     manualBtn.disabled = true;
-                    manualBtn.textContent = "Memeriksa...";
+                    manualBtn.textContent = "Checking...";
                 }
                 try {
                     const info = await invoke("check_app_update");
+                    const verBadge = document.getElementById("spUpdateBadge");
+                    const sideVer = document.getElementById("spSidebarVersion");
+                    if (info && info.currentVersion) {
+                        if (sideVer) sideVer.textContent = "v" + info.currentVersion;
+                        if (verBadge && !info.available) verBadge.textContent = "v" + info.currentVersion + " · Up to date";
+                    }
+                    const notesWrap = document.getElementById("spReleaseNotesWrap");
+                    const notesTitle = document.getElementById("spReleaseNotesTitle");
+                    const notesBody = document.getElementById("spReleaseNotesBody");
+                    const changelogText = (info && info.changelog ? info.changelog : "").trim();
                     if (info && info.available && info.downloadUrl) {
+                        if (verBadge) verBadge.textContent = "Update v" + info.latestVersion + " available";
+                        if (notesWrap && notesBody && changelogText) {
+                            if (notesTitle) notesTitle.textContent = "Release Notes — v" + info.latestVersion;
+                            notesBody.textContent = changelogText;
+                            notesWrap.style.display = "block";
+                        }
                         const btn = document.getElementById("appUpdateBtn");
                         const lbl = document.getElementById("appUpdateLabel");
                         lbl.textContent = "Update v" + info.latestVersion;
-                        const changelogText = (info.changelog || "").trim();
                         btn.title = changelogText
                             ? "Update v" + info.latestVersion + "\n" + changelogText
-                            : "Update aplikasi Sendana Karaoke Pro v" + info.latestVersion;
+                            : "Update Sendana Karaoke Pro v" + info.latestVersion;
                         btn.style.display = "";
                         btn.onclick = async () => {
                             if (btn.disabled) return;
                             btn.disabled = true;
-                            lbl.textContent = "Mengunduh...";
-                            showToast("Mengunduh installer v" + info.latestVersion + "...");
+                            lbl.textContent = "Downloading...";
+                            showToast("Downloading installer v" + info.latestVersion + "...");
                             try {
                                 await invoke("install_app_update", { downloadUrl: info.downloadUrl });
-                                lbl.textContent = "Memasang...";
+                                lbl.textContent = "Installing...";
                             } catch (err) {
                                 btn.disabled = false;
                                 lbl.textContent = "Update v" + info.latestVersion;
-                                showToast("Gagal update: " + String(err));
+                                showToast("Update failed: " + String(err));
                             }
                         };
                         if (manual) {
                             const shortLog = changelogText.split("\n").find((l) => l.trim()) || "";
                             showToast(
                                 shortLog
-                                    ? "Versi baru v" + info.latestVersion + ": " + shortLog.trim().slice(0, 110)
-                                    : "Versi baru v" + info.latestVersion + " tersedia! Klik tombol Update di atas."
+                                    ? "Update v" + info.latestVersion + ": " + shortLog.trim().slice(0, 110)
+                                    : "Version v" + info.latestVersion + " is available! Click Update."
                             );
                         }
-                    } else if (manual) {
-                        showToast("Aplikasi sudah versi terbaru (v" + (info?.currentVersion || "2.1.0") + ")");
+                    } else {
+                        if (notesWrap) notesWrap.style.display = "none";
+                        if (manual) {
+                            showToast("You are on the latest version (v" + (info?.currentVersion || "2.3.0") + ")");
+                        }
                     }
                 } catch (err) {
-                    if (manual) showToast("Gagal cek update: " + String(err));
+                    if (manual) showToast("Update check failed: " + String(err));
                 } finally {
                     if (manual && manualBtn) {
                         manualBtn.disabled = false;
-                        manualBtn.textContent = "Cek Update Sekarang";
+                        manualBtn.textContent = "Check for Updates";
                     }
                 }
             }

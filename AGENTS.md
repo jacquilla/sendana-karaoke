@@ -35,6 +35,7 @@
   3. **Lean Installer Budget (~4–5 MB)**: Dilarang menambah crate/font/video/asset besar atau runtime JS berat tanpa persetujuan eksplisit Bang Jacq.
   4. **LAN & Path Safety**: Endpoint upload/media/folder di `server.rs` wajib memvalidasi path & ekstensi (anti path-traversal), dan `src-tauri/capabilities/default.json` tidak boleh dilonggarkan sembarangan.
   5. **No Silent Syntax Break in Vanilla HTML**: Karena `ui/*.html` dan `public/remote.html` tidak memakai bundler, setiap perubahan `<script>` wajib lolos parser JS di `npm run gate:fast`.
+  6. **English-Only Settings UI SSOT**: Seluruh UI Settings Center, Appearance, dan DJ & TV Text modal di `ui/controller.html` wajib memakai **Bahasa Inggris** yang standar & familiar dengan gaya **Spotify Dark + Green** (`#121212` / `#181818` / `#1db954`, touch-friendly min `36–40px`).
 - **Execution Gates (Wajib Sebelum Commit)**:
   ```bash
   npm run gate                                      # Full local gate: secret/conflict guard + HTML JS syntax + cargo test

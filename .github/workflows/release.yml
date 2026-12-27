@@ -45,6 +45,6 @@ jobs:
           if (-not $installer) { throw "Installer .exe not found!" }
           gh release view "$env:TAG_NAME" *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "$env:TAG_NAME" --title "$env:TAG_NAME" --generate-notes
+            gh release create "$env:TAG_NAME" --title "Sendana Karaoke Pro $env:TAG_NAME" --generate-notes
           }
           gh release upload "$env:TAG_NAME" "$($installer.FullName)" --clobber

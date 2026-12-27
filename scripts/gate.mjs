@@ -101,24 +101,61 @@ let hasFailure = false;
   }
 }
 
-// 2b. DJ & TV Text Decoupling Contract Guard
+// 2b. DJ & TV Text Decoupling + Media Preview & Perf Contract Guard
 {
   const contractErrors = [];
-  for (const rel of ["ui/controller.html", "public/remote.html"]) {
-    const html = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  const controllerHtml = fs.readFileSync(path.join(ROOT, "ui/controller.html"), "utf8");
+  const remoteHtml = fs.readFileSync(path.join(ROOT, "public/remote.html"), "utf8");
+  for (const [rel, html] of [["ui/controller.html", controllerHtml], ["public/remote.html", remoteHtml]]) {
     if (/if\s*\(\s*txt\s*&&\s*mode\s*===\s*["']off["']\s*\)/.test(html)) {
       contractErrors.push(`${rel}: forbidden auto-force textMode="marquee" detected`);
+    }
+  }
+  const requiredPreviewIds = [
+    "venueLogoPreviewImg",
+    "idleVideoPreview",
+    "djVideoPreview",
+    "previewBg",
+    "previewDeck",
+    "previewLogo",
+  ];
+  for (const id of requiredPreviewIds) {
+    if (!controllerHtml.includes(`id="${id}"`)) {
+      contractErrors.push(`ui/controller.html: missing media preview element #${id}`);
+    }
+  }
+  for (const vidId of ["idleVideoPreview", "djVideoPreview"]) {
+    const tagMatch = controllerHtml.match(new RegExp(`<video[^>]*id="${vidId}"[^>]*>`, "i"));
+    if (!tagMatch) {
+      contractErrors.push(`ui/controller.html: missing <video id="${vidId}">`);
+    } else {
+      if (/\bautoplay\b/i.test(tagMatch[0])) {
+        contractErrors.push(`ui/controller.html: #${vidId} must not autoplay`);
+      }
+      if (!/preload="metadata"/i.test(tagMatch[0])) {
+        contractErrors.push(`ui/controller.html: #${vidId} must use preload="metadata"`);
+      }
     }
   }
   const playerHtml = fs.readFileSync(path.join(ROOT, "ui/player.html"), "utf8");
   if (!playerHtml.includes("idleWelcomeTop") || !playerHtml.includes("idleWelcomeBottom") || !playerHtml.includes("idleCreditText")) {
     contractErrors.push("ui/player.html: missing idle branding elements");
   }
+  if (!playerHtml.includes("startSeamlessLoop") || !playerHtml.includes("stopSeamlessLoop")) {
+    contractErrors.push("ui/player.html: missing rAF idle pause helpers (startSeamlessLoop/stopSeamlessLoop)");
+  }
+  const logoPath = path.join(ROOT, "public/sendana-logo.png");
+  if (fs.existsSync(logoPath)) {
+    const logoBytes = fs.statSync(logoPath).size;
+    if (logoBytes > 300 * 1024) {
+      contractErrors.push(`public/sendana-logo.png exceeds 300 KB budget (${Math.round(logoBytes / 1024)} KB)`);
+    }
+  }
   if (contractErrors.length > 0) {
     hasFailure = true;
-    results.push(["DJ/Text & Idle Contract Guard", "FAIL", contractErrors.join("; ")]);
+    results.push(["UI & Media Contract Guard", "FAIL", contractErrors.join("; ")]);
   } else {
-    results.push(["DJ/Text & Idle Contract Guard", "PASS", "No auto-force textMode; idle branding wired"]);
+    results.push(["UI & Media Contract Guard", "PASS", "6 media previews (no autoplay), rAF idle guard, logo <= 300 KB"]);
   }
 }
 

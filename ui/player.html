@@ -301,6 +301,20 @@
             let standbyVid = vidB;
             let currentVideoUrl = "";
             let swapping = false;
+            let seamlessRafId = null;
+
+            function stopSeamlessLoop() {
+                if (seamlessRafId !== null) {
+                    cancelAnimationFrame(seamlessRafId);
+                    seamlessRafId = null;
+                }
+            }
+
+            function startSeamlessLoop() {
+                if (seamlessRafId === null && shouldShowStageVideo() && currentVideoUrl) {
+                    seamlessRafId = requestAnimationFrame(tickSeamlessLoop);
+                }
+            }
 
             function enforceMuted(v) {
                 v.muted = true;
@@ -319,6 +333,7 @@
                 currentVideoUrl = url;
                 swapping = false;
                 if (!url) {
+                    stopSeamlessLoop();
                     [vidA, vidB].forEach((v) => {
                         v.pause();
                         v.removeAttribute("src");
@@ -339,6 +354,7 @@
                 enforceMuted(vidB);
                 if (shouldShowStageVideo()) {
                     vidA.play().catch(() => {});
+                    startSeamlessLoop();
                 }
             }
 
@@ -369,15 +385,19 @@
                 if (show && currentVideoUrl) {
                     enforceMuted(activeVid);
                     activeVid.play().catch(() => {});
+                    startSeamlessLoop();
                 } else {
+                    stopSeamlessLoop();
                     vidA.pause();
                     vidB.pause();
                 }
             }
 
-            // Gapless loop monitor: pre-starts standby buffer ~0.18s before end
+            // WHY: Only schedule rAF while stage video is actively visible; prevents 60-120Hz wakeups during YouTube playback or default idle stage.
             function tickSeamlessLoop() {
-                if (shouldShowStageVideo() && currentVideoUrl && !swapping) {
+                seamlessRafId = null;
+                if (!shouldShowStageVideo() || !currentVideoUrl) return;
+                if (!swapping) {
                     const dur = activeVid.duration;
                     const cur = activeVid.currentTime;
                     if (Number.isFinite(dur) && dur > 0.4 && dur - cur <= 0.18) {
@@ -402,9 +422,8 @@
                         });
                     }
                 }
-                requestAnimationFrame(tickSeamlessLoop);
+                seamlessRafId = requestAnimationFrame(tickSeamlessLoop);
             }
-            requestAnimationFrame(tickSeamlessLoop);
 
             function resolveDesiredVideoUrl() {
                 if (!apiBase) return "";

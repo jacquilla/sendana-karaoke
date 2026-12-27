@@ -918,21 +918,119 @@
             .asset-actions {
                 display: flex;
                 align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .media-preview-row {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                flex-wrap: wrap;
+            }
+
+            .media-preview-controls {
+                flex: 1;
+                min-width: 200px;
+                display: flex;
+                flex-direction: column;
                 gap: 8px;
             }
 
-            .asset-preview {
-                width: 48px;
-                height: 30px;
-                border-radius: 6px;
-                background: rgba(0, 0, 0, 0.45);
-                border: 1px solid rgba(255, 255, 255, 0.1);
+            .media-preview-box {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                border-radius: 8px;
+                background: #121212;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                flex-shrink: 0;
+            }
+
+            .media-preview-box.ratio-16x9 {
+                width: 168px;
+                aspect-ratio: 16 / 9;
+            }
+
+            .media-preview-box.ratio-logo {
+                width: 120px;
+                height: 68px;
+                background-color: #161616;
+                background-image:
+                    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+                    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+                background-size: 14px 14px;
+                background-position: 0 0, 7px 7px;
+            }
+
+            .media-preview-box.ratio-deck {
+                width: 168px;
+                height: 52px;
+            }
+
+            .media-preview-img,
+            .media-preview-video {
+                width: 100%;
+                height: 100%;
+                display: none;
+                pointer-events: none;
+            }
+
+            .media-preview-img.cover,
+            .media-preview-video {
                 object-fit: cover;
+            }
+
+            .media-preview-img.contain {
+                object-fit: contain;
+                padding: 6px;
+            }
+
+            .media-preview-img.visible,
+            .media-preview-video.visible {
+                display: block;
+            }
+
+            .media-preview-placeholder {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                padding: 6px 8px;
+                text-align: center;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #8c8c8c;
+                line-height: 1.25;
+                user-select: none;
+            }
+
+            .media-preview-placeholder.hidden {
                 display: none;
             }
 
-            .asset-preview.visible {
-                display: block;
+            .media-preview-badge {
+                position: absolute;
+                right: 6px;
+                bottom: 6px;
+                padding: 2px 6px;
+                border-radius: 4px;
+                background: rgba(0, 0, 0, 0.75);
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                color: #e5e5e5;
+                font-size: 9.5px;
+                font-weight: 700;
+                letter-spacing: 0.4px;
+                text-transform: uppercase;
+                pointer-events: none;
+                display: none;
+            }
+
+            .media-preview-badge.visible {
+                display: inline-block;
             }
 
             .upload-btn {
@@ -2333,14 +2431,22 @@
                                     </div>
                                     <span id="venueLogoStatus" class="sp-status-text">Default (sendana-logo.png)</span>
                                 </div>
-                                <div class="sp-btn-row">
-                                    <label class="sp-btn-secondary" for="venueLogoInput" id="uploadVenueLogoBtn">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                        <span>Upload Logo</span>
-                                    </label>
-                                    <input type="file" id="venueLogoInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                                    <button type="button" id="hideVenueLogoBtn" class="sp-btn-secondary">Hide Logo</button>
-                                    <button type="button" id="resetVenueLogoBtn" class="sp-btn-secondary">Reset Default</button>
+                                <div class="media-preview-row">
+                                    <div class="media-preview-box ratio-logo" id="venueLogoPreviewBox">
+                                        <img id="venueLogoPreviewImg" class="media-preview-img contain" alt="Venue logo preview" />
+                                        <span id="venueLogoPreviewEmpty" class="media-preview-placeholder">No logo</span>
+                                    </div>
+                                    <div class="media-preview-controls">
+                                        <div class="sp-btn-row">
+                                            <label class="sp-btn-secondary" for="venueLogoInput" id="uploadVenueLogoBtn">
+                                                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                                <span>Upload Logo</span>
+                                            </label>
+                                            <input type="file" id="venueLogoInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                                            <button type="button" id="hideVenueLogoBtn" class="sp-btn-secondary">Hide Logo</button>
+                                            <button type="button" id="resetVenueLogoBtn" class="sp-btn-secondary">Reset Default</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:10px;">
                                     <label style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
@@ -2362,13 +2468,22 @@
                                     </div>
                                     <span id="idleVideoStatus" class="sp-status-text">Default (Built-in stage)</span>
                                 </div>
-                                <div class="sp-btn-row">
-                                    <label class="sp-btn-secondary" for="idleVideoInput" id="uploadIdleVideoBtn">
-                                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                        <span>Upload Video</span>
-                                    </label>
-                                    <input type="file" id="idleVideoInput" accept="video/mp4,video/webm,video/quicktime,.m4v" hidden />
-                                    <button type="button" id="resetIdleVideoBtn" class="sp-btn-secondary">Reset Default</button>
+                                <div class="media-preview-row">
+                                    <div class="media-preview-box ratio-16x9" id="idleVideoPreviewBox">
+                                        <video id="idleVideoPreview" class="media-preview-video" muted playsinline preload="metadata"></video>
+                                        <span id="idleVideoPreviewBadge" class="media-preview-badge">VIDEO</span>
+                                        <span id="idleVideoPreviewEmpty" class="media-preview-placeholder">Default stage</span>
+                                    </div>
+                                    <div class="media-preview-controls">
+                                        <div class="sp-btn-row">
+                                            <label class="sp-btn-secondary" for="idleVideoInput" id="uploadIdleVideoBtn">
+                                                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                                <span>Upload Video</span>
+                                            </label>
+                                            <input type="file" id="idleVideoInput" accept="video/mp4,video/webm,video/quicktime,.m4v" hidden />
+                                            <button type="button" id="resetIdleVideoBtn" class="sp-btn-secondary">Reset Default</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -2420,7 +2535,10 @@
                                     <div class="asset-head"><span class="asset-name">Background Wallpaper</span></div>
                                     <div class="asset-spec">Recommended: <strong>1920 &times; 1080 px (16:9)</strong> &middot; PNG / JPG / WebP / GIF (max 10 MB)</div>
                                     <div class="asset-actions">
-                                        <img id="previewBg" class="asset-preview" alt="Wallpaper preview" />
+                                        <div class="media-preview-box ratio-16x9">
+                                            <img id="previewBg" class="media-preview-img cover" alt="Wallpaper preview" />
+                                            <span id="previewBgEmpty" class="media-preview-placeholder">No wallpaper</span>
+                                        </div>
                                         <label class="upload-btn">
                                             <span>Choose Image</span>
                                             <input type="file" id="uploadBg" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
@@ -2438,7 +2556,10 @@
                                     <div class="asset-head"><span class="asset-name">Controls Deck Texture</span></div>
                                     <div class="asset-spec">Recommended: <strong>1200 &times; 160 px</strong> &middot; PNG / JPG / WebP / GIF (max 10 MB)</div>
                                     <div class="asset-actions">
-                                        <img id="previewDeck" class="asset-preview" alt="Deck texture preview" />
+                                        <div class="media-preview-box ratio-deck">
+                                            <img id="previewDeck" class="media-preview-img cover" alt="Deck texture preview" />
+                                            <span id="previewDeckEmpty" class="media-preview-placeholder">No texture</span>
+                                        </div>
                                         <label class="upload-btn">
                                             <span>Choose Texture</span>
                                             <input type="file" id="uploadDeck" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
@@ -2451,7 +2572,10 @@
                                     <div class="asset-head"><span class="asset-name">Custom Footer Logo</span></div>
                                     <div class="asset-spec">Recommended: <strong>240 &times; 64 px</strong> &middot; Transparent PNG / WebP / JPG / GIF (max 10 MB)</div>
                                     <div class="asset-actions">
-                                        <img id="previewLogo" class="asset-preview" alt="Footer logo preview" />
+                                        <div class="media-preview-box ratio-logo">
+                                            <img id="previewLogo" class="media-preview-img contain" alt="Footer logo preview" />
+                                            <span id="previewLogoEmpty" class="media-preview-placeholder">No logo</span>
+                                        </div>
                                         <label class="upload-btn">
                                             <span>Choose Logo</span>
                                             <input type="file" id="uploadLogo" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" hidden />
@@ -2578,9 +2702,19 @@
                                 <span>Background DJ Video</span>
                                 <button type="button" id="refreshDjVideosBtn" class="dj-btn-ghost" style="min-height:30px; padding:4px 12px; font-size:11.5px;">Refresh</button>
                             </div>
-                            <select id="djVideoSelect" class="dj-select">
-                                <option value="">Default Idle Video</option>
-                            </select>
+                            <div class="media-preview-row">
+                                <div class="media-preview-box ratio-16x9" id="djVideoPreviewBox">
+                                    <video id="djVideoPreview" class="media-preview-video" muted playsinline preload="metadata"></video>
+                                    <span id="djVideoPreviewBadge" class="media-preview-badge">VIDEO</span>
+                                    <span id="djVideoPreviewEmpty" class="media-preview-placeholder">Default stage</span>
+                                </div>
+                                <div class="media-preview-controls">
+                                    <select id="djVideoSelect" class="dj-select">
+                                        <option value="">Default Idle Video</option>
+                                    </select>
+                                    <span style="font-size:11px; color:#8c8c8c; line-height:1.35;">Static thumbnail preview (does not autoplay).</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div style="display:flex; flex-direction:column; gap:6px;">
@@ -3554,56 +3688,159 @@
                 });
             }
 
+            function setImagePreview(imgEl, emptyEl, url, emptyText) {
+                if (!imgEl || !emptyEl) return;
+                const nextUrl = url || "";
+                if (!nextUrl) {
+                    delete imgEl.dataset.imgUrl;
+                    imgEl.dataset.reqId = String((Number(imgEl.dataset.reqId) || 0) + 1);
+                    imgEl.onload = null;
+                    imgEl.onerror = null;
+                    imgEl.removeAttribute("src");
+                    imgEl.classList.remove("visible");
+                    emptyEl.textContent = emptyText;
+                    emptyEl.classList.remove("hidden");
+                    return;
+                }
+                if (imgEl.dataset.imgUrl === nextUrl && imgEl.classList.contains("visible")) {
+                    return;
+                }
+                const reqId = String((Number(imgEl.dataset.reqId) || 0) + 1);
+                imgEl.dataset.reqId = reqId;
+                imgEl.dataset.imgUrl = nextUrl;
+                imgEl.classList.remove("visible");
+                emptyEl.textContent = "Loading...";
+                emptyEl.classList.remove("hidden");
+                imgEl.onload = () => {
+                    if (imgEl.dataset.reqId !== reqId) return;
+                    imgEl.classList.add("visible");
+                    emptyEl.classList.add("hidden");
+                };
+                imgEl.onerror = () => {
+                    if (imgEl.dataset.reqId !== reqId) return;
+                    imgEl.classList.remove("visible");
+                    emptyEl.textContent = "Preview unavailable";
+                    emptyEl.classList.remove("hidden");
+                };
+                imgEl.src = nextUrl;
+            }
+
+            // WHY: Static thumbnail via preload="metadata" + #t=0.5 avoids autoplay CPU/GPU load and extra codecs/ffmpeg binaries.
+            function setVideoThumbPreview(videoEl, badgeEl, emptyEl, url, emptyText) {
+                if (!videoEl || !emptyEl) return;
+                const nextUrl = url || "";
+                if (!nextUrl) {
+                    delete videoEl.dataset.thumbUrl;
+                    videoEl.dataset.reqId = String((Number(videoEl.dataset.reqId) || 0) + 1);
+                    videoEl.onloadedmetadata = null;
+                    videoEl.onloadeddata = null;
+                    videoEl.onseeked = null;
+                    videoEl.onerror = null;
+                    videoEl.pause();
+                    videoEl.removeAttribute("src");
+                    videoEl.load();
+                    videoEl.classList.remove("visible");
+                    if (badgeEl) badgeEl.classList.remove("visible");
+                    emptyEl.textContent = emptyText;
+                    emptyEl.classList.remove("hidden");
+                    return;
+                }
+                if (videoEl.dataset.thumbUrl === nextUrl && videoEl.classList.contains("visible")) {
+                    return;
+                }
+                const reqId = String((Number(videoEl.dataset.reqId) || 0) + 1);
+                videoEl.dataset.reqId = reqId;
+                videoEl.dataset.thumbUrl = nextUrl;
+                videoEl.muted = true;
+                videoEl.playsInline = true;
+                videoEl.preload = "metadata";
+                videoEl.classList.remove("visible");
+                if (badgeEl) badgeEl.classList.remove("visible");
+                emptyEl.textContent = "Loading preview...";
+                emptyEl.classList.remove("hidden");
+
+                const showFrame = () => {
+                    if (videoEl.dataset.reqId !== reqId) return;
+                    videoEl.pause();
+                    videoEl.classList.add("visible");
+                    if (badgeEl) badgeEl.classList.add("visible");
+                    emptyEl.classList.add("hidden");
+                };
+
+                videoEl.onloadedmetadata = () => {
+                    if (videoEl.dataset.reqId !== reqId) return;
+                    if (Number.isFinite(videoEl.duration) && videoEl.duration > 0 && videoEl.duration < 0.5) {
+                        try {
+                            videoEl.currentTime = Math.min(0.1, videoEl.duration / 2);
+                        } catch (_) {}
+                    }
+                };
+                videoEl.onloadeddata = showFrame;
+                videoEl.onseeked = showFrame;
+                videoEl.onerror = () => {
+                    if (videoEl.dataset.reqId !== reqId) return;
+                    videoEl.classList.remove("visible");
+                    if (badgeEl) badgeEl.classList.remove("visible");
+                    emptyEl.textContent = "Preview unavailable";
+                    emptyEl.classList.remove("hidden");
+                };
+                videoEl.src = nextUrl.includes("#") ? nextUrl : `${nextUrl}#t=0.5`;
+                videoEl.load();
+            }
+
             function applyAssetUrlToUI(key, url) {
                 if (key === "bg") {
                     const bgLayer = document.getElementById("bgLayer");
                     const bgOverlay = document.getElementById("bgOverlay");
-                    const preview = document.getElementById("previewBg");
                     if (url) {
                         bgLayer.style.backgroundImage = `url("${url}")`;
                         bgOverlay.classList.add("active");
-                        preview.src = url;
-                        preview.classList.add("visible");
                     } else {
                         bgLayer.style.backgroundImage = "";
                         bgOverlay.classList.remove("active");
-                        preview.removeAttribute("src");
-                        preview.classList.remove("visible");
                     }
+                    setImagePreview(
+                        document.getElementById("previewBg"),
+                        document.getElementById("previewBgEmpty"),
+                        url,
+                        "No wallpaper",
+                    );
                 } else if (key === "deck") {
                     const deck = document.getElementById("controlsDeck");
-                    const preview = document.getElementById("previewDeck");
                     if (url) {
                         document.documentElement.style.setProperty(
                             "--deck-bg-image",
                             `url("${url}")`,
                         );
                         deck.classList.add("has-texture");
-                        preview.src = url;
-                        preview.classList.add("visible");
                     } else {
                         document.documentElement.style.setProperty(
                             "--deck-bg-image",
                             "none",
                         );
                         deck.classList.remove("has-texture");
-                        preview.removeAttribute("src");
-                        preview.classList.remove("visible");
                     }
+                    setImagePreview(
+                        document.getElementById("previewDeck"),
+                        document.getElementById("previewDeckEmpty"),
+                        url,
+                        "No texture",
+                    );
                 } else if (key === "logo") {
                     const logoImg = document.getElementById("customLogoImg");
-                    const preview = document.getElementById("previewLogo");
                     if (url) {
                         logoImg.src = url;
                         logoImg.classList.add("visible");
-                        preview.src = url;
-                        preview.classList.add("visible");
                     } else {
                         logoImg.removeAttribute("src");
                         logoImg.classList.remove("visible");
-                        preview.removeAttribute("src");
-                        preview.classList.remove("visible");
                     }
+                    setImagePreview(
+                        document.getElementById("previewLogo"),
+                        document.getElementById("previewLogoEmpty"),
+                        url,
+                        "No logo",
+                    );
                 }
             }
 
@@ -3772,6 +4009,9 @@
                 const key = "tab_" + currentSettingsTab;
                 if (tEl) tEl.textContent = t(key);
                 if (sEl) sEl.textContent = t(key + "_sub");
+                if (currentSettingsTab === "branding") {
+                    updateBrandingPreviews();
+                }
             }
 
             document.querySelectorAll("[data-sp-tab]").forEach((btn) => {
@@ -3873,6 +4113,42 @@
                 if (el) el.addEventListener("input", checkFormDirty);
             });
 
+            function updateBrandingPreviews() {
+                if (!appConfig || appSettingsModal.style.display !== "flex" || currentSettingsTab !== "branding") {
+                    return;
+                }
+                const ver = typeof appConfig.media_version === "number" ? appConfig.media_version : 1;
+                const base = `http://127.0.0.1:${appServerPort}`;
+
+                // Venue Logo preview
+                let logoUrl = `${base}/sendana-logo.png?v=${ver}`;
+                let logoEmpty = "No logo";
+                if (appConfig.venue_logo === "") {
+                    logoUrl = "";
+                    logoEmpty = "Logo hidden";
+                } else if (appConfig.venue_logo) {
+                    logoUrl = `${base}/custom-media/${encodeURIComponent(appConfig.venue_logo)}?v=${ver}`;
+                }
+                setImagePreview(
+                    document.getElementById("venueLogoPreviewImg"),
+                    document.getElementById("venueLogoPreviewEmpty"),
+                    logoUrl,
+                    logoEmpty,
+                );
+
+                // Idle TV Video static thumbnail preview (no autoplay)
+                const idleUrl = appConfig.idle_video
+                    ? `${base}/custom-media/${encodeURIComponent(appConfig.idle_video)}?v=${ver}`
+                    : "";
+                setVideoThumbPreview(
+                    document.getElementById("idleVideoPreview"),
+                    document.getElementById("idleVideoPreviewBadge"),
+                    document.getElementById("idleVideoPreviewEmpty"),
+                    idleUrl,
+                    "Default stage",
+                );
+            }
+
             function applyAppConfigToUi(cfg) {
                 if (!cfg) return;
                 appConfig = cfg;
@@ -3890,6 +4166,8 @@
                 const logoEl = document.getElementById("venueLogoStatus");
                 if (logoEl) logoEl.textContent = logoText;
                 applyControllerLanguage(cfg.language === "id" ? "id" : "en");
+                updateBrandingPreviews();
+                if (typeof updateDjVideoPreview === "function") updateDjVideoPreview();
             }
 
             function populateAppSettingsForm(cfg) {
@@ -3929,6 +4207,7 @@
                 if (open && appConfig) populateAppSettingsForm(appConfig);
                 appSettingsModal.style.display = open ? "flex" : "none";
                 appSettingsModal.setAttribute("aria-hidden", String(!open));
+                if (open) updateBrandingPreviews();
                 syncBrowseBounds();
             }
 
@@ -4190,9 +4469,35 @@
                 showToast(nextDj ? t("dj_on_toast") : t("dj_off_toast"));
             });
 
+            let djPreviewRev = 0;
+
+            function updateDjVideoPreview(videoOverride) {
+                if (djVisualModal.style.display !== "flex") return;
+                const base = `http://127.0.0.1:${appServerPort}`;
+                const chosen = typeof videoOverride === "string"
+                    ? videoOverride
+                    : (stageVisual.video || "");
+                let url = "";
+                if (chosen) {
+                    url = `${base}/media/dj-video/${encodeURIComponent(chosen)}?r=${djPreviewRev}`;
+                } else if (appConfig && appConfig.idle_video) {
+                    const ver = typeof appConfig.media_version === "number" ? appConfig.media_version : 1;
+                    url = `${base}/custom-media/${encodeURIComponent(appConfig.idle_video)}?v=${ver}`;
+                }
+                setVideoThumbPreview(
+                    document.getElementById("djVideoPreview"),
+                    document.getElementById("djVideoPreviewBadge"),
+                    document.getElementById("djVideoPreviewEmpty"),
+                    url,
+                    "Default stage",
+                );
+            }
+
             // Live instant Background DJ Video picker (never toggles DJ mode or touches TV Text)
             document.getElementById("djVideoSelect").addEventListener("change", async (e) => {
-                await pushStageVisualPatch({ video: e.target.value || "" });
+                const nextVideo = e.target.value || "";
+                updateDjVideoPreview(nextVideo);
+                await pushStageVisualPatch({ video: nextVideo });
                 showToast(t("dj_vid_toast"));
             });
 
@@ -4247,6 +4552,7 @@
                 document.getElementById("vtSpeedInput").value = stageVisual.marqueeSpeed || 5;
                 updateCtrlDjCardState();
                 updateCtrlTextPreview();
+                updateDjVideoPreview();
                 const lbl = document.getElementById("djVisualBtnLabel");
                 if (lbl) lbl.textContent = stageVisual.djMode ? t("btn_dj_on") : t("btn_dj_idle");
             }
@@ -4268,12 +4574,12 @@
 
             function setDjVisualOpen(open) {
                 appSettingsOpen = open;
+                djVisualModal.style.display = open ? "flex" : "none";
                 if (open) {
                     if (appConfig) document.getElementById("cfgDjVideoDir").value = appConfig.dj_video_dir || "";
                     refreshDjVideoOptions();
                     syncDjVisualUi(stageVisual);
                 }
-                djVisualModal.style.display = open ? "flex" : "none";
                 syncBrowseBounds();
             }
 
@@ -4281,7 +4587,9 @@
             document.getElementById("closeDjVisualBtn").addEventListener("click", () => setDjVisualOpen(false));
             document.getElementById("closeDjVisualX").addEventListener("click", () => setDjVisualOpen(false));
             document.getElementById("refreshDjVideosBtn").addEventListener("click", async () => {
+                djPreviewRev += 1;
                 await refreshDjVideoOptions();
+                updateDjVideoPreview();
                 showToast("DJ video list refreshed");
             });
             document.getElementById("saveDjDirBtn").addEventListener("click", async () => {
@@ -4292,9 +4600,11 @@
                     const updated = await invoke("save_config", {
                         newConfig: { ...appConfig, dj_video_dir: dirVal },
                     });
+                    djPreviewRev += 1;
                     applyAppConfigToUi(updated);
                     populateAppSettingsForm(updated);
                     await refreshDjVideoOptions();
+                    updateDjVideoPreview();
                     showToast("DJ video folder saved");
                 } catch (err) {
                     showToast("Failed to save folder: " + String(err));

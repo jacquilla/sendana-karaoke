@@ -385,6 +385,7 @@ mod tests {
             glass_opacity: 200,
             glass_blur: 99,
             bg_overlay: 5,
+            logo_size: 200,
             bg_asset: Some("../secret.png".to_string()),
             deck_asset: Some("theme-deck.png".to_string()),
             logo_asset: Some("sub/evil.png".to_string()),
@@ -396,6 +397,7 @@ mod tests {
         assert_eq!(theme.glass_opacity, 95);
         assert_eq!(theme.glass_blur, 40);
         assert_eq!(theme.bg_overlay, 20);
+        assert_eq!(theme.logo_size, 120);
         assert_eq!(theme.bg_asset, None);
         assert_eq!(theme.deck_asset.as_deref(), Some("theme-deck.png"));
         assert_eq!(theme.logo_asset, None);

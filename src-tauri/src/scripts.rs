@@ -26,6 +26,41 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
   let lastMutedByAd = false;
   let stateFetching = false;
   let lastLogoSrc = '';
+  let lastAdCurrentTime = -1;
+  let adStallTicks = 0;
+
+  // 0. Strip ad metadata before YouTube schedules pre-roll / mid-roll ad breaks.
+  // WHY: Blocking ad URLs at network level alone leaves the player stuck inside an empty ad slot
+  // ("freeze + muted until timer finishes"); stripping the schedule prevents entering that state.
+  const AD_RESPONSE_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
+  function stripAdMetadata(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    for (let i = 0; i < AD_RESPONSE_KEYS.length; i++) {
+      const k = AD_RESPONSE_KEYS[i];
+      if (Object.prototype.hasOwnProperty.call(obj, k)) {
+        try {
+          if (Array.isArray(obj[k])) obj[k] = [];
+          else delete obj[k];
+        } catch (_) {}
+      }
+    }
+    return obj;
+  }
+  if (!window.__SENDANA_JSON_HOOKED) {
+    window.__SENDANA_JSON_HOOKED = true;
+    try {
+      const origParse = JSON.parse;
+      JSON.parse = function () {
+        const res = origParse.apply(this, arguments);
+        return stripAdMetadata(res);
+      };
+    } catch (_) {}
+  }
+  try {
+    if (window.ytInitialPlayerResponse) {
+      stripAdMetadata(window.ytInitialPlayerResponse);
+    }
+  } catch (_) {}
 
   function sendSongEnded() {
     if (window.__SENDANA_ENDING_SENT) return;
@@ -288,13 +323,17 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     }
   }
 
-  // 2. Seek-based Ad Skipper (fast loop, yt-lite style)
+  // 2. Seek-based Ad Skipper with anti-freeze stall fallback
   function skipAds() {
     const player = document.querySelector('#movie_player, .html5-video-player');
     const video = document.querySelector('video.html5-main-video, video');
+    const hasAdOverlay = !!document.querySelector(
+      '.ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-preview-container, .ytp-ad-text'
+    );
     const isAd = !!(
       (player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting'))) ||
-      document.querySelector('.ad-showing, .ad-interrupting')
+      document.querySelector('.ad-showing, .ad-interrupting') ||
+      hasAdOverlay
     );
 
     // Click any visible skip button immediately
@@ -303,11 +342,12 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       '.ytp-ad-skip-button',
       '.ytp-ad-skip-button-modern',
       '.ytp-ad-skip-button-slot button',
+      'button[class*="skip-ad"]',
       'button.ytp-ad-overlay-close-button'
     ];
     for (const sel of skipSelectors) {
       const btn = document.querySelector(sel);
-      if (btn) {
+      if (btn && btn.offsetParent !== null) {
         try { btn.click(); } catch (_) {}
       }
     }
@@ -317,14 +357,27 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
         video.muted = true;
         lastMutedByAd = true;
       }
-      if (Number.isFinite(video.duration) && video.duration > 0) {
+      if (Math.abs(video.currentTime - lastAdCurrentTime) < 0.05) {
+        adStallTicks += 1;
+      } else {
+        adStallTicks = 0;
+        lastAdCurrentTime = video.currentTime;
+      }
+      // WHY: Spamming currentTime = duration on unskippable/SSAI mid-rolls can freeze WebView2
+      // buffering until the ad timer naturally expires; fall back to 16x play() when stalled.
+      if (adStallTicks < 3 && Number.isFinite(video.duration) && video.duration > 0) {
         if (video.currentTime < video.duration - 0.1) {
           try { video.currentTime = video.duration; } catch (_) {}
         }
       } else {
         try { video.playbackRate = 16; } catch (_) {}
+        if (video.paused) {
+          try { video.play().catch(() => {}); } catch (_) {}
+        }
       }
     } else if (!isAd && video) {
+      lastAdCurrentTime = -1;
+      adStallTicks = 0;
       if (lastMutedByAd) {
         video.muted = false;
         lastMutedByAd = false;
@@ -386,6 +439,11 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
   }
 
   function boot() {
+    try {
+      if (window.ytInitialPlayerResponse) {
+        stripAdMetadata(window.ytInitialPlayerResponse);
+      }
+    } catch (_) {}
     injectStyle();
     injectHud();
     syncPlayerState();
@@ -479,3 +537,28 @@ const CONTROLLER_BROWSE_INIT_SCRIPT: &str = r#"
   }, 800);
 })();
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn player_script_replaces_port_and_includes_midroll_ad_defenses() {
+        let script = player_yt_init_script(3456);
+        assert!(script.contains("http://127.0.0.1:3456"));
+        assert!(!script.contains("__SENDANA_PORT__"));
+        assert!(script.contains("adPlacements"));
+        assert!(script.contains("playerAds"));
+        assert!(script.contains("adSlots"));
+        assert!(script.contains("window.ytInitialPlayerResponse"));
+        assert!(script.contains("adStallTicks"));
+        assert!(script.contains("video.playbackRate = 16"));
+    }
+
+    #[test]
+    fn controller_browse_script_replaces_port() {
+        let script = controller_browse_init_script(3456);
+        assert!(script.contains("http://127.0.0.1:3456/internal/add-song"));
+        assert!(!script.contains("__SENDANA_PORT__"));
+    }
+}

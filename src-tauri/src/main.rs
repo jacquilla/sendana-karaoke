@@ -613,11 +613,12 @@ fn attach_adblock_hook(webview: &tauri::Webview) {
                             if adguard::should_block(&url, &source_url, req_type) {
                                 if let Ok(wv2) = wv.cast::<ICoreWebView2_2>() {
                                     if let Ok(env) = wv2.Environment() {
+                                        // WHY: Returning empty 200 OK instead of 403 avoids triggering YouTube ad-error retries and anti-adblock signals.
                                         if let Ok(resp) = env.CreateWebResourceResponse(
                                             None,
-                                            403,
-                                            w!("Blocked"),
-                                            w!(""),
+                                            200,
+                                            w!("OK"),
+                                            w!("Content-Type: text/plain"),
                                         ) {
                                             let _ = args.SetResponse(&resp);
                                         }

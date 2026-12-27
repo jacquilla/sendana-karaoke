@@ -32,20 +32,33 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
   let lastAdCurrentTime = -1;
   let adStallTicks = 0;
 
-  // 0. Strip ad metadata before YouTube schedules pre-roll / mid-roll ad breaks.
-  // WHY: Blocking ad URLs at network level alone leaves the player stuck inside an empty ad slot
-  // ("freeze + muted until timer finishes"); stripping the schedule prevents entering that state.
-  const AD_RESPONSE_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
-  function stripAdMetadata(obj) {
-    if (!obj || typeof obj !== 'object') return obj;
+  // 0. Strip ad metadata before YouTube schedules pre-roll / mid-roll / SSAI ad breaks.
+  // WHY: Blocking ad URLs at network level alone leaves the player stuck inside an empty ad slot;
+  // pruning JSON.parse, Response.prototype.json, and ytInitialPlayerResponse stops ad scheduling at source.
+  const AD_RESPONSE_KEYS = [
+    'adPlacements',
+    'playerAds',
+    'adSlots',
+    'adBreakHeartbeatParams',
+    'adBreakParams'
+  ];
+  function pruneAdKeys(target) {
+    if (!target || typeof target !== 'object') return;
     for (let i = 0; i < AD_RESPONSE_KEYS.length; i++) {
       const k = AD_RESPONSE_KEYS[i];
-      if (Object.prototype.hasOwnProperty.call(obj, k)) {
+      if (Object.prototype.hasOwnProperty.call(target, k)) {
         try {
-          if (Array.isArray(obj[k])) obj[k] = [];
-          else delete obj[k];
+          if (Array.isArray(target[k])) target[k] = [];
+          else delete target[k];
         } catch (_) {}
       }
+    }
+  }
+  function stripAdMetadata(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    pruneAdKeys(obj);
+    if (obj.playerResponse && typeof obj.playerResponse === 'object') {
+      pruneAdKeys(obj.playerResponse);
     }
     return obj;
   }
@@ -58,12 +71,24 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
         return stripAdMetadata(res);
       };
     } catch (_) {}
+    try {
+      if (typeof Response !== 'undefined' && Response.prototype && Response.prototype.json) {
+        const origRespJson = Response.prototype.json;
+        Response.prototype.json = function () {
+          return origRespJson.apply(this, arguments).then((data) => stripAdMetadata(data));
+        };
+      }
+    } catch (_) {}
+    try {
+      let ytPlayerResp = window.ytInitialPlayerResponse;
+      if (ytPlayerResp) stripAdMetadata(ytPlayerResp);
+      Object.defineProperty(window, 'ytInitialPlayerResponse', {
+        configurable: true,
+        get() { return ytPlayerResp; },
+        set(val) { ytPlayerResp = stripAdMetadata(val); }
+      });
+    } catch (_) {}
   }
-  try {
-    if (window.ytInitialPlayerResponse) {
-      stripAdMetadata(window.ytInitialPlayerResponse);
-    }
-  } catch (_) {}
 
   // Real-time Web Audio API Pitch Shifter (dual-delay Jungle algorithm, no speed change)
   let pitchEngine = null;
@@ -597,6 +622,16 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
       }
     }
 
+    // Dismiss YouTube anti-adblock enforcement dialogs if they appear
+    const enforcement = document.querySelector('ytd-enforcement-message-view-model');
+    if (enforcement) {
+      const dialog = enforcement.closest('tp-yt-paper-dialog');
+      try { if (dialog) dialog.remove(); else enforcement.remove(); } catch (_) {}
+      if (video && video.paused) {
+        try { video.play().catch(() => {}); } catch (_) {}
+      }
+    }
+
     if (isAd && video) {
       if (!video.muted) {
         video.muted = true;
@@ -808,6 +843,11 @@ mod tests {
         assert!(script.contains("adPlacements"));
         assert!(script.contains("playerAds"));
         assert!(script.contains("adSlots"));
+        assert!(script.contains("adBreakHeartbeatParams"));
+        assert!(script.contains("adBreakParams"));
+        assert!(script.contains("Response.prototype.json"));
+        assert!(script.contains("Object.defineProperty(window, 'ytInitialPlayerResponse'"));
+        assert!(script.contains("ytd-enforcement-message-view-model"));
         assert!(script.contains("window.ytInitialPlayerResponse"));
         assert!(script.contains("adStallTicks"));
         assert!(script.contains("video.playbackRate = 16"));

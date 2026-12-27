@@ -8,10 +8,11 @@ use adblock::Engine;
 const CACHE_FILENAME: &str = "adblock-filters.txt";
 const UPDATE_INTERVAL_SECS: u64 = 24 * 60 * 60; // 24 jam
 
-/// Sumber filter paling mutakhir untuk YouTube (uBlock Origin Quick Fixes + AdGuard DNS Filter)
+/// Sumber filter YouTube & web paling mutakhir (uBlock Origin Quick Fixes + uBlock Origin Filters).
+/// WHY: AdGuardSDNSFilter adalah list DNS-only yang tidak bisa membedakan iklan YouTube dari stream video.
 const FILTER_URLS: &[&str] = &[
     "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
-    "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
 ];
 
 /// Fallback rules built-in agar aplikasi langsung memblokir iklan bahkan saat offline / startup pertama.
@@ -24,12 +25,16 @@ const BUILTIN_RULES: &str = r#"
 ||google-analytics.com^
 ||googletagmanager.com^
 ||youtube.com/api/stats/ads*
+||youtube.com/api/stats/atr*
 ||youtube.com/pagead/*
 ||youtube.com/ptracking*
 ||youtube.com/get_midroll_*
+||youtube.com/youtubei/v1/log_event*
+||s.youtube.com/api/stats/ads*
 ||play.google.com/log*
 ||static.doubleclick.net^
 ||ad.doubleclick.net^
+||googleads.g.doubleclick.net^
 ||pubads.g.doubleclick.net^
 ||securepubads.g.doubleclick.net^
 "#;
@@ -223,5 +228,34 @@ mod tests {
         assert!(!is_whitelisted_url("https://ads.example.com/?ref=youtube.com/watch"));
         assert!(!is_whitelisted_url("https://www.youtube.com/pagead/viewthroughconversion"));
         assert!(!is_whitelisted_url("https://fake-googlevideo.com/ad.mp4"));
+    }
+
+    #[test]
+    fn builtin_rules_block_ads_and_allow_streams() {
+        let engine = build_engine_from_rules("");
+        let check = |url: &str, req_type: &str| -> bool {
+            if is_whitelisted_url(url) {
+                return false;
+            }
+            let Ok(req) = Request::new(url, "https://www.youtube.com/", req_type, "https://www.youtube.com/") else {
+                return false;
+            };
+            let res = engine.check_network_request(&req);
+            res.filter.is_some() && res.exception.is_none()
+        };
+
+        // Positive: ad & telemetry endpoints must be blocked
+        assert!(check("https://www.youtube.com/pagead/adview", "xmlhttprequest"));
+        assert!(check("https://www.youtube.com/api/stats/ads?ns=yt", "xmlhttprequest"));
+        assert!(check("https://www.youtube.com/api/stats/atr?ns=yt", "xmlhttprequest"));
+        assert!(check("https://www.youtube.com/youtubei/v1/log_event", "xmlhttprequest"));
+        assert!(check("https://googleads.g.doubleclick.net/pagead/id", "xmlhttprequest"));
+        assert!(check("https://s.youtube.com/api/stats/ads?ver=2", "xmlhttprequest"));
+
+        // Negative: core video/playback/search/local endpoints must never be blocked
+        assert!(!check("https://rr1---sn-test.googlevideo.com/videoplayback", "media"));
+        assert!(!check("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "subdocument"));
+        assert!(!check("https://m.youtube.com/results?search_query=karaoke", "subdocument"));
+        assert!(!check("http://127.0.0.1:3000/api/player-state", "xmlhttprequest"));
     }
 }

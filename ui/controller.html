@@ -2580,30 +2580,32 @@
                     </div>
 
                     <!-- CARD 2: TV TEXT OVERLAY -->
-                    <div class="dj-section-card">
+                    <div id="vtTextCard" class="dj-section-card">
                         <div class="dj-field-label">
-                            <span style="color:#1ed760; font-weight:700; font-size:13px;">TV Text Overlay</span>
-                            <span class="dj-field-hint">Greetings, promos, or DJ name</span>
+                            <span style="display:inline-flex; align-items:center; gap:8px;">
+                                <span style="color:#1ed760; font-weight:700; font-size:13px;">TV Text Overlay</span>
+                                <span id="vtStatusPill" class="dj-status-pill">OFF</span>
+                            </span>
+                            <span class="dj-field-hint">Draft here, then click Show Text</span>
                         </div>
 
                         <input type="text" id="vtTextInput" class="dj-input" maxlength="200" placeholder="e.g. HAPPY BIRTHDAY RINA! · LIVE DJ TONIGHT" />
 
                         <div style="display:flex; flex-direction:column; gap:6px;">
                             <span class="dj-field-label">Display Mode</span>
-                            <input type="hidden" id="vtModeSelect" value="off" />
+                            <input type="hidden" id="vtModeSelect" value="marquee" />
                             <div class="dj-seg" id="vtModeSeg">
-                                <button type="button" class="dj-seg-btn active" data-mode="off">Off</button>
-                                <button type="button" class="dj-seg-btn" data-mode="marquee">Scrolling</button>
+                                <button type="button" class="dj-seg-btn active" data-mode="marquee">Scrolling</button>
                                 <button type="button" class="dj-seg-btn" data-mode="static">Centered</button>
                             </div>
                         </div>
 
-                        <div id="vtPreviewWrap" class="dj-preview-box" style="display:none;">
+                        <div id="vtPreviewWrap" class="dj-preview-box">
                             <div id="vtPreviewTag" class="dj-preview-tag">TV Preview</div>
-                            <div id="vtPreviewText" class="dj-preview-text">SAMPLE TV TEXT</div>
+                            <div id="vtPreviewText" class="dj-preview-text">SAMPLE TV MESSAGE</div>
                         </div>
 
-                        <div id="vtStyleControls" style="display:none; flex-direction:column; gap:12px;">
+                        <div id="vtStyleControls" style="display:flex; flex-direction:column; gap:12px;">
                             <div class="dj-grid-2">
                                 <label style="display:flex; flex-direction:column; gap:5px;">
                                     <span class="dj-field-label">Glow Effect</span>
@@ -2683,10 +2685,10 @@
                 </div>
 
                 <div class="dj-modal-footer">
-                    <button type="button" id="clearVtTextBtn" class="dj-btn-ghost">Turn Off Text</button>
+                    <button type="button" id="clearVtTextBtn" class="dj-btn-ghost">Hide Text</button>
                     <div style="display:flex; gap:8px;">
                         <button type="button" id="closeDjVisualBtn" class="dj-btn-ghost">Close</button>
-                        <button type="button" id="applyDjVisualBtn" class="dj-btn-primary">Show on TV</button>
+                        <button type="button" id="applyDjVisualBtn" class="dj-btn-primary">Show Text</button>
                     </div>
                 </div>
             </div>
@@ -2863,31 +2865,19 @@
                 if (!isPlaying && queue.length === 1) {
                     playNext();
                 }
-                if (safeTitle === "Mengambil info...") {
-                    if (hasTauri) {
-                        invoke("get_video_title", { videoId: id })
-                            .then((resolvedTitle) => {
-                                if (resolvedTitle && typeof resolvedTitle === "string" && resolvedTitle.trim()) {
-                                    entry.title = resolvedTitle.trim();
-                                    renderQueue();
-                                    invoke("sync_queue", { queue });
-                                }
-                            })
-                            .catch(() => {});
-                    } else {
-                        fetch(
-                            "https://noembed.com/embed?url=https://www.youtube.com/watch?v=" +
-                                encodeURIComponent(id),
-                        )
-                            .then((res) => res.json())
-                            .then((data) => {
-                                if (data && typeof data.title === "string" && data.title.trim()) {
-                                    entry.title = data.title.trim();
-                                    renderQueue();
-                                }
-                            })
-                            .catch(() => {});
-                    }
+                if (safeTitle === "Mengambil info..." && !hasTauri) {
+                    fetch(
+                        "https://noembed.com/embed?url=https://www.youtube.com/watch?v=" +
+                            encodeURIComponent(id),
+                    )
+                        .then((res) => res.json())
+                        .then((data) => {
+                            if (data && typeof data.title === "string" && data.title.trim()) {
+                                entry.title = data.title.trim();
+                                renderQueue();
+                            }
+                        })
+                        .catch(() => {});
                 }
             }
 
@@ -3192,8 +3182,6 @@
             // THEME STUDIO: 5 PRESETS + CUSTOM COLOR + INDEXEDDB ASSETS
             // =========================================================
             const THEME_STORAGE_KEY = "sendana_theme_prefs_v1";
-            const ASSET_DB_NAME = "sendana_assets_db";
-            const ASSET_STORE_NAME = "assets";
 
             const THEME_PRESETS = [
                 {
@@ -3262,7 +3250,6 @@
             };
 
             let themePrefs = { ...DEFAULT_PREFS };
-            let activeObjectUrls = { bg: null, deck: null, logo: null };
 
             function hexToRgbString(hex) {
                 const clean = hex.replace("#", "");
@@ -3896,19 +3883,29 @@
             }
 
             function updateCtrlTextPreview() {
-                const mode = document.getElementById("vtModeSelect").value;
-                const styleWrap = document.getElementById("vtStyleControls");
-                const previewWrap = document.getElementById("vtPreviewWrap");
+                const mode = document.getElementById("vtModeSelect").value === "static" ? "static" : "marquee";
+                const isStatic = mode === "static";
                 const marqueeWrap = document.getElementById("vtMarqueeControls");
                 const staticHint = document.getElementById("vtStaticHint");
+                const applyBtn = document.getElementById("applyDjVisualBtn");
+                const clearBtn = document.getElementById("clearVtTextBtn");
+                const rawTxt = document.getElementById("vtTextInput").value.trim();
 
-                const isOff = mode === "off";
-                const isStatic = mode === "static";
-
-                if (styleWrap) styleWrap.style.display = isOff ? "none" : "flex";
-                if (previewWrap) previewWrap.style.display = isOff ? "none" : "flex";
                 if (marqueeWrap) marqueeWrap.style.display = isStatic ? "none" : "flex";
                 if (staticHint) staticHint.style.display = isStatic ? "block" : "none";
+                if (applyBtn) applyBtn.disabled = !rawTxt;
+
+                const liveTextOn =
+                    (stageVisual.textMode === "marquee" || stageVisual.textMode === "static") &&
+                    Boolean((stageVisual.text || "").trim());
+                const vtPill = document.getElementById("vtStatusPill");
+                const vtCard = document.getElementById("vtTextCard");
+                if (vtPill) {
+                    vtPill.textContent = liveTextOn ? "LIVE" : "OFF";
+                    vtPill.classList.toggle("on", liveTextOn);
+                }
+                if (vtCard) vtCard.classList.toggle("dj-active", liveTextOn);
+                if (clearBtn) clearBtn.disabled = !liveTextOn;
 
                 document.querySelectorAll("#vtModeSeg .dj-seg-btn").forEach((btn) => {
                     btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -3925,9 +3922,7 @@
                 if (sizeLbl) sizeLbl.textContent = sizeVal + " px";
                 if (speedLbl) speedLbl.textContent = formatSpeedLabel(speedVal);
 
-                if (isOff) return;
-
-                const txt = document.getElementById("vtTextInput").value.trim() || "SAMPLE TV MESSAGE";
+                const txt = rawTxt || "SAMPLE TV MESSAGE";
                 const color = document.getElementById("vtColorInput").value || "#1db954";
                 const effect = document.getElementById("vtEffectSelect").value || "neon";
                 const font = document.getElementById("vtFontSelect").value || "Orbitron";
@@ -3959,7 +3954,30 @@
                 }
             }
 
-            document.getElementById("djModeToggle").addEventListener("change", updateCtrlDjCardState);
+            async function pushStageVisualPatch(patch) {
+                const next = { ...stageVisual, ...patch };
+                if (hasTauri) {
+                    const updated = await invoke("set_stage_visual", { visual: next });
+                    syncDjVisualUi(updated);
+                } else {
+                    syncDjVisualUi(next);
+                }
+            }
+
+            // Live instant DJ Visual Mode toggle (never touches TV Text draft or live text)
+            document.getElementById("djModeToggle").addEventListener("change", async (e) => {
+                const nextDj = Boolean(e.target.checked);
+                updateCtrlDjCardState();
+                await pushStageVisualPatch({ djMode: nextDj });
+                showToast(nextDj ? "DJ Visual Mode enabled" : "Returned to Karaoke screen");
+            });
+
+            // Live instant Background DJ Video picker (never toggles DJ mode or touches TV Text)
+            document.getElementById("djVideoSelect").addEventListener("change", async (e) => {
+                await pushStageVisualPatch({ video: e.target.value || "" });
+                showToast("DJ background video updated");
+            });
+
             document.querySelectorAll("#vtModeSeg .dj-seg-btn").forEach((btn) => {
                 btn.addEventListener("click", () => {
                     document.getElementById("vtModeSelect").value = btn.dataset.mode;
@@ -3993,8 +4011,16 @@
                 stageVisual = { ...stageVisual, ...vis };
                 document.getElementById("djModeToggle").checked = Boolean(stageVisual.djMode);
                 document.getElementById("djVideoSelect").value = stageVisual.video || "";
-                document.getElementById("vtTextInput").value = stageVisual.text || "";
-                document.getElementById("vtModeSelect").value = stageVisual.textMode || "off";
+                // Preserve user's draft text & mode choice when modal is open; only overwrite when live text updates
+                const modalOpen = djVisualModal.style.display === "flex";
+                if (!modalOpen || stageVisual.textMode !== "off") {
+                    document.getElementById("vtTextInput").value = stageVisual.text || "";
+                }
+                if (stageVisual.textMode === "marquee" || stageVisual.textMode === "static") {
+                    document.getElementById("vtModeSelect").value = stageVisual.textMode;
+                } else if (!document.getElementById("vtModeSelect").value || document.getElementById("vtModeSelect").value === "off") {
+                    document.getElementById("vtModeSelect").value = "marquee";
+                }
                 document.getElementById("vtEffectSelect").value = stageVisual.textEffect || "neon";
                 document.getElementById("vtFontSelect").value = stageVisual.textFont || "Orbitron";
                 document.getElementById("vtPositionSelect").value = stageVisual.textPosition || "bottom";
@@ -4041,46 +4067,45 @@
                 showToast("DJ video list refreshed");
             });
             document.getElementById("saveDjDirBtn").addEventListener("click", async () => {
-                const ok = await saveConfigPayload("DJ video folder saved");
-                if (ok) await refreshDjVideoOptions();
+                if (!appConfig) return;
+                const dirVal = document.getElementById("cfgDjVideoDir").value.trim();
+                try {
+                    // Patch only dj_video_dir on top of appConfig so opening DJ modal before Settings never wipes other fields.
+                    const updated = await invoke("save_config", {
+                        newConfig: { ...appConfig, dj_video_dir: dirVal },
+                    });
+                    applyAppConfigToUi(updated);
+                    populateAppSettingsForm(updated);
+                    await refreshDjVideoOptions();
+                    showToast("DJ video folder saved");
+                } catch (err) {
+                    showToast("Failed to save folder: " + String(err));
+                }
             });
 
-            async function pushDjVisualFromForm(override = {}) {
-                const next = {
-                    djMode: document.getElementById("djModeToggle").checked,
-                    video: document.getElementById("djVideoSelect").value,
-                    text: document.getElementById("vtTextInput").value,
-                    textMode: document.getElementById("vtModeSelect").value,
+            document.getElementById("applyDjVisualBtn").addEventListener("click", async () => {
+                const txt = document.getElementById("vtTextInput").value.trim();
+                if (!txt) {
+                    showToast("Enter a message first");
+                    return;
+                }
+                const mode = document.getElementById("vtModeSelect").value === "static" ? "static" : "marquee";
+                await pushStageVisualPatch({
+                    text: txt,
+                    textMode: mode,
                     textEffect: document.getElementById("vtEffectSelect").value,
                     textFont: document.getElementById("vtFontSelect").value,
                     textPosition: document.getElementById("vtPositionSelect").value,
                     textColor: document.getElementById("vtColorInput").value,
                     textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("vtSizeInput").value, 10) || 72)),
                     marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("vtSpeedInput").value, 10) || 5)),
-                    ...override,
-                };
-                if (hasTauri) {
-                    const updated = await invoke("set_stage_visual", { visual: next });
-                    syncDjVisualUi(updated);
-                } else {
-                    syncDjVisualUi(next);
-                }
-            }
-
-            document.getElementById("applyDjVisualBtn").addEventListener("click", async () => {
-                const txt = document.getElementById("vtTextInput").value.trim();
-                let mode = document.getElementById("vtModeSelect").value;
-                if (txt && mode === "off") {
-                    mode = "marquee";
-                    document.getElementById("vtModeSelect").value = "marquee";
-                }
-                await pushDjVisualFromForm({ textMode: mode });
-                showToast("TV display updated");
+                });
+                showToast("Text is now live on TV");
             });
             document.getElementById("clearVtTextBtn").addEventListener("click", async () => {
-                document.getElementById("vtModeSelect").value = "off";
-                await pushDjVisualFromForm({ textMode: "off" });
-                showToast("TV text overlay turned off");
+                // Keep draft text in the input so operator can edit & re-send anytime.
+                await pushStageVisualPatch({ textMode: "off" });
+                showToast("TV text hidden");
             });
             listen("visual-updated", (e) => syncDjVisualUi(e.payload));
 
@@ -4199,6 +4224,7 @@
                     ]);
                     if (cfg) {
                         applyAppConfigToUi(cfg);
+                        populateAppSettingsForm(cfg);
                         if (typeof cfg.default_volume === "number") applyVolumeUI(cfg.default_volume);
                         if (cfg.auto_check_update !== false) {
                             setTimeout(() => runUpdateCheck(false), 2000);

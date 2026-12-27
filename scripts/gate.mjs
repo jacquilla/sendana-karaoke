@@ -101,6 +101,27 @@ let hasFailure = false;
   }
 }
 
+// 2b. DJ & TV Text Decoupling Contract Guard
+{
+  const contractErrors = [];
+  for (const rel of ["ui/controller.html", "public/remote.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    if (/if\s*\(\s*txt\s*&&\s*mode\s*===\s*["']off["']\s*\)/.test(html)) {
+      contractErrors.push(`${rel}: forbidden auto-force textMode="marquee" detected`);
+    }
+  }
+  const playerHtml = fs.readFileSync(path.join(ROOT, "ui/player.html"), "utf8");
+  if (!playerHtml.includes("idleWelcomeTop") || !playerHtml.includes("idleWelcomeBottom") || !playerHtml.includes("idleCreditText")) {
+    contractErrors.push("ui/player.html: missing idle branding elements");
+  }
+  if (contractErrors.length > 0) {
+    hasFailure = true;
+    results.push(["DJ/Text & Idle Contract Guard", "FAIL", contractErrors.join("; ")]);
+  } else {
+    results.push(["DJ/Text & Idle Contract Guard", "PASS", "No auto-force textMode; idle branding wired"]);
+  }
+}
+
 // 3. Rust Anti-Regression Tests
 if (!skipRust) {
   const cargo = spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml"], {

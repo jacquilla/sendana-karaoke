@@ -1167,32 +1167,34 @@
             </div>
 
             <!-- KARTU 2: TEKS DI LAYAR TV -->
-            <div class="dj-card" style="margin-bottom: 0;">
+            <div id="rVtCard" class="dj-card" style="margin-bottom: 0;">
                 <div class="dj-lbl">
-                    <span style="color:#f0abfc; font-size:12.5px;">Teks di Layar TV</span>
-                    <span style="font-weight:500; color:var(--muted); font-size:10.5px;">Ucapan / promo</span>
+                    <span style="display:inline-flex; align-items:center; gap:7px;">
+                        <span style="color:#f0abfc; font-size:12.5px;">Teks di Layar TV</span>
+                        <span id="rVtStatusPill" class="dj-pill-status">OFF</span>
+                    </span>
+                    <span style="font-weight:500; color:var(--muted); font-size:10.5px;">Draf → Tampilkan</span>
                 </div>
 
                 <input type="text" id="rVtText" class="dj-input" maxlength="200" placeholder="Ketik pesan, mis: HAPPY BIRTHDAY RINA!" />
 
                 <div style="display:flex; flex-direction:column; gap:5px;">
                     <span class="dj-lbl">Tampilan Teks</span>
-                    <input type="hidden" id="rVtMode" value="off" />
+                    <input type="hidden" id="rVtMode" value="marquee" />
                     <div class="dj-seg" id="rVtModeSeg">
-                        <button type="button" class="dj-seg-btn active" data-mode="off">Mati</button>
-                        <button type="button" class="dj-seg-btn" data-mode="marquee">Teks Berjalan</button>
+                        <button type="button" class="dj-seg-btn active" data-mode="marquee">Teks Berjalan</button>
                         <button type="button" class="dj-seg-btn" data-mode="static">Teks Tengah</button>
                     </div>
                 </div>
 
                 <!-- Live Mini Preview -->
-                <div id="rVtPreviewWrap" class="dj-preview" style="display:none;">
+                <div id="rVtPreviewWrap" class="dj-preview">
                     <div id="rVtPreviewTag" class="dj-preview-tag">Pratinjau Layar TV</div>
                     <div id="rVtPreviewText" class="dj-preview-text">CONTOH PESAN DI LAYAR TV</div>
                 </div>
 
-                <!-- Pengaturan Gaya (muncul saat mode != off) -->
-                <div id="rVtStyleWrap" style="display:none; flex-direction:column; gap:10px;">
+                <!-- Pengaturan Gaya -->
+                <div id="rVtStyleWrap" style="display:flex; flex-direction:column; gap:10px;">
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                         <label style="display:flex; flex-direction:column; gap:4px;">
                             <span class="dj-lbl">Efek Cahaya</span>
@@ -1393,14 +1395,25 @@
             }
 
             function updateRemoteTextUi() {
-                const mode = document.getElementById("rVtMode").value || "off";
-                const isOff = mode === "off";
+                const mode = document.getElementById("rVtMode").value === "static" ? "static" : "marquee";
                 const isStatic = mode === "static";
+                const rawTxt = document.getElementById("rVtText").value.trim();
 
-                document.getElementById("rVtStyleWrap").style.display = isOff ? "none" : "flex";
-                document.getElementById("rVtPreviewWrap").style.display = isOff ? "none" : "block";
                 document.getElementById("rVtMarqueeWrap").style.display = isStatic ? "none" : "flex";
                 document.getElementById("rVtStaticHint").style.display = isStatic ? "block" : "none";
+
+                const liveTextOn =
+                    (remoteVisual.textMode === "marquee" || remoteVisual.textMode === "static") &&
+                    Boolean((remoteVisual.text || "").trim());
+                const pill = document.getElementById("rVtStatusPill");
+                const card = document.getElementById("rVtCard");
+                if (pill) {
+                    pill.textContent = liveTextOn ? "LIVE" : "OFF";
+                    pill.classList.toggle("on", liveTextOn);
+                }
+                if (card) card.classList.toggle("dj-active", liveTextOn);
+                document.getElementById("rVtApplyBtn").disabled = !rawTxt;
+                document.getElementById("rVtOffBtn").disabled = !liveTextOn;
 
                 document.querySelectorAll("#rVtModeSeg .dj-seg-btn").forEach((btn) => {
                     btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -1413,8 +1426,7 @@
                 document.getElementById("rVtSizeVal").textContent = (document.getElementById("rVtSize").value || 72) + " px";
                 document.getElementById("rVtSpeedVal").textContent = formatRemoteSpeed(document.getElementById("rVtSpeed").value);
 
-                if (isOff) return;
-                const txt = document.getElementById("rVtText").value.trim() || "CONTOH PESAN DI LAYAR TV";
+                const txt = rawTxt || "CONTOH PESAN DI LAYAR TV";
                 const color = document.getElementById("rVtColor").value || "#f21375";
                 const effect = document.getElementById("rVtEffect").value || "neon";
                 const posLabel = pos === "top" ? "Atas" : pos === "center" ? "Tengah" : "Bawah";
@@ -1446,8 +1458,15 @@
             function syncRemoteDjForm() {
                 document.getElementById("rDjMode").checked = Boolean(remoteVisual.djMode);
                 document.getElementById("rDjVideo").value = remoteVisual.video || "";
-                document.getElementById("rVtText").value = remoteVisual.text || "";
-                document.getElementById("rVtMode").value = remoteVisual.textMode || "off";
+                // Keep user's draft text & mode when sheet is open and live text is off
+                if (!djSheetOpen || remoteVisual.textMode !== "off") {
+                    document.getElementById("rVtText").value = remoteVisual.text || "";
+                }
+                if (remoteVisual.textMode === "marquee" || remoteVisual.textMode === "static") {
+                    document.getElementById("rVtMode").value = remoteVisual.textMode;
+                } else if (!document.getElementById("rVtMode").value || document.getElementById("rVtMode").value === "off") {
+                    document.getElementById("rVtMode").value = "marquee";
+                }
                 document.getElementById("rVtEffect").value = remoteVisual.textEffect || "neon";
                 document.getElementById("rVtFont").value = remoteVisual.textFont || "Orbitron";
                 document.getElementById("rVtPos").value = remoteVisual.textPosition || "bottom";
@@ -1458,28 +1477,32 @@
                 updateRemoteTextUi();
             }
 
-            async function pushRemoteVisual(override = {}) {
+            async function pushRemoteVisualPatch(patch) {
                 haptic();
-                const payload = {
-                    ...remoteVisual,
-                    djMode: document.getElementById("rDjMode").checked,
-                    video: document.getElementById("rDjVideo").value,
-                    text: document.getElementById("rVtText").value,
-                    textMode: document.getElementById("rVtMode").value,
-                    textEffect: document.getElementById("rVtEffect").value,
-                    textFont: document.getElementById("rVtFont").value,
-                    textPosition: document.getElementById("rVtPos").value,
-                    textColor: document.getElementById("rVtColor").value,
-                    textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("rVtSize").value, 10) || 72)),
-                    marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("rVtSpeed").value, 10) || 5)),
-                    ...override,
-                };
-                remoteVisual = payload;
-                await fetch("/api/action", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "set-visual", payload }),
-                }).catch(() => {});
+                const prev = { ...remoteVisual };
+                const payload = { ...remoteVisual, ...patch };
+                try {
+                    const res = await fetch("/api/action", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "set-visual", payload }),
+                    });
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    remoteVisual = payload;
+                    const badge = document.getElementById("remoteDjBadge");
+                    if (badge) badge.textContent = remoteVisual.djMode ? "DJ ON" : "DJ";
+                    updateRemoteDjCard();
+                    updateRemoteTextUi();
+                    return true;
+                } catch (_) {
+                    remoteVisual = prev;
+                    document.getElementById("rDjMode").checked = Boolean(prev.djMode);
+                    document.getElementById("rDjVideo").value = prev.video || "";
+                    updateRemoteDjCard();
+                    updateRemoteTextUi();
+                    showToast("Gagal terhubung ke PC Karaoke");
+                    return false;
+                }
             }
 
             document.querySelectorAll("#rVtModeSeg .dj-seg-btn").forEach((btn) => {
@@ -1518,33 +1541,41 @@
                 toggleThemeSheet(false);
                 toggleDjSheet(false);
             };
-            document.getElementById("rDjMode").onchange = () => {
+            // Live instant DJ Visual toggle (never touches TV Text draft or live text)
+            document.getElementById("rDjMode").onchange = async (e) => {
+                const nextDj = Boolean(e.target.checked);
                 updateRemoteDjCard();
-                pushRemoteVisual();
-                showToast(document.getElementById("rDjMode").checked ? "Mode Visual DJ aktif" : "Kembali ke layar karaoke");
+                const ok = await pushRemoteVisualPatch({ djMode: nextDj });
+                if (ok) showToast(nextDj ? "Mode Visual DJ aktif" : "Kembali ke layar karaoke");
             };
-            document.getElementById("rDjVideo").onchange = () => {
-                document.getElementById("rDjMode").checked = true;
-                updateRemoteDjCard();
-                pushRemoteVisual({ djMode: true });
-                showToast("Video latar DJ diganti");
+            // Live instant DJ video picker (never forces djMode or touches TV Text)
+            document.getElementById("rDjVideo").onchange = async (e) => {
+                const ok = await pushRemoteVisualPatch({ video: e.target.value || "" });
+                if (ok) showToast("Video latar DJ diganti");
             };
-            document.getElementById("rVtApplyBtn").onclick = () => {
+            document.getElementById("rVtApplyBtn").onclick = async () => {
                 const txt = document.getElementById("rVtText").value.trim();
-                let mode = document.getElementById("rVtMode").value;
-                if (txt && mode === "off") {
-                    mode = "marquee";
-                    document.getElementById("rVtMode").value = "marquee";
+                if (!txt) {
+                    showToast("Ketik pesan terlebih dahulu");
+                    return;
                 }
-                updateRemoteTextUi();
-                pushRemoteVisual({ textMode: mode });
-                showToast("Teks ditampilkan di layar TV");
+                const mode = document.getElementById("rVtMode").value === "static" ? "static" : "marquee";
+                const ok = await pushRemoteVisualPatch({
+                    text: txt,
+                    textMode: mode,
+                    textEffect: document.getElementById("rVtEffect").value,
+                    textFont: document.getElementById("rVtFont").value,
+                    textPosition: document.getElementById("rVtPos").value,
+                    textColor: document.getElementById("rVtColor").value,
+                    textSize: Math.min(140, Math.max(32, parseInt(document.getElementById("rVtSize").value, 10) || 72)),
+                    marqueeSpeed: Math.min(10, Math.max(1, parseInt(document.getElementById("rVtSpeed").value, 10) || 5)),
+                });
+                if (ok) showToast("Teks ditampilkan di layar TV");
             };
-            document.getElementById("rVtOffBtn").onclick = () => {
-                document.getElementById("rVtMode").value = "off";
-                updateRemoteTextUi();
-                pushRemoteVisual({ textMode: "off" });
-                showToast("Teks di layar TV dimatikan");
+            document.getElementById("rVtOffBtn").onclick = async () => {
+                // Keep draft text in the input so user can edit & re-send anytime.
+                const ok = await pushRemoteVisualPatch({ textMode: "off" });
+                if (ok) showToast("Teks di layar TV disembunyikan");
             };
 
             // --- SMOOTH 1:1 MASTER VOLUME SLIDER ---

@@ -481,6 +481,7 @@ const PLAYER_YT_INIT_SCRIPT: &str = r#"
     }
     checkProgress();
   }
+  window.__SENDANA_APPLY_VISUAL = updateVideotronOverlay;
 
   function updateHudBranding() {
     const logoWrap = document.getElementById('sendana-tv-logo');
@@ -856,5 +857,6 @@ mod tests {
         assert!(js.contains("function isTopTvTextActive()"));
         assert!(js.contains("mode === 'marquee' && pos === 'top' && txt.length > 0"));
         assert!(js.contains("!isTopTvTextActive()"));
+        assert!(js.contains("window.__SENDANA_APPLY_VISUAL = updateVideotronOverlay;"));
     }
 }

@@ -81,57 +81,6 @@ pub struct SharedState {
     pub visual: StageVisualState,
 }
 
-impl SharedState {
-    pub fn add_song(&mut self, item: QueueItem) -> bool {
-        if !is_valid_video_id(&item.id) {
-            return false;
-        }
-        if let Some(last) = self.queue.last() {
-            if last.id == item.id {
-                return false;
-            }
-        }
-        self.queue.push(item);
-        true
-    }
-
-    pub fn delete_song(&mut self, index: usize) -> Option<QueueItem> {
-        if index < self.queue.len() {
-            Some(self.queue.remove(index))
-        } else {
-            None
-        }
-    }
-
-    pub fn move_song(&mut self, index: usize, dir: i64) -> bool {
-        if index == 0 || index >= self.queue.len() {
-            return false;
-        }
-        let target = if dir < 0 {
-            index.saturating_sub(1)
-        } else {
-            index + 1
-        };
-        if target == 0 || target >= self.queue.len() {
-            return false;
-        }
-        self.queue.swap(index, target);
-        true
-    }
-
-    pub fn clear_queue(&mut self) {
-        self.queue.clear();
-    }
-
-    pub fn pop_current(&mut self) -> Option<QueueItem> {
-        if !self.queue.is_empty() {
-            Some(self.queue.remove(0))
-        } else {
-            None
-        }
-    }
-}
-
 #[derive(Clone)]
 pub struct ServerState {
     pub app: AppHandle,
@@ -504,33 +453,48 @@ async fn handle_media_idle_video(State(state): State<ServerState>) -> Response {
     resp
 }
 
-async fn handle_media_dj_video(
-    AxumPath(filename): AxumPath<String>,
-    State(state): State<ServerState>,
-    req: axum::extract::Request,
-) -> Response {
+pub fn resolve_safe_dj_video_path(dj_dir: &str, filename: &str) -> Result<PathBuf, StatusCode> {
     if filename.is_empty()
         || filename.contains('/')
         || filename.contains('\\')
         || filename.contains("..")
     {
-        return StatusCode::BAD_REQUEST.into_response();
+        return Err(StatusCode::BAD_REQUEST);
     }
-    let dj_dir = {
-        state.config.lock().unwrap().dj_video_dir.trim().to_string()
-    };
-    if dj_dir.is_empty() {
-        return StatusCode::NOT_FOUND.into_response();
+    let trimmed_dir = dj_dir.trim();
+    if trimmed_dir.is_empty() {
+        return Err(StatusCode::NOT_FOUND);
     }
-    let path = PathBuf::from(&dj_dir).join(&filename);
-    let valid_ext = path
+    let canon_dir = std::fs::canonicalize(trimmed_dir).map_err(|_| StatusCode::NOT_FOUND)?;
+    let candidate = canon_dir.join(filename);
+    let valid_ext = candidate
         .extension()
         .and_then(|s| s.to_str())
         .and_then(normalize_video_ext)
         .is_some();
-    if !valid_ext || !path.is_file() {
-        return StatusCode::NOT_FOUND.into_response();
+    if !valid_ext {
+        return Err(StatusCode::NOT_FOUND);
     }
+    // WHY: canonicalize resolves symlinks so a symlink inside dj_dir cannot serve files outside it.
+    let canon_file = std::fs::canonicalize(&candidate).map_err(|_| StatusCode::NOT_FOUND)?;
+    if !canon_file.starts_with(&canon_dir) || !canon_file.is_file() {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(canon_file)
+}
+
+async fn handle_media_dj_video(
+    AxumPath(filename): AxumPath<String>,
+    State(state): State<ServerState>,
+    req: axum::extract::Request,
+) -> Response {
+    let dj_dir = {
+        state.config.lock().unwrap().dj_video_dir.trim().to_string()
+    };
+    let path = match resolve_safe_dj_video_path(&dj_dir, &filename) {
+        Ok(p) => p,
+        Err(status) => return status.into_response(),
+    };
     match ServeFile::new(path).oneshot(req).await {
         Ok(resp) => resp.into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -783,26 +747,7 @@ async fn handle_action(
             );
 
             if is_placeholder {
-                let app_h = state.app.clone();
-                let shared_ref = state.shared.clone();
-                let song_id = vid;
-                tokio::spawn(async move {
-                    if let Ok(resolved) = crate::yt_search::fetch_video_title(&song_id).await {
-                        {
-                            let mut guard = shared_ref.lock().unwrap();
-                            for item in &mut guard.queue {
-                                if item.id == song_id && item.title == "Mengambil info..." {
-                                    item.title = resolved.clone();
-                                }
-                            }
-                        }
-                        let _ = app_h.emit_to(
-                            "controller-ui",
-                            "video-title-resolved",
-                            json!({ "id": song_id, "title": resolved }),
-                        );
-                    }
-                });
+                spawn_title_resolver(state.app.clone(), state.shared.clone(), vid);
             }
         }
         "control" => {
@@ -916,31 +861,33 @@ async fn handle_internal_add_song(
     );
 
     if is_placeholder {
-        let app_h = state.app.clone();
-        let shared_ref = state.shared.clone();
-        let song_id = vid;
-        tokio::spawn(async move {
-            if let Ok(resolved) = crate::yt_search::fetch_video_title(&song_id).await {
-                {
-                    let mut guard = shared_ref.lock().unwrap();
-                    for item in &mut guard.queue {
-                        if item.id == song_id && item.title == "Mengambil info..." {
-                            item.title = resolved.clone();
-                        }
-                    }
-                }
-                let _ = app_h.emit_to(
-                    "controller-ui",
-                    "video-title-resolved",
-                    json!({ "id": song_id, "title": resolved }),
-                );
-            }
-        });
+        spawn_title_resolver(state.app.clone(), state.shared.clone(), vid);
     }
 
     let mut resp = Json(json!({ "ok": true })).into_response();
     attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_YT_ORIGINS, "Content-Type");
     resp
+}
+
+pub fn spawn_title_resolver(app: AppHandle, shared: Arc<Mutex<SharedState>>, song_id: String) {
+    // WHY: Use tauri::async_runtime::spawn so this works from both Axum handlers and Tauri WebView callbacks.
+    tauri::async_runtime::spawn(async move {
+        if let Ok(resolved) = crate::yt_search::fetch_video_title(&song_id).await {
+            {
+                let mut guard = shared.lock().unwrap();
+                for item in &mut guard.queue {
+                    if item.id == song_id && item.title == "Mengambil info..." {
+                        item.title = resolved.clone();
+                    }
+                }
+            }
+            let _ = app.emit_to(
+                "controller-ui",
+                "video-title-resolved",
+                json!({ "id": song_id, "title": resolved }),
+            );
+        }
+    });
 }
 
 async fn handle_internal_song_ended(
@@ -982,48 +929,69 @@ mod tests {
     }
 
     #[test]
-    fn shared_state_queue_operations() {
-        let mut state = SharedState::default();
-        assert!(state.add_song(QueueItem {
-            id: "dQw4w9WgXcQ".to_string(),
-            title: "Song 1".to_string(),
-        }));
-        // Duplicate tail rejected
-        assert!(!state.add_song(QueueItem {
-            id: "dQw4w9WgXcQ".to_string(),
-            title: "Song 1 duplicate".to_string(),
-        }));
-        // Invalid ID rejected
-        assert!(!state.add_song(QueueItem {
-            id: "bad".to_string(),
-            title: "Bad".to_string(),
-        }));
+    fn resolve_safe_dj_video_path_blocks_traversal_and_symlinks() {
+        let base = std::env::temp_dir().join(format!(
+            "sendana_dj_path_test_{}",
+            std::process::id()
+        ));
+        let dj_dir = base.join("dj");
+        let outside_dir = base.join("outside");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&dj_dir).unwrap();
+        std::fs::create_dir_all(&outside_dir).unwrap();
 
-        assert!(state.add_song(QueueItem {
-            id: "abcdef12345".to_string(),
-            title: "Song 2".to_string(),
-        }));
-        assert!(state.add_song(QueueItem {
-            id: "uvwxyz67890".to_string(),
-            title: "Song 3".to_string(),
-        }));
-        assert_eq!(state.queue.len(), 3);
+        let valid_video = dj_dir.join("loop.mp4");
+        let bad_ext = dj_dir.join("notes.txt");
+        let secret_video = outside_dir.join("secret.mp4");
+        std::fs::write(&valid_video, b"ok").unwrap();
+        std::fs::write(&bad_ext, b"no").unwrap();
+        std::fs::write(&secret_video, b"secret").unwrap();
 
-        // Move song 2 down
-        assert!(state.move_song(1, 1));
-        assert_eq!(state.queue[2].id, "abcdef12345");
+        let dj_dir_str = dj_dir.to_str().unwrap();
 
-        // Delete song at index 1
-        let deleted = state.delete_song(1);
-        assert_eq!(deleted.unwrap().id, "uvwxyz67890");
-        assert_eq!(state.queue.len(), 2);
+        // Positive: valid file inside dj_dir
+        let resolved = resolve_safe_dj_video_path(dj_dir_str, "loop.mp4");
+        assert!(resolved.is_ok());
 
-        // Pop current
-        let popped = state.pop_current();
-        assert_eq!(popped.unwrap().id, "dQw4w9WgXcQ");
-        assert_eq!(state.queue.len(), 1);
+        // Negative: invalid extension, empty dir, missing file
+        assert_eq!(
+            resolve_safe_dj_video_path(dj_dir_str, "notes.txt").unwrap_err(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            resolve_safe_dj_video_path("", "loop.mp4").unwrap_err(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            resolve_safe_dj_video_path(dj_dir_str, "missing.mp4").unwrap_err(),
+            StatusCode::NOT_FOUND
+        );
 
-        state.clear_queue();
-        assert!(state.queue.is_empty());
+        // Adversarial: path traversal strings
+        assert_eq!(
+            resolve_safe_dj_video_path(dj_dir_str, "../outside/secret.mp4").unwrap_err(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            resolve_safe_dj_video_path(dj_dir_str, "sub/loop.mp4").unwrap_err(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            resolve_safe_dj_video_path(dj_dir_str, "sub\\loop.mp4").unwrap_err(),
+            StatusCode::BAD_REQUEST
+        );
+
+        // Adversarial: symlink pointing outside dj_dir (Unix)
+        #[cfg(unix)]
+        {
+            let link = dj_dir.join("escape.mp4");
+            std::os::unix::fs::symlink(&secret_video, &link).unwrap();
+            assert_eq!(
+                resolve_safe_dj_video_path(dj_dir_str, "escape.mp4").unwrap_err(),
+                StatusCode::FORBIDDEN
+            );
+        }
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

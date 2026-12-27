@@ -370,6 +370,12 @@ pub fn apply_stage_visual(
             let _ = yt.set_position(LogicalPosition::new(0.0, 0.0));
             sync_player_webview_sizes(app);
         }
+        if let Ok(vis_json) = serde_json::to_string(&next_visual) {
+            let js = format!(
+                "if (window.__SENDANA_STATE) {{ window.__SENDANA_STATE.visual = {vis_json}; if (window.__SENDANA_APPLY_VISUAL) window.__SENDANA_APPLY_VISUAL(); }}"
+            );
+            let _ = yt.eval(&js);
+        }
     }
 
     let _ = app.emit_to("player-ui", "visual-updated", &next_visual);
@@ -543,6 +549,14 @@ fn extract_yt_video_id(url: &tauri::Url) -> Option<String> {
     None
 }
 
+fn build_yt_browse_url(default_query: &str) -> String {
+    let trimmed = default_query.trim();
+    let q = if trimmed.is_empty() { "karaoke" } else { trimmed };
+    let mut url = tauri::Url::parse("https://m.youtube.com/results").expect("static valid url");
+    url.query_pairs_mut().append_pair("search_query", q);
+    url.into()
+}
+
 #[cfg(windows)]
 fn attach_adblock_hook(webview: &tauri::Webview) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -633,23 +647,7 @@ fn main() {
         );
     }
 
-    let (std_listener, actual_port) = match bind_http_server(DEFAULT_PORT) {
-        Ok(res) => res,
-        Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
-        }
-    };
-
-    let shared = Arc::new(Mutex::new(SharedState {
-        queue: Vec::new(),
-        volume: 100,
-        pitch: 0,
-        visual: StageVisualState::default(),
-    }));
     let assets_dir = resolve_assets_dir();
-    let browse_script = controller_browse_init_script(actual_port);
-    let player_script = player_yt_init_script(actual_port);
 
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -683,6 +681,19 @@ fn main() {
                 .unwrap_or_else(|_| assets_dir.clone());
             let data_dir = cache_dir.clone();
             let initial_config = AppConfig::load(&data_dir);
+
+            let (std_listener, actual_port) = bind_http_server(initial_config.port)
+                .map_err(|err| std::io::Error::new(std::io::ErrorKind::AddrInUse, err))?;
+
+            let shared = Arc::new(Mutex::new(SharedState {
+                queue: Vec::new(),
+                volume: initial_config.default_volume,
+                pitch: 0,
+                visual: StageVisualState::default(),
+            }));
+            let browse_script = controller_browse_init_script(actual_port);
+            let player_script = player_yt_init_script(actual_port);
+
             let config = Arc::new(Mutex::new(initial_config.clone()));
             let theme = Arc::new(Mutex::new(ThemeConfig::load(&data_dir)));
             let (sse_tx, _) = tokio::sync::broadcast::channel::<String>(32);
@@ -722,7 +733,10 @@ fn main() {
 
             // 1. Controller Window (multi-webview: trusted local app UI + embedded m.youtube.com browse webview)
             let controller_window = WindowBuilder::new(app, "controller")
-                .title("Sendana Control Station")
+                .title(format_window_title(
+                    &initial_config.venue_name,
+                    "Control Station",
+                ))
                 .inner_size(1100.0, 750.0)
                 .build()?;
 
@@ -742,8 +756,9 @@ fn main() {
             )?;
 
             let yt_browse_url: tauri::Url =
-                "https://m.youtube.com/results?search_query=karaoke".parse()?;
+                build_yt_browse_url(&initial_config.default_search_query).parse()?;
             let nav_handle = app.handle().clone();
+            let nav_shared = shared.clone();
             let yt_browse = controller_window.add_child(
                 WebviewBuilder::new("yt-browse", WebviewUrl::External(yt_browse_url))
                     .initialization_script(&browse_script)
@@ -756,9 +771,14 @@ fn main() {
                                     "controller-ui",
                                     "remote-add-song",
                                     QueueItem {
-                                        id: vid,
+                                        id: vid.clone(),
                                         title: "Mengambil info...".to_string(),
                                     },
+                                );
+                                crate::server::spawn_title_resolver(
+                                    nav_handle.clone(),
+                                    nav_shared.clone(),
+                                    vid,
                                 );
                             }
                             return false;
@@ -854,5 +874,21 @@ mod tests {
 
         let search = tauri::Url::parse("https://m.youtube.com/results?search_query=karaoke").unwrap();
         assert_eq!(extract_yt_video_id(&search), None);
+    }
+
+    #[test]
+    fn builds_yt_browse_url_with_fallback_and_encoding() {
+        assert_eq!(
+            build_yt_browse_url("pop indonesia karaoke"),
+            "https://m.youtube.com/results?search_query=pop+indonesia+karaoke"
+        );
+        assert_eq!(
+            build_yt_browse_url("   "),
+            "https://m.youtube.com/results?search_query=karaoke"
+        );
+        assert_eq!(
+            build_yt_browse_url("dangdut & koplo"),
+            "https://m.youtube.com/results?search_query=dangdut+%26+koplo"
+        );
     }
 }

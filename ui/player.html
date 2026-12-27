@@ -191,12 +191,63 @@
                 width: auto;
                 filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.9));
             }
+            /* Idle-only welcome / credit overlay (hidden automatically during DJ Mode & playback) */
+            #idleBranding {
+                position: fixed;
+                inset: 0;
+                z-index: 10;
+                display: none;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                padding: 6vh 6vw;
+                pointer-events: none;
+                font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            }
+            #idleWelcomeTop {
+                font-size: clamp(20px, 2.8vw, 44px);
+                font-weight: 700;
+                letter-spacing: 3px;
+                color: rgba(255, 255, 255, 0.92);
+                text-transform: uppercase;
+                text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+                margin-bottom: 10px;
+            }
+            #idleWelcomeBottom {
+                font-size: clamp(26px, 4.2vw, 68px);
+                font-weight: 900;
+                letter-spacing: 4px;
+                color: #ffffff;
+                text-transform: uppercase;
+                text-shadow: 0 6px 28px rgba(0, 0, 0, 0.95);
+            }
+            #idleCreditText {
+                position: fixed;
+                bottom: 22px;
+                left: 28px;
+                z-index: 11;
+                display: none;
+                pointer-events: none;
+                font-family: "Segoe UI", Roboto, Arial, sans-serif;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 2px;
+                color: rgba(255, 255, 255, 0.72);
+                text-transform: uppercase;
+                text-shadow: 1px 1px 6px rgba(0, 0, 0, 0.95);
+            }
         </style>
     </head>
     <body>
         <div class="idle-screen" id="idleScreen">
             <video id="bgVideoA" class="bg-video active" muted playsinline preload="auto"></video>
             <video id="bgVideoB" class="bg-video" muted playsinline preload="auto"></video>
+            <div id="idleBranding">
+                <div id="idleWelcomeTop"></div>
+                <div id="idleWelcomeBottom"></div>
+            </div>
+            <div id="idleCreditText"></div>
         </div>
 
         <!-- Videotron Club Text Overlay -->
@@ -224,6 +275,10 @@
             const vtMarquee = document.getElementById("videotronMarquee");
             const vtMarqueeTrack = document.getElementById("videotronMarqueeTrack");
             const vtStatic = document.getElementById("videotronStatic");
+            const idleBranding = document.getElementById("idleBranding");
+            const idleWelcomeTop = document.getElementById("idleWelcomeTop");
+            const idleWelcomeBottom = document.getElementById("idleWelcomeBottom");
+            const idleCreditText = document.getElementById("idleCreditText");
 
             let apiBase = "";
             let isVideoPlaying = false;
@@ -291,9 +346,26 @@
                 return currentVisual.djMode || !isVideoPlaying;
             }
 
+            function syncIdleBranding() {
+                const showIdle = !isVideoPlaying && !currentVisual.djMode && !!currentConfig;
+                const topTxt = showIdle ? (currentConfig.welcome_top || "").trim() : "";
+                const botTxt = showIdle ? (currentConfig.welcome_bottom || "").trim() : "";
+                const creditTxt = showIdle ? (currentConfig.credit_text || "").trim() : "";
+
+                idleWelcomeTop.textContent = topTxt;
+                idleWelcomeTop.style.display = topTxt ? "block" : "none";
+                idleWelcomeBottom.textContent = botTxt;
+                idleWelcomeBottom.style.display = botTxt ? "block" : "none";
+                idleBranding.style.display = topTxt || botTxt ? "flex" : "none";
+
+                idleCreditText.textContent = creditTxt;
+                idleCreditText.style.display = creditTxt ? "block" : "none";
+            }
+
             function syncStageVisibility() {
                 const show = shouldShowStageVideo();
                 idleScreen.style.display = show ? "flex" : "none";
+                syncIdleBranding();
                 if (show && currentVideoUrl) {
                     enforceMuted(activeVid);
                     activeVid.play().catch(() => {});

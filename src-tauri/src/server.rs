@@ -1182,11 +1182,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
-    fn test_audio_state() -> (AudioHttpState, PathBuf) {
+    fn test_audio_state(tag: &str) -> (AudioHttpState, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
-            "sendana_audio_http_test_{}",
+            "sendana_audio_http_test_{}_{tag}",
             std::process::id()
         ));
+        let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::create_dir_all(&dir);
         std::fs::write(dir.join("remote.html"), "<html>sendana-remote</html>").unwrap();
         let cfg = AudioConfig::default();
@@ -1198,7 +1199,7 @@ mod tests {
     #[test]
     fn get_mixer_and_audio_devices_return_200_ok() {
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let (state, dir) = test_audio_state();
+        let (state, dir) = test_audio_state("mixer_devices");
         let app = audio_router(state);
 
         rt.block_on(async {
@@ -1237,7 +1238,7 @@ mod tests {
     #[test]
     fn post_audio_mixer_strict_contract() {
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let (state, dir) = test_audio_state();
+        let (state, dir) = test_audio_state("post_mixer");
         let audio = state.audio.clone();
         let app = audio_router(state);
 
@@ -1297,7 +1298,7 @@ mod tests {
     #[test]
     fn audio_meter_broadcast_fans_out_same_peak_to_multiple_subscribers() {
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let (state, dir) = test_audio_state();
+        let (state, dir) = test_audio_state("broadcast");
         let audio = state.audio.clone();
         let tx = state.meter_tx.clone();
         let notify = state.meter_notify.clone();
@@ -1330,7 +1331,7 @@ mod tests {
     #[test]
     fn get_audio_meter_includes_cors_pna_for_app_origin() {
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let (state, dir) = test_audio_state();
+        let (state, dir) = test_audio_state("cors");
         let app = audio_router(state);
 
         rt.block_on(async {

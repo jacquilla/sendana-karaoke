@@ -18,7 +18,7 @@
 
 ### 1.2 Budget Dependency & Resource
 - **0 crate baru** di `src-tauri/Cargo.toml` (seluruh DSP ditulis dalam Rust murni `f32`).
-- **Budget RAM tambahan:** `< 250 KB` total untuk seluruh delay line & state DSP (pre-allocated berdasarkan `sample_rate` aktual sebelum `stream.play()`).
+- **Budget RAM tambahan:** `< 250 KB` hingga `48 kHz` (`223.3 KB` @ 44.1 kHz, `243.0 KB` @ 48 kHz); pada `96 kHz` alokasi delay line diskalakan proporsional 2× menjadi `486.0 KB` (tetap `< 0.5 MB`, pre-allocated berdasarkan `sample_rate` aktual sebelum `stream.play()`).
 - **Budget CPU tambahan:** `< 1%` dari 1 core @ 48 kHz.
 - **Hard Real-Time Contract Fase 1 tetap berlaku mutlak:** di audio callback dilarang alokasi heap, mutex, logging, file I/O, dan `unwrap()`/`panic!`.
 
@@ -34,20 +34,22 @@ Seluruh DSP Fase 2 dijalankan di **`make_output_callback`** (bukan `make_input_c
 ```text
 Input 1 (Mono) -> [make_input_callback: DC Blocker ~20 Hz + peak_pre] -> HeapRb<f32>
   -> [make_output_callback]:
-     1. OBS Hysteresis Soft Noise Gate (Open -42 dBFS / Close -50 dBFS, Hold 180 ms, Soft Floor -12 dB)
-     2. Cytomic TPT SVF: HPF (85/100 Hz) + 3-Band Vocal EQ (Low 180 Hz | Mid 3.0 kHz | High 9.0 kHz)
-     3. Anti-Ghost Mute Gate: fx_in = eq_out * (1.0 - mute_send_ramp)   [putus send saat MUTE MIC aktif]
+     1. Cytomic TPT SVF HPF (85/100 Hz) — potong sub-bass/rumble sebelum detector gate
+     2. OBS Hysteresis Soft Noise Gate (Open -42 dBFS / Close -50 dBFS, Hold 180 ms, Soft Floor -12 dB, default OFF)
+     3. Cytomic TPT SVF 3-Band Vocal EQ (Low 180 Hz | Mid 3.0 kHz | High 9.0 kHz)
+     4. Anti-Ghost Mute Gate: fx_in = eq_out * mute_send_gain * bypass_gain [putus send saat MUTE MIC aktif]
      ├─► Dry Path (Mixxx Dry+Wet Additive Send — suara kering 100% konstan, L = R) ─────────┐
      └─► Parallel FX Bus -> Abbey Road Band-Limit Filter (HPF 350 Hz + LPF 8.5 kHz)         │
            • Slot 1: Dattorro Plate Reverb (unmodulated, Pre-Delay 20 ms, Stereo Taps L≠R)  │
            • Slot 2: Slapback Delay (80–160 ms, linear fractional interp, fb <= 0.15)       │
            • Slot 3: Karaoke Echo (180–350 ms, linear fractional interp, fb <= 0.45 + LPF)  │
            • [Extensible Slot N untuk v3: Doubler / Chorus]                                 │
-           -> Sum Wet (L, R) × Sidechain Auto-Ducking (-4 dB saat lirik aktif)              │
+           -> Sum Wet (L, R) × Per-Sample Wet Ramp (12 ms) × Sidechain Auto-Ducking (-4 dB) │
+           -> Wet-Return Soft Limiter (plafon 0.65 / ~-3.7 dBFS sebelum campur ke Dry)      │
            -> Graceful FX Bypass (MC mode, ramp 50 ms + cut send) ──────────────────────────┘
-     4. Sum (Dry + Wet_L, Dry + Wet_R) × Vocal Master Fader (0.0..=1.5) × Vocal Mute Ramp (12 ms)
-     5. Soft Clip Ceiling per-channel: y_l = soft_clip_vocal(out_l), y_r = soft_clip_vocal(out_r)
-     6. peak_post = max(|y_l|, |y_r|) -> Stereo Output (L, R; fallback mono jika ch == 1)
+     5. Sum (Dry + Wet_L, Dry + Wet_R) × Vocal Master Fader (0.0..=1.5) × Vocal Mute Ramp (12 ms)
+     6. Soft Clip Ceiling per-channel: y_l = soft_clip_vocal(out_l), y_r = soft_clip_vocal(out_r)
+     7. peak_post = max(|y_l|, |y_r|) -> Stereo Output (L, R; fallback mono jika ch == 1)
 ```
 
 ---
@@ -93,7 +95,8 @@ Input 1 (Mono) -> [make_input_callback: DC Blocker ~20 Hz + peak_pre] -> HeapRb<
 - **Sidechain Auto-Ducking (`auto_duck_enabled`, default `true`):** Envelope follower dari sinyal kering (`attack ~20 ms`, `release ~90 ms`) menekan Wet Bus secara lembut hingga `-4 dB` (`~0.63`) saat penyanyi aktif melafalkan lirik, lalu mekar penuh saat jeda/ujung kalimat.
 - **Anti-Ghost Mute:** Saat `vocal_mute == true`, input ke FX Send Bus ikut di-ramp ke `0.0` agar tank Reverb/Echo tidak menampung suara selama di-mute.
 - **Graceful MC Bypass (`fx_bypass`):** Memutus FX Send + ramp halus `50 ms` pada Wet Return ke `0.0` (bebas bunyi klik/potong kasar).
-- **Lock-Free Atomic Sync:** Seluruh field FX di `AudioControl` memakai `AtomicU32`/`AtomicBool` + `fx_version: AtomicU64`. Penulis memperbarui semua field lalu `fx_version.fetch_add(1, Ordering::Release)` paling akhir; callback mengecek `fx_version.load(Ordering::Acquire)` sekali per blok. Anti-denormal flush-to-zero (`|v| < 1e-15 -> 0.0`) di seluruh state filter & delay.
+- **Lock-Free Atomic Sync (Seqlock):** Seluruh field FX di `AudioControl` memakai `AtomicU32`/`AtomicBool` + single-writer seqlock `fx_version: AtomicU64` (ganjil = writer aktif, genap = snapshot konsisten). Callback memakai `try_load_fx_params()` non-blocking (skip 1 blok bila sedang ditulis, nol spin-wait & nol torn snapshot). Anti-denormal flush-to-zero (`|v| < 1e-15 -> 0.0`) di seluruh state filter & delay.
+- **Wet-Return Soft Ceiling:** Total wet return sebelum dicampur ke dry melewati rational soft limiter (`knee 0.45`, plafon `0.65` / `~-3.7 dBFS`) agar kombinasi Reverb + Delay + Echo tidak mendorong vokal kering masuk ke clipping.
 
 ### 3.6 Catatan Audit Sampingan pada `audio.rs` v2.8.0 (L570)
 - Di `src-tauri/src/audio.rs` L570, `err_callback` saat ini mengabaikan `cpal::ErrorKind::DeviceChanged`. Jika saat tes fisik hot-unplug USB di Windows status tidak otomatis berubah ke `"Mic tidak terhubung"`, evaluasi penanganan `DeviceChanged` di L570 sekalian pada Fase 2A-1.
@@ -108,7 +111,6 @@ Tambahkan field `fx: VocalFxConfig` dengan `#[serde(default)]` pada `AudioConfig
 {
   "fx": {
     "preset": "studio",
-    "selected_slot": "reverb",
     "fx_bypass": false,
     "auto_duck_enabled": true,
     "noise_gate_enabled": false,
@@ -146,8 +148,8 @@ Tambahkan field `fx: VocalFxConfig` dengan `#[serde(default)]` pada `AudioConfig
 - **`GET /fx`**: serve `remote.html` (SPA route sejajar dengan `/` dan `/mixer`).
 - **`GET /api/audio/fx`**: mengembalikan `VocalFxConfig` live (dengan `attach_cors_pna` untuk `ALLOWED_APP_ORIGINS`).
 - **`POST /api/audio/fx`**:
-  - Menerima partial update JSON (`preset`, `selected_slot`, `fx_bypass`, `auto_duck_enabled`, `noise_gate_enabled`, `hpf_enabled`, `eq_*`, `reverb_*`, `delay_*`, `echo_*`).
-  - Validasi ketat: tolak `{}` kosong, `NaN`/`Inf`, nilai di luar batas aman, atau `preset`/`selected_slot` tak dikenal dengan **exact `400 BAD_REQUEST`**.
+  - Menerima partial update JSON (`preset`, `fx_bypass`, `auto_duck_enabled`, `noise_gate_enabled`, `hpf_enabled`, `eq_*`, `reverb_*`, `delay_*`, `echo_*`). Catatan: `selected_slot` (`reverb`/`delay`/`echo`) adalah state UI lokal per perangkat (bukan bagian dari `VocalFxConfig` / `audio.json`).
+  - Validasi ketat: tolak `{}` kosong, `NaN`/`Inf`, nilai di luar batas aman, atau `preset` tak dikenal dengan **exact `400 BAD_REQUEST`**.
   - Jika `preset` dikirim (`mc`/`studio`/`hall`/`warm`), terapkan seluruh nilai preset tersebut; jika parameter manual diubah, otomatis set `preset = "custom"`.
   - Update atomic lock-free instan (tanpa tulis disk pada setiap drag fader; simpan ke `audio.json` saat ganti preset atau debounced/eksplisit).
   - Broadcast state `fx` terbaru lewat `sse_tx` (`/api/events` yang sudah ada) agar semua HP & Controller PC langsung sinkron tanpa channel SSE baru.

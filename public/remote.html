@@ -969,6 +969,222 @@
                 cursor: pointer;
                 box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.35);
             }
+            /* --- REMOTE TAB BAR & VOCAL MIXER VIEW (/mixer, Fase 1C) --- */
+            .remote-tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 4px;
+                margin: 0 0 10px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .remote-tab-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 40px;
+                border: none;
+                border-radius: 9px;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.72);
+                font-size: 13px;
+                font-weight: 800;
+                letter-spacing: 0.2px;
+                cursor: pointer;
+                transition: background 0.15s ease, color 0.15s ease;
+            }
+            .remote-tab-btn.active {
+                background: #1db954;
+                color: #0b0b0b;
+            }
+            #mixerView {
+                display: none;
+                flex-direction: column;
+                gap: 12px;
+                flex: 1;
+            }
+            .rmx-status-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+            .rmx-device {
+                font-size: 13px;
+                font-weight: 800;
+                color: #fff;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .rmx-detail {
+                font-size: 11px;
+                color: rgba(255, 255, 255, 0.65);
+                font-variant-numeric: tabular-nums;
+                margin-top: 2px;
+            }
+            .rmx-badge {
+                flex-shrink: 0;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 10px;
+                font-weight: 900;
+                letter-spacing: 0.4px;
+                text-transform: uppercase;
+                background: rgba(239, 68, 68, 0.2);
+                color: #fca5a5;
+                border: 1px solid rgba(239, 68, 68, 0.5);
+            }
+            .rmx-badge.running {
+                background: rgba(29, 185, 84, 0.2);
+                color: #86efac;
+                border-color: rgba(29, 185, 84, 0.5);
+            }
+            .rmx-badge.reconnecting {
+                background: rgba(245, 158, 11, 0.2);
+                color: #fcd34d;
+                border-color: rgba(245, 158, 11, 0.5);
+            }
+            .rmx-deck {
+                display: flex;
+                align-items: stretch;
+                justify-content: center;
+                gap: 40px;
+                padding: 18px 14px;
+                min-height: 230px;
+            }
+            .rmx-col {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 9px;
+            }
+            .rmx-label {
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.7px;
+                text-transform: uppercase;
+                color: rgba(255, 255, 255, 0.65);
+            }
+            .rmx-clip {
+                padding: 3px 9px;
+                border-radius: 6px;
+                font-size: 10px;
+                font-weight: 900;
+                letter-spacing: 0.8px;
+                color: rgba(255, 255, 255, 0.35);
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .rmx-clip.on {
+                background: #ef4444;
+                color: #fff;
+                border-color: #fca5a5;
+                box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+            }
+            .rmx-meter-track {
+                position: relative;
+                width: 34px;
+                flex: 1;
+                min-height: 170px;
+                border-radius: 999px;
+                background: #0d0d0d;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                overflow: hidden;
+            }
+            .rmx-meter-fill {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 0%;
+                border-radius: 999px;
+                background: linear-gradient(to top, #1db954 0%, #1db954 62%, #eab308 82%, #ef4444 100%);
+                transition: height 55ms linear;
+            }
+            .rmx-fader-track {
+                position: relative;
+                width: 64px;
+                flex: 1;
+                min-height: 170px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                touch-action: none;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            .rmx-fader-rail {
+                position: relative;
+                width: 12px;
+                height: 100%;
+                border-radius: 999px;
+                background: #0d0d0d;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                overflow: hidden;
+            }
+            .rmx-fader-fill {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 66.67%;
+                background: #1db954;
+            }
+            .rmx-fader-thumb {
+                position: absolute;
+                left: 50%;
+                bottom: 66.67%;
+                transform: translate(-50%, 50%);
+                width: 48px;
+                height: 28px;
+                border-radius: 9px;
+                background: linear-gradient(180deg, #f3f4f6 0%, #cbd5e1 100%);
+                border: 1px solid #0b0b0b;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+                pointer-events: none;
+            }
+            .rmx-fader-thumb::after {
+                content: "";
+                position: absolute;
+                left: 11px;
+                right: 11px;
+                top: 50%;
+                height: 2px;
+                transform: translateY(-50%);
+                background: #1db954;
+                border-radius: 2px;
+            }
+            .rmx-val {
+                font-size: 13px;
+                font-weight: 800;
+                color: #fff;
+                font-variant-numeric: tabular-nums;
+            }
+            .rmx-mute-btn {
+                width: 100%;
+                min-height: 60px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                border-radius: 14px;
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                background: #232323;
+                color: #fff;
+                font-size: 15px;
+                font-weight: 900;
+                letter-spacing: 1px;
+                cursor: pointer;
+            }
+            .rmx-mute-btn.muted {
+                background: #dc2626;
+                border-color: #fca5a5;
+                box-shadow: 0 0 18px rgba(220, 38, 38, 0.55);
+            }
         </style>
     </head>
     <body>
@@ -999,6 +1215,31 @@
                 </button>
             </div>
         </header>
+
+        <!-- SPA TAB BAR: CARI LAGU (/) | MIXER (/mixer) -->
+        <nav class="remote-tabs" role="tablist" aria-label="Navigasi Remote">
+            <button type="button" class="remote-tab-btn active" id="remoteTabSearch" role="tab" aria-selected="true">
+                <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>Cari Lagu</span>
+            </button>
+            <button type="button" class="remote-tab-btn" id="remoteTabMixer" role="tab" aria-selected="false">
+                <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                </svg>
+                <span>Mixer</span>
+            </button>
+        </nav>
 
         <!-- SEARCH BAR -->
         <form class="search-bar" id="searchForm">
@@ -1052,12 +1293,53 @@
                 </div>
             </section>
 
-            <section class="card" style="flex: 1;">
+            <section class="card" id="queueCard" style="flex: 1;">
                 <div class="section-head">
                     <span class="section-label">Antrean Playlist</span>
                     <span class="section-label accent" id="queueCount">0 Lagu</span>
                 </div>
                 <div class="queue-list" id="remoteQueue"></div>
+            </section>
+
+            <section id="mixerView" aria-label="Vocal Mixer">
+                <div class="card">
+                    <div class="rmx-status-row">
+                        <div style="min-width:0;">
+                            <div class="rmx-device" id="rmxMicDevice">Mic tidak terhubung</div>
+                            <div class="rmx-detail" id="rmxMicDetail">Menunggu perangkat audio...</div>
+                        </div>
+                        <span class="rmx-badge" id="rmxMicBadge">Mic tidak terhubung</span>
+                    </div>
+                </div>
+                <div class="card rmx-deck">
+                    <div class="rmx-col">
+                        <span class="rmx-clip" id="rmxClipLed">CLIP</span>
+                        <div class="rmx-meter-track" aria-label="Mic Peak Level">
+                            <div class="rmx-meter-fill" id="rmxMeterFill"></div>
+                        </div>
+                        <span class="rmx-label">Level</span>
+                        <span class="rmx-val" id="rmxMeterVal">0%</span>
+                    </div>
+                    <div class="rmx-col">
+                        <span class="rmx-label">Vocal</span>
+                        <div class="rmx-fader-track" id="rmxVocalFader" role="slider" aria-label="Vocal Gain" aria-valuemin="0" aria-valuemax="1.5" aria-valuenow="1.0" tabindex="0">
+                            <div class="rmx-fader-rail">
+                                <div class="rmx-fader-fill" id="rmxFaderFill"></div>
+                            </div>
+                            <div class="rmx-fader-thumb" id="rmxFaderThumb"></div>
+                        </div>
+                        <span class="rmx-val" id="rmxGainVal">100%</span>
+                    </div>
+                </div>
+                <button type="button" class="rmx-mute-btn" id="rmxVocalMuteBtn" aria-pressed="false">
+                    <svg id="rmxMuteIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    <span id="rmxMuteLabel">MUTE MIC</span>
+                </button>
             </section>
         </main>
 
@@ -2024,6 +2306,241 @@
                 }
             });
 
+            // --- VOCAL MIXER SPA VIEW (/mixer, Fase 1C) ---
+            const RMX_MAX_GAIN = 1.5;
+            const RMX_CLIP_HOLD_MS = 1200;
+            let rmxSse = null;
+            let rmxGain = 1.0;
+            let rmxMute = false;
+            let rmxDragging = false;
+            let rmxLastSentAt = 0;
+            let rmxPendingTimer = null;
+            let rmxClipHoldUntil = 0;
+            let rmxClipClearTimer = null;
+            let rmxActiveView = "search";
+
+            const RMX_MIC_ON_SVG = '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>';
+            const RMX_MIC_OFF_SVG = '<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>';
+
+            function renderRmxFader(g) {
+                const clamped = Math.max(0, Math.min(RMX_MAX_GAIN, Number.isFinite(g) ? g : 1.0));
+                rmxGain = clamped;
+                const pct = (clamped / RMX_MAX_GAIN) * 100;
+                const fill = document.getElementById("rmxFaderFill");
+                const thumb = document.getElementById("rmxFaderThumb");
+                const val = document.getElementById("rmxGainVal");
+                const track = document.getElementById("rmxVocalFader");
+                if (fill) fill.style.height = pct.toFixed(2) + "%";
+                if (thumb) thumb.style.bottom = pct.toFixed(2) + "%";
+                if (val) val.textContent = Math.round(clamped * 100) + "%";
+                if (track) track.setAttribute("aria-valuenow", clamped.toFixed(2));
+            }
+
+            function renderRmxMute(m) {
+                rmxMute = !!m;
+                const btn = document.getElementById("rmxVocalMuteBtn");
+                const icon = document.getElementById("rmxMuteIcon");
+                const lbl = document.getElementById("rmxMuteLabel");
+                if (btn) {
+                    btn.classList.toggle("muted", rmxMute);
+                    btn.setAttribute("aria-pressed", String(rmxMute));
+                }
+                if (icon) icon.innerHTML = rmxMute ? RMX_MIC_OFF_SVG : RMX_MIC_ON_SVG;
+                if (lbl) lbl.textContent = rmxMute ? "MUTED" : "MUTE MIC";
+            }
+
+            function postRmxMixer(patch) {
+                fetch("/api/audio/mixer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(patch),
+                }).catch(() => {});
+            }
+
+            function scheduleRmxGainSend(g, immediate) {
+                const now = Date.now();
+                if (rmxPendingTimer) {
+                    clearTimeout(rmxPendingTimer);
+                    rmxPendingTimer = null;
+                }
+                if (immediate || now - rmxLastSentAt >= 40) {
+                    rmxLastSentAt = now;
+                    postRmxMixer({ vocal_gain: Number(g.toFixed(3)) });
+                } else {
+                    rmxPendingTimer = setTimeout(() => {
+                        rmxLastSentAt = Date.now();
+                        rmxPendingTimer = null;
+                        postRmxMixer({ vocal_gain: Number(rmxGain.toFixed(3)) });
+                    }, 40 - (now - rmxLastSentAt));
+                }
+            }
+
+            function updateRmxMeter(d) {
+                if (!d || typeof d !== "object") return;
+                const badge = document.getElementById("rmxMicBadge");
+                const devEl = document.getElementById("rmxMicDevice");
+                const detEl = document.getElementById("rmxMicDetail");
+                const status = String(d.status || "disconnected");
+
+                if (badge) {
+                    badge.classList.remove("running", "reconnecting");
+                    if (status === "running") {
+                        badge.classList.add("running");
+                        badge.textContent = "Terhubung";
+                    } else if (status === "reconnecting") {
+                        badge.classList.add("reconnecting");
+                        badge.textContent = "Menghubungkan...";
+                    } else {
+                        badge.textContent = "Mic tidak terhubung";
+                    }
+                }
+                if (devEl) {
+                    devEl.textContent = status === "running" ? (d.input_device || "Input Aktif") : "Mic tidak terhubung";
+                }
+                if (detEl) {
+                    const sr = Number(d.sample_rate || 0);
+                    const ab = Number(d.actual_buffer_size || 0);
+                    const rb = Number(d.requested_buffer_size || 0);
+                    const buf = ab > 0 ? ab : rb;
+                    if (sr > 0 && buf > 0) {
+                        const ms = ((buf / sr) * 1000).toFixed(1);
+                        detEl.textContent = `${sr} Hz • ${buf} smp${ab > 0 ? "" : " (req)"} • ~${ms} ms`;
+                    } else {
+                        detEl.textContent = "Menunggu perangkat audio...";
+                    }
+                }
+
+                const peakPost = Math.max(0, Math.min(1, Number(d.peak_post || 0)));
+                const fill = document.getElementById("rmxMeterFill");
+                const mVal = document.getElementById("rmxMeterVal");
+                if (fill) fill.style.height = Math.round(peakPost * 100) + "%";
+                if (mVal) mVal.textContent = Math.round(peakPost * 100) + "%";
+
+                const clipLed = document.getElementById("rmxClipLed");
+                if (d.clip_pre) {
+                    rmxClipHoldUntil = Date.now() + RMX_CLIP_HOLD_MS;
+                    if (clipLed) clipLed.classList.add("on");
+                    if (rmxClipClearTimer) clearTimeout(rmxClipClearTimer);
+                    rmxClipClearTimer = setTimeout(() => {
+                        if (Date.now() >= rmxClipHoldUntil && clipLed) {
+                            clipLed.classList.remove("on");
+                        }
+                    }, RMX_CLIP_HOLD_MS + 20);
+                } else if (clipLed && Date.now() >= rmxClipHoldUntil) {
+                    clipLed.classList.remove("on");
+                }
+
+                if (!rmxDragging && typeof d.vocal_gain === "number") {
+                    renderRmxFader(d.vocal_gain);
+                }
+                if (typeof d.vocal_mute === "boolean") {
+                    renderRmxMute(d.vocal_mute);
+                }
+            }
+
+            function connectRmxSse() {
+                disconnectRmxSse();
+                try {
+                    rmxSse = new EventSource("/api/audio/meter");
+                    rmxSse.onmessage = (ev) => {
+                        try {
+                            updateRmxMeter(JSON.parse(ev.data));
+                        } catch (_) {}
+                    };
+                } catch (_) {}
+            }
+
+            function disconnectRmxSse() {
+                if (rmxSse) {
+                    rmxSse.close();
+                    rmxSse = null;
+                }
+            }
+
+            function applyRemoteRoute(view, pushHistory) {
+                rmxActiveView = view === "mixer" ? "mixer" : "search";
+                const isMixer = rmxActiveView === "mixer";
+                const tabSearch = document.getElementById("remoteTabSearch");
+                const tabMixer = document.getElementById("remoteTabMixer");
+                const searchForm = document.getElementById("searchForm");
+                const searchSection = document.getElementById("searchSection");
+                const queueCard = document.getElementById("queueCard");
+                const mixerView = document.getElementById("mixerView");
+
+                if (tabSearch) {
+                    tabSearch.classList.toggle("active", !isMixer);
+                    tabSearch.setAttribute("aria-selected", String(!isMixer));
+                }
+                if (tabMixer) {
+                    tabMixer.classList.toggle("active", isMixer);
+                    tabMixer.setAttribute("aria-selected", String(isMixer));
+                }
+                if (searchForm) searchForm.style.display = isMixer ? "none" : "";
+                if (searchSection && isMixer) searchSection.style.display = "none";
+                if (queueCard) queueCard.style.display = isMixer ? "none" : "";
+                if (mixerView) mixerView.style.display = isMixer ? "flex" : "none";
+
+                if (pushHistory) {
+                    const targetPath = isMixer ? "/mixer" : "/";
+                    if (window.location.pathname !== targetPath) {
+                        window.history.pushState({ view: rmxActiveView }, "", targetPath);
+                    }
+                }
+                if (isMixer) {
+                    connectRmxSse();
+                } else {
+                    disconnectRmxSse();
+                }
+            }
+
+            document.getElementById("remoteTabSearch")?.addEventListener("click", () => applyRemoteRoute("search", true));
+            document.getElementById("remoteTabMixer")?.addEventListener("click", () => applyRemoteRoute("mixer", true));
+            window.addEventListener("popstate", () => {
+                applyRemoteRoute(window.location.pathname === "/mixer" ? "mixer" : "search", false);
+            });
+
+            (function bindRmxFader() {
+                const track = document.getElementById("rmxVocalFader");
+                if (!track) return;
+                const valueFromEvent = (e) => {
+                    const rect = track.getBoundingClientRect();
+                    if (rect.height <= 0) return rmxGain;
+                    const ratio = Math.max(0, Math.min(1, (rect.bottom - e.clientY) / rect.height));
+                    return ratio * RMX_MAX_GAIN;
+                };
+                track.addEventListener("pointerdown", (e) => {
+                    e.preventDefault();
+                    rmxDragging = true;
+                    try { track.setPointerCapture(e.pointerId); } catch (_) {}
+                    const g = valueFromEvent(e);
+                    renderRmxFader(g);
+                    scheduleRmxGainSend(g, true);
+                });
+                track.addEventListener("pointermove", (e) => {
+                    if (!rmxDragging) return;
+                    e.preventDefault();
+                    const g = valueFromEvent(e);
+                    renderRmxFader(g);
+                    scheduleRmxGainSend(g, false);
+                });
+                const endDrag = (e) => {
+                    if (!rmxDragging) return;
+                    rmxDragging = false;
+                    const g = valueFromEvent(e);
+                    renderRmxFader(g);
+                    scheduleRmxGainSend(g, true);
+                };
+                track.addEventListener("pointerup", endDrag);
+                track.addEventListener("pointercancel", endDrag);
+            })();
+
+            document.getElementById("rmxVocalMuteBtn")?.addEventListener("click", () => {
+                haptic();
+                const next = !rmxMute;
+                renderRmxMute(next);
+                postRmxMixer({ vocal_mute: next });
+            });
+
             // --- INIT ---
             let savedTheme = "neon";
             try {
@@ -2031,6 +2548,7 @@
             } catch (_) {}
             applyTheme(savedTheme);
             renderVolume(100);
+            applyRemoteRoute(window.location.pathname === "/mixer" ? "mixer" : "search", false);
             connectSSE();
             fetchPlaylist();
             // Fallback polling only runs if SSE is disconnected

@@ -24,6 +24,7 @@ use tokio::sync::broadcast;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
+use crate::audio::{enumerate_devices, AudioConfig, AudioEngine, MAX_GAIN};
 use crate::config::{detect_image_format, normalize_video_ext, AppConfig, StageVisualState, ThemeConfig};
 use crate::yt_search::search_youtube;
 
@@ -90,6 +91,32 @@ pub struct ServerState {
     pub sse_tx: broadcast::Sender<String>,
     pub assets_dir: PathBuf,
     pub data_dir: PathBuf,
+}
+
+#[derive(Clone)]
+pub struct AudioHttpState {
+    pub audio: Arc<AudioEngine>,
+    pub audio_config: Arc<Mutex<AudioConfig>>,
+    pub meter_tx: broadcast::Sender<String>,
+    pub meter_notify: Arc<tokio::sync::Notify>,
+    pub assets_dir: PathBuf,
+}
+
+impl AudioHttpState {
+    pub fn new(
+        audio: Arc<AudioEngine>,
+        audio_config: Arc<Mutex<AudioConfig>>,
+        assets_dir: PathBuf,
+    ) -> Self {
+        let (meter_tx, _) = broadcast::channel::<String>(16);
+        Self {
+            audio,
+            audio_config,
+            meter_tx,
+            meter_notify: Arc::new(tokio::sync::Notify::new()),
+            assets_dir,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -245,6 +272,8 @@ pub async fn start_http_server(
     shared: Arc<Mutex<SharedState>>,
     config: Arc<Mutex<AppConfig>>,
     theme: Arc<Mutex<ThemeConfig>>,
+    audio: Arc<AudioEngine>,
+    audio_config: Arc<Mutex<AudioConfig>>,
     sse_tx: broadcast::Sender<String>,
     assets_dir: PathBuf,
     data_dir: PathBuf,
@@ -262,6 +291,13 @@ pub async fn start_http_server(
         assets_dir: assets_dir.clone(),
         data_dir,
     };
+
+    let audio_state = AudioHttpState::new(audio, audio_config, assets_dir.clone());
+    spawn_meter_broadcaster(
+        audio_state.audio.clone(),
+        audio_state.meter_tx.clone(),
+        audio_state.meter_notify.clone(),
+    );
 
     let static_assets = Router::new()
         .route_service("/logo.png", ServeFile::new(assets_dir.join("logo.png")))
@@ -317,7 +353,8 @@ pub async fn start_http_server(
                 .layer(DefaultBodyLimit::max(MAX_THEME_ASSET_BYTES)),
         )
         .merge(static_assets)
-        .with_state(state);
+        .with_state(state)
+        .merge(audio_router(audio_state));
 
     let _ = std_listener.set_nonblocking(true);
     match tokio::net::TcpListener::from_std(std_listener) {
@@ -337,12 +374,159 @@ pub async fn start_http_server(
     }
 }
 
-async fn serve_remote_html(State(state): State<ServerState>) -> Html<String> {
-    let path = state.assets_dir.join("remote.html");
+async fn read_remote_html(assets_dir: &std::path::Path) -> Html<String> {
+    let path = assets_dir.join("remote.html");
     let content = tokio::fs::read_to_string(path)
         .await
         .unwrap_or_else(|_| "<h1>remote.html not found</h1>".to_string());
     Html(content)
+}
+
+async fn serve_remote_html(State(state): State<ServerState>) -> Html<String> {
+    read_remote_html(&state.assets_dir).await
+}
+
+pub fn audio_router(state: AudioHttpState) -> Router {
+    Router::new()
+        .route("/mixer", get(serve_mixer_html))
+        .route("/api/audio/devices", get(handle_audio_devices))
+        .route("/api/audio/mixer", post(handle_audio_mixer))
+        .route("/api/audio/meter", get(handle_audio_meter))
+        .with_state(state)
+}
+
+async fn serve_mixer_html(State(state): State<AudioHttpState>) -> Html<String> {
+    read_remote_html(&state.assets_dir).await
+}
+
+async fn handle_audio_devices(State(state): State<AudioHttpState>) -> Response {
+    let devices = tokio::task::spawn_blocking(enumerate_devices)
+        .await
+        .unwrap_or_default();
+    let mut cfg = state.audio_config.lock().unwrap().clone();
+    // Reflect live lock-free atomic gain/mute so GET stays consistent without disk writes per drag.
+    cfg.vocal_gain = state.audio.control.gain();
+    cfg.vocal_mute = state.audio.control.mute();
+    Json(json!({
+        "devices": devices,
+        "config": cfg,
+    }))
+    .into_response()
+}
+
+pub fn parse_vocal_mixer_payload(raw: &[u8]) -> Result<(Option<f32>, Option<bool>), String> {
+    let val: Value = serde_json::from_slice(raw)
+        .map_err(|_| "JSON tidak valid".to_string())?;
+    let Some(obj) = val.as_object() else {
+        return Err("Payload mixer harus berupa objek JSON".to_string());
+    };
+    let vocal_gain = match obj.get("vocal_gain") {
+        None => None,
+        Some(v) => {
+            let Some(num) = v.as_f64() else {
+                return Err("vocal_gain harus berupa angka finite (0.0..=1.5)".to_string());
+            };
+            let g = num as f32;
+            if !g.is_finite() || !(0.0..=MAX_GAIN).contains(&g) {
+                return Err("vocal_gain di luar rentang 0.0..=1.5".to_string());
+            }
+            Some(g)
+        }
+    };
+    let vocal_mute = match obj.get("vocal_mute") {
+        None => None,
+        Some(v) => {
+            let Some(m) = v.as_bool() else {
+                return Err("vocal_mute harus berupa boolean".to_string());
+            };
+            Some(m)
+        }
+    };
+    if vocal_gain.is_none() && vocal_mute.is_none() {
+        return Err("Payload mixer harus berisi vocal_gain atau vocal_mute".to_string());
+    }
+    Ok((vocal_gain, vocal_mute))
+}
+
+async fn handle_audio_mixer(
+    State(state): State<AudioHttpState>,
+    body: Bytes,
+) -> Response {
+    let (gain, mute) = match parse_vocal_mixer_payload(&body) {
+        Ok(parsed) => parsed,
+        Err(msg) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))).into_response();
+        }
+    };
+    if let Some(g) = gain {
+        state.audio.control.set_gain(g);
+    }
+    if let Some(m) = mute {
+        state.audio.control.set_mute(m);
+    }
+    Json(json!({
+        "success": true,
+        "vocal_gain": state.audio.control.gain(),
+        "vocal_mute": state.audio.control.mute(),
+    }))
+    .into_response()
+}
+
+/// Satu task broadcaster tunggal untuk seluruh klien SSE `/api/audio/meter`.
+/// Saat `receiver_count() == 0`, task tidur di `notify.notified().await` (0 CPU saat idle).
+pub fn spawn_meter_broadcaster(
+    audio: Arc<AudioEngine>,
+    tx: broadcast::Sender<String>,
+    notify: Arc<tokio::sync::Notify>,
+) {
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(Duration::from_millis(66));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            if tx.receiver_count() == 0 {
+                notify.notified().await;
+                if tx.receiver_count() == 0 {
+                    continue;
+                }
+                ticker.reset();
+            }
+            ticker.tick().await;
+            if tx.receiver_count() == 0 {
+                continue;
+            }
+            if let Ok(payload) = serde_json::to_string(&audio.snapshot_meter()) {
+                let _ = tx.send(payload);
+            }
+        }
+    });
+}
+
+async fn handle_audio_meter(
+    req_headers: HeaderMap,
+    State(state): State<AudioHttpState>,
+) -> Response {
+    let rx = state.meter_tx.subscribe();
+    state.meter_notify.notify_one();
+
+    let stream = stream::unfold(rx, |mut rx| async move {
+        loop {
+            match rx.recv().await {
+                Ok(payload) => return Some((Ok::<Event, Infallible>(Event::default().data(payload)), rx)),
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(broadcast::error::RecvError::Closed) => return None,
+            }
+        }
+    });
+
+    let mut resp = Sse::new(stream)
+        .keep_alive(
+            KeepAlive::new()
+                .interval(Duration::from_secs(15))
+                .text("ping"),
+        )
+        .into_response();
+    attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+    resp
 }
 
 async fn handle_search(
@@ -996,5 +1180,232 @@ mod tests {
         }
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    fn test_audio_state(tag: &str) -> (AudioHttpState, PathBuf) {
+        let dir = std::env::temp_dir().join(format!(
+            "sendana_audio_http_test_{}_{tag}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::create_dir_all(&dir);
+        std::fs::write(dir.join("remote.html"), "<html>sendana-remote</html>").unwrap();
+        let cfg = AudioConfig::default();
+        let audio = Arc::new(AudioEngine::new_for_test(cfg.clone()));
+        let state = AudioHttpState::new(audio, Arc::new(Mutex::new(cfg)), dir.clone());
+        (state, dir)
+    }
+
+    #[test]
+    fn get_mixer_and_audio_devices_return_200_ok() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("mixer_devices");
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            // GET /mixer -> exact 200 OK serving remote.html
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/mixer")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            assert!(String::from_utf8_lossy(&body).contains("sendana-remote"));
+
+            // GET /api/audio/devices -> exact 200 OK with devices[] and config{}
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/api/audio/devices")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let resp = app.oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+                .await
+                .unwrap();
+            let json: Value = serde_json::from_slice(&body).unwrap();
+            assert!(json.get("devices").and_then(|v| v.as_array()).is_some());
+            assert!(json.get("config").and_then(|v| v.as_object()).is_some());
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn post_audio_mixer_strict_contract() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("post_mixer");
+        let audio = state.audio.clone();
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            // Positive cases: valid gain (0.0, 1.0, 1.5) and mute toggle
+            for (payload, expected_gain, expected_mute) in [
+                (r#"{"vocal_gain":0.0}"#, 0.0f32, false),
+                (r#"{"vocal_gain":1.0}"#, 1.0f32, false),
+                (r#"{"vocal_gain":1.5}"#, 1.5f32, false),
+                (r#"{"vocal_mute":true}"#, 1.5f32, true),
+                (r#"{"vocal_mute":false}"#, 1.5f32, false),
+                (r#"{"vocal_gain":0.75,"vocal_mute":true}"#, 0.75f32, true),
+            ] {
+                let req = axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/api/audio/mixer")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(axum::body::Body::from(payload))
+                    .unwrap();
+                let resp = app.clone().oneshot(req).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK, "payload={payload}");
+                assert_eq!(audio.control.gain(), expected_gain, "payload={payload}");
+                assert_eq!(audio.control.mute(), expected_mute, "payload={payload}");
+            }
+
+            // Negative / adversarial cases: exact 400 BAD_REQUEST and atomic state unchanged
+            let prev_gain = audio.control.gain();
+            let prev_mute = audio.control.mute();
+            for bad in [
+                r#"{}"#,
+                r#"{"vocal_gain":-0.1}"#,
+                r#"{"vocal_gain":1.51}"#,
+                r#"{"vocal_gain":null}"#,
+                r#"{"vocal_gain":"NaN"}"#,
+                r#"{"vocal_gain":NaN}"#,
+                r#"{"vocal_gain":Infinity}"#,
+                r#"{"vocal_mute":"true"}"#,
+                r#"{not-valid-json"#,
+                r#"[]"#,
+            ] {
+                let req = axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/api/audio/mixer")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(axum::body::Body::from(bad))
+                    .unwrap();
+                let resp = app.clone().oneshot(req).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::BAD_REQUEST, "bad={bad}");
+                assert_eq!(audio.control.gain(), prev_gain, "gain mutated by {bad}");
+                assert_eq!(audio.control.mute(), prev_mute, "mute mutated by {bad}");
+            }
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn audio_meter_broadcast_fans_out_same_peak_to_multiple_subscribers() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("broadcast");
+        let audio = state.audio.clone();
+        let tx = state.meter_tx.clone();
+        let notify = state.meter_notify.clone();
+
+        rt.block_on(async {
+            spawn_meter_broadcaster(audio.clone(), tx.clone(), notify.clone());
+            let mut rx1 = tx.subscribe();
+            let mut rx2 = tx.subscribe();
+            audio.set_peaks_for_test(0.72, 0.65);
+            notify.notify_one();
+
+            let msg1 = tokio::time::timeout(Duration::from_secs(1), rx1.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            let msg2 = tokio::time::timeout(Duration::from_secs(1), rx2.recv())
+                .await
+                .unwrap()
+                .unwrap();
+
+            assert_eq!(msg1, msg2, "two subscribers must receive identical snapshot (no peak steal)");
+            let v: Value = serde_json::from_str(&msg1).unwrap();
+            assert!((v["peak_pre"].as_f64().unwrap() - 0.72).abs() < 1e-4);
+            assert!((v["peak_post"].as_f64().unwrap() - 0.65).abs() < 1e-4);
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn get_audio_meter_includes_cors_pna_for_app_origin() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("cors");
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/api/audio/meter")
+                .header(header::ORIGIN, "http://tauri.localhost")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            assert_eq!(
+                resp.headers()
+                    .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                    .and_then(|v| v.to_str().ok()),
+                Some("http://tauri.localhost")
+            );
+            assert_eq!(
+                resp.headers()
+                    .get("access-control-allow-private-network")
+                    .and_then(|v| v.to_str().ok()),
+                Some("true")
+            );
+
+            // Untrusted origin must not receive ACAO header.
+            let bad_req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/api/audio/meter")
+                .header(header::ORIGIN, "https://evil.example")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let bad_resp = app.oneshot(bad_req).await.unwrap();
+            assert_eq!(bad_resp.status(), StatusCode::OK);
+            assert!(bad_resp
+                .headers()
+                .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                .is_none());
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn audio_meter_snapshot_matches_prd_schema() {
+        let cfg = AudioConfig {
+            sample_rate: 48000,
+            buffer_size: 256,
+            vocal_gain: 1.25,
+            vocal_mute: true,
+            ..Default::default()
+        };
+        let audio = AudioEngine::new_for_test(cfg);
+        let snap = audio.snapshot_meter();
+        let json = serde_json::to_value(&snap).unwrap();
+        let obj = json.as_object().unwrap();
+        for key in [
+            "status",
+            "input_device",
+            "output_device",
+            "sample_rate",
+            "requested_buffer_size",
+            "actual_buffer_size",
+            "peak_pre",
+            "peak_post",
+            "clip_pre",
+            "vocal_gain",
+            "vocal_mute",
+        ] {
+            assert!(obj.contains_key(key), "missing key {key}");
+        }
+        assert_eq!(obj["sample_rate"], 48000);
+        assert_eq!(obj["requested_buffer_size"], 256);
+        assert_eq!(obj["vocal_gain"], 1.25);
+        assert_eq!(obj["vocal_mute"], true);
+        assert_eq!(obj["clip_pre"], false);
     }
 }

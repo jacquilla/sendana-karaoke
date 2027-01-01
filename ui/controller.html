@@ -2033,21 +2033,346 @@
                     grid-template-columns: 1fr;
                 }
             }
+            /* --- VOCAL MIXER TAB & PANE (Fase 1C) --- */
+            .panel-tabs {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 3px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.09);
+            }
+            .panel-tab-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 11px;
+                border-radius: 7px;
+                border: none;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.68);
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 0.2px;
+                cursor: pointer;
+                transition: background 0.15s ease, color 0.15s ease;
+            }
+            .panel-tab-btn.active {
+                background: #1db954;
+                color: #0b0b0b;
+            }
+            .panel-tab-btn:not(.active):hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+            #mixerPane {
+                display: none;
+                flex: 1;
+                min-height: 0;
+                flex-direction: column;
+                gap: 14px;
+                padding: 16px;
+                overflow-y: auto;
+                background: rgba(18, 18, 18, 0.92);
+                border-radius: 12px;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .mixer-status-card {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: #181818;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .mixer-status-meta {
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .mixer-status-device {
+                font-size: 13px;
+                font-weight: 700;
+                color: #fff;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .mixer-status-detail {
+                font-size: 11px;
+                color: rgba(255, 255, 255, 0.6);
+                font-variant-numeric: tabular-nums;
+            }
+            .mixer-badge {
+                flex-shrink: 0;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 10px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.3px;
+                text-transform: uppercase;
+                background: rgba(239, 68, 68, 0.18);
+                color: #fca5a5;
+                border: 1px solid rgba(239, 68, 68, 0.45);
+            }
+            .mixer-badge.running {
+                background: rgba(29, 185, 84, 0.18);
+                color: #86efac;
+                border-color: rgba(29, 185, 84, 0.5);
+            }
+            .mixer-badge.reconnecting {
+                background: rgba(245, 158, 11, 0.18);
+                color: #fcd34d;
+                border-color: rgba(245, 158, 11, 0.45);
+            }
+            .mixer-deck {
+                flex: 1;
+                min-height: 280px;
+                display: flex;
+                align-items: stretch;
+                justify-content: center;
+                gap: 36px;
+                padding: 18px 16px;
+                border-radius: 14px;
+                background: #181818;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .mixer-col {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            .mixer-col-label {
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.8px;
+                text-transform: uppercase;
+                color: rgba(255, 255, 255, 0.65);
+            }
+            .mixer-clip-led {
+                padding: 3px 9px;
+                border-radius: 6px;
+                font-size: 10px;
+                font-weight: 900;
+                letter-spacing: 0.8px;
+                color: rgba(255, 255, 255, 0.35);
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                transition: background 0.08s ease, color 0.08s ease, box-shadow 0.08s ease;
+            }
+            .mixer-clip-led.on {
+                background: #ef4444;
+                color: #fff;
+                border-color: #fca5a5;
+                box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
+            }
+            .mixer-meter-track {
+                position: relative;
+                width: 34px;
+                flex: 1;
+                min-height: 200px;
+                border-radius: 999px;
+                background: #0e0e0e;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                overflow: hidden;
+            }
+            .mixer-meter-fill {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 0%;
+                border-radius: 999px;
+                background: linear-gradient(to top, #1db954 0%, #1db954 62%, #eab308 82%, #ef4444 100%);
+                transition: height 55ms linear;
+            }
+            .mixer-fader-track {
+                position: relative;
+                width: 56px;
+                flex: 1;
+                min-height: 200px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: ns-resize;
+                touch-action: none;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            .mixer-fader-rail {
+                position: relative;
+                width: 10px;
+                height: 100%;
+                border-radius: 999px;
+                background: #0e0e0e;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                overflow: hidden;
+            }
+            .mixer-fader-fill {
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 66.67%;
+                background: #1db954;
+            }
+            .mixer-fader-thumb {
+                position: absolute;
+                left: 50%;
+                bottom: 66.67%;
+                transform: translate(-50%, 50%);
+                width: 44px;
+                height: 24px;
+                border-radius: 8px;
+                background: linear-gradient(180deg, #f3f4f6 0%, #cbd5e1 100%);
+                border: 1px solid #0b0b0b;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+                pointer-events: none;
+            }
+            .mixer-fader-thumb::after {
+                content: "";
+                position: absolute;
+                left: 10px;
+                right: 10px;
+                top: 50%;
+                height: 2px;
+                transform: translateY(-50%);
+                background: #1db954;
+                border-radius: 2px;
+            }
+            .mixer-val-readout {
+                font-size: 13px;
+                font-weight: 800;
+                color: #fff;
+                font-variant-numeric: tabular-nums;
+                min-width: 52px;
+                text-align: center;
+            }
+            .mixer-mute-btn {
+                width: 100%;
+                min-height: 60px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                border-radius: 12px;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                background: #232323;
+                color: #fff;
+                font-size: 15px;
+                font-weight: 900;
+                letter-spacing: 1px;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+            .mixer-mute-btn.muted {
+                background: #dc2626;
+                border-color: #fca5a5;
+                box-shadow: 0 0 18px rgba(220, 38, 38, 0.5);
+            }
+            .sp-select {
+                width: 100%;
+                background: #121212;
+                color: #fff;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                border-radius: 8px;
+                padding: 8px 10px;
+                font-size: 13px;
+                outline: none;
+            }
+            .sp-select:focus {
+                border-color: #1db954;
+            }
+            .sp-audio-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-top: 8px;
+            }
         </style>
     </head>
     <body>
         <div id="bgLayer"></div>
         <div id="bgOverlay"></div>
 
-        <!-- PANEL KIRI: YOUTUBE SEARCH ENGINE -->
+        <!-- PANEL KIRI: YOUTUBE SEARCH ENGINE / VOCAL MIXER -->
         <div class="panel" id="panelSearch">
             <div class="panel-header">
                 <div class="panel-title">
                     <span class="status-dot"></span>
-                    <span>Search Engine</span>
+                    <span id="leftPanelTitle">Search Engine</span>
+                </div>
+                <div class="panel-tabs" role="tablist" aria-label="Left Panel View">
+                    <button type="button" class="panel-tab-btn active" id="tabSearchBtn" role="tab" aria-selected="true">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <span>Cari Lagu</span>
+                    </button>
+                    <button type="button" class="panel-tab-btn" id="tabMixerBtn" role="tab" aria-selected="false">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
+                        </svg>
+                        <span>Mixer</span>
+                    </button>
                 </div>
             </div>
             <div id="ytWebview"></div>
+            <div id="mixerPane" role="tabpanel" aria-label="Vocal Mixer">
+                <div class="mixer-status-card">
+                    <div class="mixer-status-meta">
+                        <div class="mixer-status-device" id="ctrlMicDevice">Mic tidak terhubung</div>
+                        <div class="mixer-status-detail" id="ctrlMicDetail">Menunggu perangkat audio...</div>
+                    </div>
+                    <span class="mixer-badge" id="ctrlMicBadge">Mic tidak terhubung</span>
+                </div>
+                <div class="mixer-deck">
+                    <div class="mixer-col">
+                        <span class="mixer-clip-led" id="ctrlClipLed">CLIP</span>
+                        <div class="mixer-meter-track" aria-label="Mic Peak Level">
+                            <div class="mixer-meter-fill" id="ctrlMeterFill"></div>
+                        </div>
+                        <span class="mixer-col-label">Level</span>
+                        <span class="mixer-val-readout" id="ctrlMeterVal">0%</span>
+                    </div>
+                    <div class="mixer-col">
+                        <span class="mixer-col-label">Vocal</span>
+                        <div class="mixer-fader-track" id="ctrlVocalFader" role="slider" aria-label="Vocal Gain" aria-valuemin="0" aria-valuemax="1.5" aria-valuenow="1.0" tabindex="0">
+                            <div class="mixer-fader-rail">
+                                <div class="mixer-fader-fill" id="ctrlFaderFill"></div>
+                            </div>
+                            <div class="mixer-fader-thumb" id="ctrlFaderThumb"></div>
+                        </div>
+                        <span class="mixer-val-readout" id="ctrlGainVal">100%</span>
+                    </div>
+                </div>
+                <button type="button" class="mixer-mute-btn" id="ctrlVocalMuteBtn" aria-pressed="false">
+                    <svg id="ctrlMuteIcon" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    <span id="ctrlMuteLabel">MUTE MIC</span>
+                </button>
+            </div>
         </div>
 
         <!-- PANEL KANAN: TRACK LIST, CONTROLS & THEME STUDIO -->
@@ -2387,6 +2712,49 @@
                                         <span class="dj-switch-track"></span>
                                     </span>
                                 </label>
+                            </div>
+
+                            <div class="sp-card" id="vocalAudioSettingsCard">
+                                <div class="sp-card-head">
+                                    <div>
+                                        <div class="sp-card-title">Vocal Audio I/O</div>
+                                        <div class="sp-card-desc">Select microphone input, USB soundcard output, sample rate, and buffer size.</div>
+                                    </div>
+                                    <button type="button" id="refreshAudioDevicesBtn" class="sp-btn-secondary">Refresh</button>
+                                </div>
+                                <div class="sp-audio-grid">
+                                    <div>
+                                        <div class="sp-label">Input Device</div>
+                                        <select id="audioInputSelect" class="sp-select">
+                                            <option value="">OS Default</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <div class="sp-label">Output Device</div>
+                                        <select id="audioOutputSelect" class="sp-select">
+                                            <option value="">OS Default</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <div class="sp-label">Sample Rate</div>
+                                        <select id="audioSampleRateSelect" class="sp-select">
+                                            <option value="48000">48000 Hz</option>
+                                            <option value="44100">44100 Hz</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <div class="sp-label">Buffer Size</div>
+                                        <select id="audioBufferSizeSelect" class="sp-select">
+                                            <option value="128">128 samples</option>
+                                            <option value="256">256 samples</option>
+                                            <option value="512">512 samples</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="sp-row" style="margin-top:12px;">
+                                    <span id="audioCfgStatus" class="sp-row-desc">Changes apply immediately without restarting the app.</span>
+                                    <button type="button" id="saveAudioConfigBtn" class="sp-btn-primary">Save Audio Settings</button>
+                                </div>
                             </div>
                         </section>
 
@@ -2880,6 +3248,7 @@
             }
 
             let appSettingsOpen = false;
+            let activeView = "search";
             let appServerPort = 3000;
             let appConfig = null;
             let ipRefreshTimer = null;
@@ -3071,7 +3440,7 @@
             // --- TAURI WEBVIEW BOUNDS SYNC ---
             function syncBrowseBounds() {
                 if (!ytSlot) return;
-                if (appSettingsOpen) {
+                if (appSettingsOpen || activeView === "mixer") {
                     invoke("resize_browse_webview", {
                         x: -10000,
                         y: -10000,
@@ -4207,7 +4576,10 @@
                 if (open && appConfig) populateAppSettingsForm(appConfig);
                 appSettingsModal.style.display = open ? "flex" : "none";
                 appSettingsModal.setAttribute("aria-hidden", String(!open));
-                if (open) updateBrandingPreviews();
+                if (open) {
+                    updateBrandingPreviews();
+                    if (typeof refreshAudioSettingsUi === "function") refreshAudioSettingsUi();
+                }
                 syncBrowseBounds();
             }
 
@@ -4726,6 +5098,336 @@
             }
 
             document.getElementById("manualCheckUpdateBtn").addEventListener("click", () => runUpdateCheck(true));
+
+            // --- VOCAL MIXER TAB, SSE METER & AUDIO I/O SETTINGS (Fase 1C) ---
+            const MAX_VOCAL_GAIN = 1.5;
+            const CLIP_HOLD_MS = 1200;
+            let mixerSse = null;
+            let vocalGain = 1.0;
+            let vocalMute = false;
+            let mixerDragging = false;
+            let mixerLastSentAt = 0;
+            let mixerPendingTimer = null;
+            let clipHoldUntil = 0;
+            let clipClearTimer = null;
+            let cachedAudioCfg = null;
+
+            const MIC_ON_SVG = '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>';
+            const MIC_OFF_SVG = '<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>';
+
+            function renderCtrlFader(g) {
+                const clamped = Math.max(0, Math.min(MAX_VOCAL_GAIN, Number.isFinite(g) ? g : 1.0));
+                vocalGain = clamped;
+                const pct = (clamped / MAX_VOCAL_GAIN) * 100;
+                const fill = document.getElementById("ctrlFaderFill");
+                const thumb = document.getElementById("ctrlFaderThumb");
+                const val = document.getElementById("ctrlGainVal");
+                const track = document.getElementById("ctrlVocalFader");
+                if (fill) fill.style.height = pct.toFixed(2) + "%";
+                if (thumb) thumb.style.bottom = pct.toFixed(2) + "%";
+                if (val) val.textContent = Math.round(clamped * 100) + "%";
+                if (track) track.setAttribute("aria-valuenow", clamped.toFixed(2));
+            }
+
+            function renderCtrlMute(m) {
+                vocalMute = !!m;
+                const btn = document.getElementById("ctrlVocalMuteBtn");
+                const icon = document.getElementById("ctrlMuteIcon");
+                const lbl = document.getElementById("ctrlMuteLabel");
+                if (btn) {
+                    btn.classList.toggle("muted", vocalMute);
+                    btn.setAttribute("aria-pressed", String(vocalMute));
+                }
+                if (icon) icon.innerHTML = vocalMute ? MIC_OFF_SVG : MIC_ON_SVG;
+                if (lbl) lbl.textContent = vocalMute ? "MUTED" : "MUTE MIC";
+            }
+
+            function sendCtrlVocalMixer(patch) {
+                if (!hasTauri) return;
+                invoke("set_vocal_mixer", {
+                    vocalGain: Object.prototype.hasOwnProperty.call(patch, "vocal_gain") ? patch.vocal_gain : null,
+                    vocalMute: Object.prototype.hasOwnProperty.call(patch, "vocal_mute") ? patch.vocal_mute : null,
+                }).catch(() => {});
+            }
+
+            function scheduleCtrlGainSend(g, immediate) {
+                const now = Date.now();
+                if (mixerPendingTimer) {
+                    clearTimeout(mixerPendingTimer);
+                    mixerPendingTimer = null;
+                }
+                if (immediate || now - mixerLastSentAt >= 40) {
+                    mixerLastSentAt = now;
+                    sendCtrlVocalMixer({ vocal_gain: Number(g.toFixed(3)) });
+                } else {
+                    mixerPendingTimer = setTimeout(() => {
+                        mixerLastSentAt = Date.now();
+                        mixerPendingTimer = null;
+                        sendCtrlVocalMixer({ vocal_gain: Number(vocalGain.toFixed(3)) });
+                    }, 40 - (now - mixerLastSentAt));
+                }
+            }
+
+            function updateCtrlMeterFromPayload(d) {
+                if (!d || typeof d !== "object") return;
+                const badge = document.getElementById("ctrlMicBadge");
+                const devEl = document.getElementById("ctrlMicDevice");
+                const detEl = document.getElementById("ctrlMicDetail");
+                const status = String(d.status || "disconnected");
+
+                if (badge) {
+                    badge.classList.remove("running", "reconnecting");
+                    if (status === "running") {
+                        badge.classList.add("running");
+                        badge.textContent = "Terhubung";
+                    } else if (status === "reconnecting") {
+                        badge.classList.add("reconnecting");
+                        badge.textContent = "Menghubungkan...";
+                    } else {
+                        badge.textContent = "Mic tidak terhubung";
+                    }
+                }
+                if (devEl) {
+                    if (status === "running") {
+                        devEl.textContent = d.input_device || "Input Aktif";
+                    } else {
+                        devEl.textContent = "Mic tidak terhubung";
+                    }
+                }
+                if (detEl) {
+                    const sr = Number(d.sample_rate || 0);
+                    const ab = Number(d.actual_buffer_size || 0);
+                    const rb = Number(d.requested_buffer_size || 0);
+                    const buf = ab > 0 ? ab : rb;
+                    if (sr > 0 && buf > 0) {
+                        const ms = ((buf / sr) * 1000).toFixed(1);
+                        detEl.textContent = `${sr} Hz • ${ab > 0 ? ab : rb} smp${ab > 0 ? "" : " (req)"} • ~${ms} ms`;
+                    } else {
+                        detEl.textContent = "Menunggu perangkat audio...";
+                    }
+                }
+
+                const peakPost = Math.max(0, Math.min(1, Number(d.peak_post || 0)));
+                const fill = document.getElementById("ctrlMeterFill");
+                const mVal = document.getElementById("ctrlMeterVal");
+                if (fill) fill.style.height = Math.round(peakPost * 100) + "%";
+                if (mVal) mVal.textContent = Math.round(peakPost * 100) + "%";
+
+                const clipLed = document.getElementById("ctrlClipLed");
+                if (d.clip_pre) {
+                    clipHoldUntil = Date.now() + CLIP_HOLD_MS;
+                    if (clipLed) clipLed.classList.add("on");
+                    if (clipClearTimer) clearTimeout(clipClearTimer);
+                    clipClearTimer = setTimeout(() => {
+                        if (Date.now() >= clipHoldUntil && clipLed) {
+                            clipLed.classList.remove("on");
+                        }
+                    }, CLIP_HOLD_MS + 20);
+                } else if (clipLed && Date.now() >= clipHoldUntil) {
+                    clipLed.classList.remove("on");
+                }
+
+                if (!mixerDragging && typeof d.vocal_gain === "number") {
+                    renderCtrlFader(d.vocal_gain);
+                }
+                if (typeof d.vocal_mute === "boolean") {
+                    renderCtrlMute(d.vocal_mute);
+                }
+            }
+
+            function connectCtrlMixerSse() {
+                disconnectCtrlMixerSse();
+                if (hasTauri) {
+                    invoke("get_audio_status").then(updateCtrlMeterFromPayload).catch(() => {});
+                }
+                const url = `http://127.0.0.1:${appServerPort}/api/audio/meter`;
+                try {
+                    mixerSse = new EventSource(url);
+                    mixerSse.onmessage = (ev) => {
+                        try {
+                            updateCtrlMeterFromPayload(JSON.parse(ev.data));
+                        } catch (_) {}
+                    };
+                } catch (_) {}
+            }
+
+            function disconnectCtrlMixerSse() {
+                if (mixerSse) {
+                    mixerSse.close();
+                    mixerSse = null;
+                }
+            }
+
+            function setActiveView(view) {
+                activeView = view === "mixer" ? "mixer" : "search";
+                const isMixer = activeView === "mixer";
+                const tabSearch = document.getElementById("tabSearchBtn");
+                const tabMixer = document.getElementById("tabMixerBtn");
+                const ytEl = document.getElementById("ytWebview");
+                const mixEl = document.getElementById("mixerPane");
+                const titleEl = document.getElementById("leftPanelTitle");
+
+                if (tabSearch) {
+                    tabSearch.classList.toggle("active", !isMixer);
+                    tabSearch.setAttribute("aria-selected", String(!isMixer));
+                }
+                if (tabMixer) {
+                    tabMixer.classList.toggle("active", isMixer);
+                    tabMixer.setAttribute("aria-selected", String(isMixer));
+                }
+                if (ytEl) ytEl.style.display = isMixer ? "none" : "";
+                if (mixEl) mixEl.style.display = isMixer ? "flex" : "none";
+                if (titleEl) titleEl.textContent = isMixer ? "Vocal Mixer" : "Search Engine";
+
+                syncBrowseBounds();
+                if (isMixer) {
+                    connectCtrlMixerSse();
+                } else {
+                    disconnectCtrlMixerSse();
+                }
+            }
+
+            document.getElementById("tabSearchBtn")?.addEventListener("click", () => setActiveView("search"));
+            document.getElementById("tabMixerBtn")?.addEventListener("click", () => setActiveView("mixer"));
+
+            (function bindCtrlFader() {
+                const track = document.getElementById("ctrlVocalFader");
+                if (!track) return;
+                const valueFromEvent = (e) => {
+                    const rect = track.getBoundingClientRect();
+                    if (rect.height <= 0) return vocalGain;
+                    const ratio = Math.max(0, Math.min(1, (rect.bottom - e.clientY) / rect.height));
+                    return ratio * MAX_VOCAL_GAIN;
+                };
+                track.addEventListener("pointerdown", (e) => {
+                    e.preventDefault();
+                    mixerDragging = true;
+                    try { track.setPointerCapture(e.pointerId); } catch (_) {}
+                    const g = valueFromEvent(e);
+                    renderCtrlFader(g);
+                    scheduleCtrlGainSend(g, true);
+                });
+                track.addEventListener("pointermove", (e) => {
+                    if (!mixerDragging) return;
+                    e.preventDefault();
+                    const g = valueFromEvent(e);
+                    renderCtrlFader(g);
+                    scheduleCtrlGainSend(g, false);
+                });
+                const endDrag = (e) => {
+                    if (!mixerDragging) return;
+                    mixerDragging = false;
+                    const g = valueFromEvent(e);
+                    renderCtrlFader(g);
+                    scheduleCtrlGainSend(g, true);
+                };
+                track.addEventListener("pointerup", endDrag);
+                track.addEventListener("pointercancel", endDrag);
+                track.addEventListener("keydown", (e) => {
+                    if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        const g = Math.min(MAX_VOCAL_GAIN, vocalGain + 0.05);
+                        renderCtrlFader(g);
+                        scheduleCtrlGainSend(g, true);
+                    } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        const g = Math.max(0, vocalGain - 0.05);
+                        renderCtrlFader(g);
+                        scheduleCtrlGainSend(g, true);
+                    }
+                });
+            })();
+
+            document.getElementById("ctrlVocalMuteBtn")?.addEventListener("click", () => {
+                const next = !vocalMute;
+                renderCtrlMute(next);
+                sendCtrlVocalMixer({ vocal_mute: next });
+            });
+
+            function fillAudioDeviceSelect(selectEl, devices, selectedName) {
+                if (!selectEl) return;
+                const wanted = selectedName || "";
+                selectEl.innerHTML = "";
+                const defOpt = document.createElement("option");
+                defOpt.value = "";
+                defOpt.textContent = "OS Default";
+                selectEl.appendChild(defOpt);
+                let found = wanted === "";
+                for (const d of devices) {
+                    const opt = document.createElement("option");
+                    opt.value = d.name;
+                    opt.textContent = d.is_os_default ? `${d.name} (Default)` : d.name;
+                    if (d.name === wanted) found = true;
+                    selectEl.appendChild(opt);
+                }
+                if (wanted && !found) {
+                    const missingOpt = document.createElement("option");
+                    missingOpt.value = wanted;
+                    missingOpt.textContent = `${wanted} (Disconnected)`;
+                    selectEl.appendChild(missingOpt);
+                }
+                selectEl.value = wanted;
+            }
+
+            async function refreshAudioSettingsUi() {
+                if (!hasTauri) return;
+                const statusEl = document.getElementById("audioCfgStatus");
+                try {
+                    const [devices, cfg] = await Promise.all([
+                        invoke("get_audio_devices"),
+                        invoke("get_audio_config"),
+                    ]);
+                    cachedAudioCfg = cfg || null;
+                    const ins = Array.isArray(devices) ? devices.filter((d) => d.direction === "input") : [];
+                    const outs = Array.isArray(devices) ? devices.filter((d) => d.direction === "output") : [];
+                    fillAudioDeviceSelect(document.getElementById("audioInputSelect"), ins, cfg?.input_device || "");
+                    fillAudioDeviceSelect(document.getElementById("audioOutputSelect"), outs, cfg?.output_device || "");
+                    const srEl = document.getElementById("audioSampleRateSelect");
+                    const bufEl = document.getElementById("audioBufferSizeSelect");
+                    if (srEl && cfg?.sample_rate) srEl.value = String(cfg.sample_rate);
+                    if (bufEl && cfg?.buffer_size) bufEl.value = String(cfg.buffer_size);
+                    if (statusEl) {
+                        statusEl.textContent = `Detected ${ins.length} input / ${outs.length} output device(s). Changes apply immediately.`;
+                    }
+                } catch (err) {
+                    if (statusEl) statusEl.textContent = "Failed to enumerate audio devices: " + String(err);
+                }
+            }
+
+            document.getElementById("refreshAudioDevicesBtn")?.addEventListener("click", () => {
+                refreshAudioSettingsUi();
+            });
+
+            document.getElementById("saveAudioConfigBtn")?.addEventListener("click", async () => {
+                if (!hasTauri) return;
+                const inVal = document.getElementById("audioInputSelect")?.value || "";
+                const outVal = document.getElementById("audioOutputSelect")?.value || "";
+                const srVal = Number(document.getElementById("audioSampleRateSelect")?.value || 48000);
+                const bufVal = Number(document.getElementById("audioBufferSizeSelect")?.value || 256);
+                const base = cachedAudioCfg || {
+                    input_channel: 0,
+                    secondary_input_enabled: false,
+                    vocal_gain: vocalGain,
+                    vocal_mute: vocalMute,
+                };
+                try {
+                    const saved = await invoke("save_audio_config", {
+                        newConfig: {
+                            ...base,
+                            input_device: inVal || null,
+                            output_device: outVal || null,
+                            sample_rate: srVal,
+                            buffer_size: bufVal,
+                        },
+                    });
+                    cachedAudioCfg = saved;
+                    showToast("Audio settings saved");
+                    const statusEl = document.getElementById("audioCfgStatus");
+                    if (statusEl) statusEl.textContent = `Saved (${saved.sample_rate} Hz, buffer ${saved.buffer_size}). Stream reloading...`;
+                } catch (err) {
+                    showToast("Failed to save audio settings: " + String(err));
+                }
+            });
 
             // --- INIT ---
             applyVolumeUI(100);

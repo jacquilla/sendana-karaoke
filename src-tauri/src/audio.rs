@@ -44,6 +44,8 @@ const REVERB_PREDELAY_SEC: f32 = 0.020;
 const ECHO_FEEDBACK_LPF_HZ: f32 = 3500.0;
 const DUCK_ATTACK_SEC: f32 = 0.020;
 const DUCK_RELEASE_SEC: f32 = 0.090;
+const DUCK_ENV_ATTACK_SEC: f32 = 0.005;
+const DUCK_ENV_RELEASE_SEC: f32 = 0.025;
 const DUCK_THRESH: f32 = 0.015848932; // -36 dBFS
 const DUCK_FLOOR: f32 = 0.63095734; // -4 dB
 const BYPASS_RAMP_SEC: f32 = 0.050;
@@ -953,8 +955,8 @@ impl SidechainDucker {
         Self {
             env: 0.0,
             gain: 1.0,
-            env_attack: (-1.0 / (DUCK_ATTACK_SEC * sr).max(1.0)).exp(),
-            env_release: (-1.0 / (DUCK_RELEASE_SEC * sr).max(1.0)).exp(),
+            env_attack: (-1.0 / (DUCK_ENV_ATTACK_SEC * sr).max(1.0)).exp(),
+            env_release: (-1.0 / (DUCK_ENV_RELEASE_SEC * sr).max(1.0)).exp(),
             gain_attack_step: span / (DUCK_ATTACK_SEC * sr).max(1.0),
             gain_release_step: span / (DUCK_RELEASE_SEC * sr).max(1.0),
         }

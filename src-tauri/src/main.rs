@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod adguard;
+mod audio;
 mod config;
 mod scripts;
 mod server;

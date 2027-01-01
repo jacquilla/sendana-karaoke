@@ -1,6 +1,6 @@
 {
   "name": "sendana-karaoke",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Sendana Professional KTV System (Rust + Tauri v2)",
   "scripts": {
     "dev": "tauri dev",

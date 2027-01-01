@@ -1,6 +1,4 @@
-//! Vocal Audio I/O Engine (Fase 1A) — see `docs/prd/vocal-audio-mixer-v1.md`.
-//! Wiring ke `main.rs` / `server.rs` dilakukan di Fase 1B, jadi API publik belum dipakai.
-#![allow(dead_code)]
+//! Vocal Audio I/O Engine (Fase 1A + 1B) — see `docs/prd/vocal-audio-mixer-v1.md`.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering::Relaxed};
@@ -16,7 +14,7 @@ use serde::{Deserialize, Serialize};
 pub const AUDIO_FILENAME: &str = "audio.json";
 pub const CLIP_THRESHOLD: f32 = 0.89125; // -1 dBFS
 const SOFT_KNEE: f32 = 0.75;
-const MAX_GAIN: f32 = 1.5;
+pub const MAX_GAIN: f32 = 1.5;
 const RING_CAPACITY: usize = 16384; // mono samples, pre-allocated
 const DRIFT_COOLDOWN: u32 = 64;
 const RAMP_SECONDS: f32 = 0.012;
@@ -737,12 +735,32 @@ fn log_watchdog(tel: &AudioTelemetry) {
     );
 }
 
+/// Payload persis sesuai §5 PRD (`GET /api/audio/meter` SSE & `get_audio_status`).
+#[derive(Debug, Clone, Serialize)]
+pub struct AudioMeterSnapshot {
+    pub status: &'static str,
+    pub input_device: Option<String>,
+    pub output_device: Option<String>,
+    pub sample_rate: u32,
+    pub requested_buffer_size: u32,
+    pub actual_buffer_size: u32,
+    pub peak_pre: f32,
+    pub peak_post: f32,
+    pub clip_pre: bool,
+    pub vocal_gain: f32,
+    pub vocal_mute: bool,
+}
+
 impl AudioEngine {
     /// Jalankan thread OS `sendana-audio` (di luar Tokio). Tidak pernah panic ke pemanggil.
     pub fn start(mut cfg: AudioConfig) -> Self {
         cfg.sanitize();
         let control = Arc::new(AudioControl::new(cfg.vocal_gain, cfg.vocal_mute));
         let telemetry = Arc::new(AudioTelemetry::default());
+        telemetry.sample_rate.store(cfg.sample_rate, Relaxed);
+        telemetry
+            .requested_buffer_size
+            .store(cfg.buffer_size, Relaxed);
         let stop = Arc::new(AtomicBool::new(false));
         let (c, t, s) = (control.clone(), telemetry.clone(), stop.clone());
         let spawned = std::thread::Builder::new()
@@ -752,6 +770,49 @@ impl AudioEngine {
             telemetry.set_status(EngineStatus::Error);
         }
         Self { control, telemetry, stop }
+    }
+
+    #[cfg(test)]
+    pub fn new_for_test(mut cfg: AudioConfig) -> Self {
+        cfg.sanitize();
+        let control = Arc::new(AudioControl::new(cfg.vocal_gain, cfg.vocal_mute));
+        let telemetry = Arc::new(AudioTelemetry::default());
+        telemetry.sample_rate.store(cfg.sample_rate, Relaxed);
+        telemetry
+            .requested_buffer_size
+            .store(cfg.buffer_size, Relaxed);
+        Self {
+            control,
+            telemetry,
+            stop: Arc::new(AtomicBool::new(true)),
+        }
+    }
+
+    pub fn snapshot_meter(&self) -> AudioMeterSnapshot {
+        let (peak_pre, peak_post) = self.telemetry.take_peaks();
+        let (input_device, output_device) = self
+            .telemetry
+            .device_names
+            .lock()
+            .map(|g| {
+                let i = (!g.0.is_empty()).then(|| g.0.clone());
+                let o = (!g.1.is_empty()).then(|| g.1.clone());
+                (i, o)
+            })
+            .unwrap_or((None, None));
+        AudioMeterSnapshot {
+            status: self.telemetry.status().as_str(),
+            input_device,
+            output_device,
+            sample_rate: self.telemetry.sample_rate.load(Relaxed),
+            requested_buffer_size: self.telemetry.requested_buffer_size.load(Relaxed),
+            actual_buffer_size: self.telemetry.actual_buffer_size.load(Relaxed),
+            peak_pre,
+            peak_post,
+            clip_pre: is_clip_pre(peak_pre),
+            vocal_gain: self.control.gain(),
+            vocal_mute: self.control.mute(),
+        }
     }
 }
 

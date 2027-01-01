@@ -16,6 +16,7 @@ use tauri::{
     WindowBuilder,
 };
 
+use crate::audio::{AudioConfig, AudioEngine, AudioMeterSnapshot, DeviceInfo, MAX_GAIN};
 use crate::config::{format_window_title, AppConfig, StageVisualState, ThemeConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
 use crate::server::{
@@ -29,6 +30,8 @@ struct AppState {
     shared: Arc<Mutex<SharedState>>,
     config: Arc<Mutex<AppConfig>>,
     theme: Arc<Mutex<ThemeConfig>>,
+    audio: Arc<AudioEngine>,
+    audio_config: Arc<Mutex<AudioConfig>>,
     sse_tx: tokio::sync::broadcast::Sender<String>,
     data_dir: PathBuf,
     actual_port: u16,
@@ -333,6 +336,64 @@ fn reset_theme_config(state: tauri::State<'_, AppState>) -> Result<ThemeConfig, 
         theme.clone()
     };
     Ok(updated)
+}
+
+#[tauri::command]
+async fn get_audio_devices() -> Vec<DeviceInfo> {
+    tokio::task::spawn_blocking(audio::enumerate_devices)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn get_audio_config(state: tauri::State<'_, AppState>) -> AudioConfig {
+    let mut cfg = state.audio_config.lock().unwrap().clone();
+    cfg.vocal_gain = state.audio.control.gain();
+    cfg.vocal_mute = state.audio.control.mute();
+    cfg
+}
+
+#[tauri::command]
+fn save_audio_config(
+    state: tauri::State<'_, AppState>,
+    mut new_config: AudioConfig,
+) -> Result<AudioConfig, String> {
+    new_config.sanitize();
+    let updated = {
+        let mut cfg = state.audio_config.lock().unwrap();
+        new_config.save(&state.data_dir)?;
+        *cfg = new_config;
+        cfg.clone()
+    };
+    state.audio.control.set_gain(updated.vocal_gain);
+    state.audio.control.set_mute(updated.vocal_mute);
+    Ok(updated)
+}
+
+#[tauri::command]
+fn set_vocal_mixer(
+    state: tauri::State<'_, AppState>,
+    vocal_gain: Option<f32>,
+    vocal_mute: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    if let Some(g) = vocal_gain {
+        if !g.is_finite() || !(0.0..=MAX_GAIN).contains(&g) {
+            return Err("vocal_gain harus finite dalam rentang 0.0..=1.5".to_string());
+        }
+        state.audio.control.set_gain(g);
+    }
+    if let Some(m) = vocal_mute {
+        state.audio.control.set_mute(m);
+    }
+    Ok(serde_json::json!({
+        "vocal_gain": state.audio.control.gain(),
+        "vocal_mute": state.audio.control.mute(),
+    }))
+}
+
+#[tauri::command]
+fn get_audio_status(state: tauri::State<'_, AppState>) -> AudioMeterSnapshot {
+    state.audio.snapshot_meter()
 }
 
 #[tauri::command]
@@ -674,7 +735,12 @@ fn main() {
             force_update_adblock,
             get_video_title,
             check_app_update,
-            install_app_update
+            install_app_update,
+            get_audio_devices,
+            get_audio_config,
+            save_audio_config,
+            set_vocal_mixer,
+            get_audio_status
         ])
         .setup(move |app| {
             let cache_dir = app
@@ -683,6 +749,7 @@ fn main() {
                 .unwrap_or_else(|_| assets_dir.clone());
             let data_dir = cache_dir.clone();
             let initial_config = AppConfig::load(&data_dir);
+            let initial_audio_config = AudioConfig::load(&data_dir);
 
             let (std_listener, actual_port) = bind_http_server(initial_config.port)
                 .map_err(|err| std::io::Error::new(std::io::ErrorKind::AddrInUse, err))?;
@@ -698,12 +765,16 @@ fn main() {
 
             let config = Arc::new(Mutex::new(initial_config.clone()));
             let theme = Arc::new(Mutex::new(ThemeConfig::load(&data_dir)));
+            let audio = Arc::new(AudioEngine::start(initial_audio_config.clone()));
+            let audio_config = Arc::new(Mutex::new(initial_audio_config));
             let (sse_tx, _) = tokio::sync::broadcast::channel::<String>(32);
 
             app.manage(AppState {
                 shared: shared.clone(),
                 config: config.clone(),
                 theme: theme.clone(),
+                audio: audio.clone(),
+                audio_config: audio_config.clone(),
                 sse_tx: sse_tx.clone(),
                 data_dir: data_dir.clone(),
                 actual_port,
@@ -715,6 +786,8 @@ fn main() {
             let shared_srv = shared.clone();
             let config_srv = config.clone();
             let theme_srv = theme.clone();
+            let audio_srv = audio.clone();
+            let audio_cfg_srv = audio_config.clone();
             let sse_srv = sse_tx.clone();
             let dir_srv = assets_dir.clone();
             let data_srv = data_dir.clone();
@@ -725,6 +798,8 @@ fn main() {
                     shared_srv,
                     config_srv,
                     theme_srv,
+                    audio_srv,
+                    audio_cfg_srv,
                     sse_srv,
                     dir_srv,
                     data_srv,

@@ -180,6 +180,9 @@ let hasFailure = false;
   if (/selected_slot/.test(controllerHtml)) {
     contractErrors.push("ui/controller.html: selected_slot must remain local UI state and never appear in API payload");
   }
+  if (!/if\s*\(\s*isMixer\s*\)\s*\{\s*connectCtrlMixerSse\(\);\s*\}\s*else\s*\{\s*disconnectCtrlMixerSse\(\);\s*\}/.test(controllerHtml)) {
+    contractErrors.push("ui/controller.html: meter SSE must connect only when isMixer and disconnect in else");
+  }
   const requiredMixerRemoteIds = [
     "mixerView",
     "rmxVocalFader",
@@ -200,6 +203,9 @@ let hasFailure = false;
   }
   if (/selected_slot/.test(remoteHtml)) {
     contractErrors.push("public/remote.html: selected_slot must remain local UI state and never appear in API payload");
+  }
+  if (!/if\s*\(\s*isMixer\s*\)\s*\{\s*connectRmxSse\(\);\s*\}\s*else\s*\{\s*disconnectRmxSse\(\);\s*\}/.test(remoteHtml)) {
+    contractErrors.push("public/remote.html: meter SSE must connect only when isMixer and disconnect in else");
   }
   if (contractErrors.length > 0) {
     hasFailure = true;

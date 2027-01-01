@@ -2776,9 +2776,19 @@
                 echo_feedback: 0.22,
             };
             let rmxFxDragging = false;
+            let rmxFxLockUntil = 0;
+            let rmxFxReqSeq = 0;
             let rmxFxLastSentAt = 0;
             let rmxFxPendingTimer = null;
             let rmxFxPendingPatch = null;
+
+            function cancelRmxFxPending() {
+                if (rmxFxPendingTimer) {
+                    clearTimeout(rmxFxPendingTimer);
+                    rmxFxPendingTimer = null;
+                }
+                rmxFxPendingPatch = null;
+            }
 
             function rmxFormatDb(v) {
                 const n = Number(v) || 0;
@@ -2792,6 +2802,9 @@
             }
 
             function postRmxFx(patch) {
+                cancelRmxFxPending();
+                if (patch && patch.preset) rmxFxLockUntil = 0;
+                const seq = ++rmxFxReqSeq;
                 fetch("/api/audio/fx", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -2799,8 +2812,8 @@
                 })
                     .then((r) => (r.ok ? r.json() : null))
                     .then((data) => {
-                        if (data && data.fx && !rmxFxDragging) {
-                            applyRmxFxState(data.fx);
+                        if (data && data.fx && seq === rmxFxReqSeq && !rmxFxDragging) {
+                            applyRmxFxState(data.fx, true);
                         }
                     })
                     .catch(() => {});
@@ -2829,7 +2842,7 @@
                 }
             }
 
-            function renderRmxFxSlotControls() {
+            function renderRmxFxSlotControls(activeRangeEl) {
                 const slot = rmxSelectedSlot;
                 const pct = rmxSlotWetPct(slot);
                 const fill = document.getElementById("rmxFxWetFill");
@@ -2859,34 +2872,34 @@
                 if (slot === "reverb") {
                     const roomPct = Math.round((Number(rmxFxState.reverb_room) || 0.55) * 100);
                     const dampPct = Math.round((Number(rmxFxState.reverb_damping) || 0.45) * 100);
-                    p1.min = "20"; p1.max = "90"; p1.step = "1"; p1.value = String(roomPct);
+                    if (p1 !== activeRangeEl) { p1.min = "20"; p1.max = "90"; p1.step = "1"; p1.value = String(roomPct); }
                     if (p1Lbl) p1Lbl.textContent = "Room Size";
                     if (p1Val) p1Val.textContent = roomPct + "%";
-                    p2.min = "10"; p2.max = "80"; p2.step = "1"; p2.value = String(dampPct);
+                    if (p2 !== activeRangeEl) { p2.min = "10"; p2.max = "80"; p2.step = "1"; p2.value = String(dampPct); }
                     if (p2Lbl) p2Lbl.textContent = "Damping";
                     if (p2Val) p2Val.textContent = dampPct + "%";
                 } else if (slot === "delay") {
                     const ms = Math.round(Number(rmxFxState.delay_time_ms) || 115);
                     const fbPct = Math.round((Number(rmxFxState.delay_feedback) || 0.10) * 100);
-                    p1.min = "80"; p1.max = "160"; p1.step = "5"; p1.value = String(ms);
+                    if (p1 !== activeRangeEl) { p1.min = "80"; p1.max = "160"; p1.step = "5"; p1.value = String(ms); }
                     if (p1Lbl) p1Lbl.textContent = "Delay Time";
                     if (p1Val) p1Val.textContent = ms + " ms";
-                    p2.min = "0"; p2.max = "15"; p2.step = "1"; p2.value = String(fbPct);
+                    if (p2 !== activeRangeEl) { p2.min = "0"; p2.max = "15"; p2.step = "1"; p2.value = String(fbPct); }
                     if (p2Lbl) p2Lbl.textContent = "Feedback";
                     if (p2Val) p2Val.textContent = fbPct + "%";
                 } else {
                     const ms = Math.round(Number(rmxFxState.echo_time_ms) || 210);
                     const fbPct = Math.round((Number(rmxFxState.echo_feedback) || 0.22) * 100);
-                    p1.min = "180"; p1.max = "350"; p1.step = "5"; p1.value = String(ms);
+                    if (p1 !== activeRangeEl) { p1.min = "180"; p1.max = "350"; p1.step = "5"; p1.value = String(ms); }
                     if (p1Lbl) p1Lbl.textContent = "Echo Time";
                     if (p1Val) p1Val.textContent = ms + " ms";
-                    p2.min = "0"; p2.max = "45"; p2.step = "1"; p2.value = String(fbPct);
+                    if (p2 !== activeRangeEl) { p2.min = "0"; p2.max = "45"; p2.step = "1"; p2.value = String(fbPct); }
                     if (p2Lbl) p2Lbl.textContent = "Feedback";
                     if (p2Val) p2Val.textContent = fbPct + "%";
                 }
             }
 
-            function renderRmxFxUi() {
+            function renderRmxFxUi(activeRangeEl) {
                 const preset = String(rmxFxState.preset || "studio").toLowerCase();
                 const presetNice = preset.charAt(0).toUpperCase() + preset.slice(1);
                 const lbl = document.getElementById("rmxFxPresetLabel");
@@ -2944,9 +2957,9 @@
                 const eqLow = document.getElementById("rmxEqLow");
                 const eqMid = document.getElementById("rmxEqMid");
                 const eqHigh = document.getElementById("rmxEqHigh");
-                if (eqLow) eqLow.value = String(rmxFxState.eq_low_db ?? 0);
-                if (eqMid) eqMid.value = String(rmxFxState.eq_mid_db ?? 0);
-                if (eqHigh) eqHigh.value = String(rmxFxState.eq_high_db ?? 0);
+                if (eqLow && eqLow !== activeRangeEl) eqLow.value = String(rmxFxState.eq_low_db ?? 0);
+                if (eqMid && eqMid !== activeRangeEl) eqMid.value = String(rmxFxState.eq_mid_db ?? 0);
+                if (eqHigh && eqHigh !== activeRangeEl) eqHigh.value = String(rmxFxState.eq_high_db ?? 0);
                 const lowVal = document.getElementById("rmxEqLowVal");
                 const midVal = document.getElementById("rmxEqMidVal");
                 const highVal = document.getElementById("rmxEqHighVal");
@@ -2954,15 +2967,14 @@
                 if (midVal) midVal.textContent = rmxFormatDb(rmxFxState.eq_mid_db);
                 if (highVal) highVal.textContent = rmxFormatDb(rmxFxState.eq_high_db);
 
-                renderRmxFxSlotControls();
+                renderRmxFxSlotControls(activeRangeEl);
             }
 
-            function applyRmxFxState(next) {
+            function applyRmxFxState(next, force) {
                 if (!next || typeof next !== "object") return;
+                if (!force && (rmxFxDragging || Date.now() < rmxFxLockUntil)) return;
                 rmxFxState = Object.assign({}, rmxFxState, next);
-                if (!rmxFxDragging) {
-                    renderRmxFxUi();
-                }
+                renderRmxFxUi();
             }
 
             function fetchRmxFx() {
@@ -3092,6 +3104,7 @@
                 const endDrag = (e) => {
                     if (!rmxFxDragging) return;
                     rmxFxDragging = false;
+                    rmxFxLockUntil = Date.now() + 180;
                     applyWet(wetFromEvent(e), true, true);
                 };
                 track.addEventListener("pointerup", endDrag);
@@ -3133,16 +3146,24 @@
             function bindRmxRange(elId, makePatch) {
                 const el = document.getElementById(elId);
                 if (!el) return;
-                el.addEventListener("pointerdown", () => { rmxFxDragging = true; });
+                let changedDuringDrag = false;
+                el.addEventListener("pointerdown", () => {
+                    rmxFxDragging = true;
+                    changedDuringDrag = false;
+                });
                 el.addEventListener("input", () => {
+                    rmxFxDragging = true;
+                    changedDuringDrag = true;
                     const patch = makePatch(Number(el.value));
                     Object.assign(rmxFxState, patch);
                     rmxFxState.preset = "custom";
-                    renderRmxFxUi();
+                    renderRmxFxUi(el);
                     scheduleRmxFxSend(patch, false);
                 });
                 const commit = () => {
+                    changedDuringDrag = false;
                     rmxFxDragging = false;
+                    rmxFxLockUntil = Date.now() + 180;
                     const patch = makePatch(Number(el.value));
                     Object.assign(rmxFxState, patch);
                     rmxFxState.preset = "custom";
@@ -3150,8 +3171,22 @@
                     scheduleRmxFxSend(Object.assign({}, patch, { save: true }), true);
                 };
                 el.addEventListener("change", commit);
-                el.addEventListener("pointerup", () => { rmxFxDragging = false; });
-                el.addEventListener("pointercancel", () => { rmxFxDragging = false; });
+                el.addEventListener("pointerup", () => {
+                    if (!changedDuringDrag) {
+                        rmxFxDragging = false;
+                    } else {
+                        setTimeout(() => {
+                            if (rmxFxDragging && changedDuringDrag) {
+                                changedDuringDrag = false;
+                                rmxFxDragging = false;
+                            }
+                        }, 250);
+                    }
+                });
+                el.addEventListener("pointercancel", () => {
+                    changedDuringDrag = false;
+                    rmxFxDragging = false;
+                });
             }
 
             bindRmxRange("rmxFxParam1", (v) => {

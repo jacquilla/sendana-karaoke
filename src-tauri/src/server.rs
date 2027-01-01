@@ -24,7 +24,10 @@ use tokio::sync::broadcast;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
-use crate::audio::{enumerate_devices, AudioConfig, AudioEngine, MAX_GAIN};
+use crate::audio::{
+    enumerate_devices, AudioConfig, AudioEngine, VocalFxConfig, DELAY_WET_MAX, ECHO_FEEDBACK_MAX,
+    ECHO_WET_MAX, EQ_MAX_DB, EQ_MIN_DB, MAX_GAIN, REVERB_WET_MAX,
+};
 use crate::config::{detect_image_format, normalize_video_ext, AppConfig, StageVisualState, ThemeConfig};
 use crate::yt_search::search_youtube;
 
@@ -99,14 +102,20 @@ pub struct AudioHttpState {
     pub audio_config: Arc<Mutex<AudioConfig>>,
     pub meter_tx: broadcast::Sender<String>,
     pub meter_notify: Arc<tokio::sync::Notify>,
+    pub sse_tx: broadcast::Sender<String>,
     pub assets_dir: PathBuf,
+    pub data_dir: PathBuf,
+    pub app: Option<AppHandle>,
 }
 
 impl AudioHttpState {
     pub fn new(
         audio: Arc<AudioEngine>,
         audio_config: Arc<Mutex<AudioConfig>>,
+        sse_tx: broadcast::Sender<String>,
         assets_dir: PathBuf,
+        data_dir: PathBuf,
+        app: Option<AppHandle>,
     ) -> Self {
         let (meter_tx, _) = broadcast::channel::<String>(16);
         Self {
@@ -114,7 +123,10 @@ impl AudioHttpState {
             audio_config,
             meter_tx,
             meter_notify: Arc::new(tokio::sync::Notify::new()),
+            sse_tx,
             assets_dir,
+            data_dir,
+            app,
         }
     }
 }
@@ -182,6 +194,15 @@ pub fn broadcast_status(
     let snapshot = build_status_snapshot(shared, config);
     if let Ok(payload) = serde_json::to_string(&snapshot) {
         let _ = sse_tx.send(payload);
+    }
+}
+
+pub fn broadcast_fx(fx: &VocalFxConfig, sse_tx: &broadcast::Sender<String>) {
+    if sse_tx.receiver_count() == 0 {
+        return;
+    }
+    if let Ok(payload) = serde_json::to_string(fx) {
+        let _ = sse_tx.send(format!("fx:{payload}"));
     }
 }
 
@@ -283,16 +304,23 @@ pub async fn start_http_server(
     let _ = std::fs::create_dir_all(&media_dir);
 
     let state = ServerState {
-        app,
+        app: app.clone(),
         shared,
         config,
         theme,
-        sse_tx,
+        sse_tx: sse_tx.clone(),
         assets_dir: assets_dir.clone(),
-        data_dir,
+        data_dir: data_dir.clone(),
     };
 
-    let audio_state = AudioHttpState::new(audio, audio_config, assets_dir.clone());
+    let audio_state = AudioHttpState::new(
+        audio,
+        audio_config,
+        sse_tx,
+        assets_dir.clone(),
+        data_dir,
+        Some(app),
+    );
     spawn_meter_broadcaster(
         audio_state.audio.clone(),
         audio_state.meter_tx.clone(),
@@ -389,13 +417,22 @@ async fn serve_remote_html(State(state): State<ServerState>) -> Html<String> {
 pub fn audio_router(state: AudioHttpState) -> Router {
     Router::new()
         .route("/mixer", get(serve_mixer_html))
+        .route("/fx", get(serve_fx_html))
         .route("/api/audio/devices", get(handle_audio_devices))
         .route("/api/audio/mixer", post(handle_audio_mixer))
+        .route(
+            "/api/audio/fx",
+            get(handle_get_audio_fx).post(handle_post_audio_fx),
+        )
         .route("/api/audio/meter", get(handle_audio_meter))
         .with_state(state)
 }
 
 async fn serve_mixer_html(State(state): State<AudioHttpState>) -> Html<String> {
+    read_remote_html(&state.assets_dir).await
+}
+
+async fn serve_fx_html(State(state): State<AudioHttpState>) -> Html<String> {
     read_remote_html(&state.assets_dir).await
 }
 
@@ -470,6 +507,233 @@ async fn handle_audio_mixer(
         "vocal_mute": state.audio.control.mute(),
     }))
     .into_response()
+}
+
+fn parse_fx_f32_range(v: &Value, field: &str, min: f32, max: f32) -> Result<f32, String> {
+    let Some(num) = v.as_f64() else {
+        return Err(format!("{field} harus berupa angka finite ({min}..={max})"));
+    };
+    let f = num as f32;
+    if !f.is_finite() || !(min..=max).contains(&f) {
+        return Err(format!("{field} di luar rentang {min}..={max}"));
+    }
+    Ok(f)
+}
+
+fn parse_fx_u32_range(v: &Value, field: &str, min: u32, max: u32) -> Result<u32, String> {
+    let Some(num) = v.as_u64() else {
+        return Err(format!("{field} harus berupa bilangan bulat ({min}..={max})"));
+    };
+    if num < min as u64 || num > max as u64 {
+        return Err(format!("{field} di luar rentang {min}..={max}"));
+    }
+    Ok(num as u32)
+}
+
+fn parse_fx_bool(v: &Value, field: &str) -> Result<bool, String> {
+    v.as_bool()
+        .ok_or_else(|| format!("{field} harus berupa boolean"))
+}
+
+/// Validasi ketat dan terapkan partial patch JSON ke `VocalFxConfig` secara atomik
+/// (all-or-nothing: mengembalikan `Err` tanpa mengubah `current` jika ada field invalid).
+/// Mengembalikan `(next_fx, should_persist_to_disk)`.
+pub fn apply_vocal_fx_patch_to_config(
+    current: &VocalFxConfig,
+    payload: &Value,
+) -> Result<(VocalFxConfig, bool), String> {
+    let Some(obj) = payload.as_object() else {
+        return Err("Payload FX harus berupa objek JSON".to_string());
+    };
+    if obj.is_empty() {
+        return Err("Payload FX tidak boleh kosong".to_string());
+    }
+
+    let mut next = current.clone();
+    let mut preset_applied = false;
+    let mut manual_changed = false;
+    let mut explicit_save = false;
+
+    if let Some(preset_val) = obj.get("preset") {
+        let Some(preset_str) = preset_val.as_str() else {
+            return Err("preset harus berupa string (mc, studio, hall, warm)".to_string());
+        };
+        if !next.apply_preset(preset_str) {
+            return Err(format!(
+                "preset tidak dikenal: '{preset_str}' (gunakan mc, studio, hall, atau warm)"
+            ));
+        }
+        preset_applied = true;
+    }
+
+    for (key, val) in obj {
+        match key.as_str() {
+            "preset" => {}
+            "save" => {
+                explicit_save = parse_fx_bool(val, "save")?;
+            }
+            "fx_bypass" => {
+                next.fx_bypass = parse_fx_bool(val, "fx_bypass")?;
+                manual_changed = true;
+            }
+            "auto_duck_enabled" => {
+                next.auto_duck_enabled = parse_fx_bool(val, "auto_duck_enabled")?;
+                manual_changed = true;
+            }
+            "noise_gate_enabled" => {
+                next.noise_gate_enabled = parse_fx_bool(val, "noise_gate_enabled")?;
+                manual_changed = true;
+            }
+            "hpf_enabled" => {
+                next.hpf_enabled = parse_fx_bool(val, "hpf_enabled")?;
+                manual_changed = true;
+            }
+            "hpf_hz" => {
+                next.hpf_hz = parse_fx_u32_range(val, "hpf_hz", 60, 140)?;
+                manual_changed = true;
+            }
+            "eq_low_db" => {
+                next.eq_low_db = parse_fx_f32_range(val, "eq_low_db", EQ_MIN_DB, EQ_MAX_DB)?;
+                manual_changed = true;
+            }
+            "eq_mid_db" => {
+                next.eq_mid_db = parse_fx_f32_range(val, "eq_mid_db", EQ_MIN_DB, EQ_MAX_DB)?;
+                manual_changed = true;
+            }
+            "eq_high_db" => {
+                next.eq_high_db = parse_fx_f32_range(val, "eq_high_db", EQ_MIN_DB, EQ_MAX_DB)?;
+                manual_changed = true;
+            }
+            "reverb_wet" => {
+                next.reverb_wet = parse_fx_f32_range(val, "reverb_wet", 0.0, REVERB_WET_MAX)?;
+                manual_changed = true;
+            }
+            "reverb_room" => {
+                next.reverb_room = parse_fx_f32_range(val, "reverb_room", 0.2, 0.9)?;
+                manual_changed = true;
+            }
+            "reverb_damping" => {
+                next.reverb_damping = parse_fx_f32_range(val, "reverb_damping", 0.1, 0.8)?;
+                manual_changed = true;
+            }
+            "delay_wet" => {
+                next.delay_wet = parse_fx_f32_range(val, "delay_wet", 0.0, DELAY_WET_MAX)?;
+                manual_changed = true;
+            }
+            "delay_time_ms" => {
+                next.delay_time_ms = parse_fx_u32_range(val, "delay_time_ms", 80, 160)?;
+                manual_changed = true;
+            }
+            "delay_feedback" => {
+                next.delay_feedback = parse_fx_f32_range(val, "delay_feedback", 0.0, 0.15)?;
+                manual_changed = true;
+            }
+            "echo_wet" => {
+                next.echo_wet = parse_fx_f32_range(val, "echo_wet", 0.0, ECHO_WET_MAX)?;
+                manual_changed = true;
+            }
+            "echo_time_ms" => {
+                next.echo_time_ms = parse_fx_u32_range(val, "echo_time_ms", 180, 350)?;
+                manual_changed = true;
+            }
+            "echo_feedback" => {
+                next.echo_feedback =
+                    parse_fx_f32_range(val, "echo_feedback", 0.0, ECHO_FEEDBACK_MAX)?;
+                manual_changed = true;
+            }
+            unknown => {
+                return Err(format!("Field FX tidak dikenal: '{unknown}'"));
+            }
+        }
+    }
+
+    if !preset_applied && !manual_changed && !explicit_save {
+        return Err("Payload FX harus berisi minimal satu parameter FX atau preset".to_string());
+    }
+    if manual_changed {
+        next.preset = "custom".to_string();
+    }
+    next.sanitize();
+    let should_persist = preset_applied || explicit_save;
+    Ok((next, should_persist))
+}
+
+/// Terapkan patch FX bersama untuk HTTP `POST /api/audio/fx` dan Tauri `set_vocal_fx`.
+pub fn apply_vocal_fx_patch_value(
+    audio: &Arc<AudioEngine>,
+    audio_config: &Arc<Mutex<AudioConfig>>,
+    sse_tx: &broadcast::Sender<String>,
+    data_dir: &std::path::Path,
+    app: Option<&AppHandle>,
+    payload: &Value,
+) -> Result<VocalFxConfig, String> {
+    let updated = {
+        let mut cfg = audio_config.lock().unwrap();
+        let (next_fx, should_persist) = apply_vocal_fx_patch_to_config(&cfg.fx, payload)?;
+        audio.control.apply_fx(&next_fx);
+        cfg.fx = next_fx.clone();
+        if should_persist {
+            cfg.vocal_gain = audio.control.gain();
+            cfg.vocal_mute = audio.control.mute();
+            let _ = cfg.save(data_dir);
+        }
+        next_fx
+    };
+    broadcast_fx(&updated, sse_tx);
+    if let Some(app_handle) = app {
+        let _ = app_handle.emit_to("controller-ui", "fx-updated", &updated);
+    }
+    Ok(updated)
+}
+
+async fn handle_get_audio_fx(
+    req_headers: HeaderMap,
+    State(state): State<AudioHttpState>,
+) -> Response {
+    let fx = state.audio_config.lock().unwrap().fx.clone();
+    let mut resp = Json(fx).into_response();
+    attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+    resp.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    resp
+}
+
+async fn handle_post_audio_fx(
+    req_headers: HeaderMap,
+    State(state): State<AudioHttpState>,
+    body: Bytes,
+) -> Response {
+    let payload: Value = match serde_json::from_slice(&body) {
+        Ok(v) => v,
+        Err(_) => {
+            let mut resp = (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "JSON tidak valid" })),
+            )
+                .into_response();
+            attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+            return resp;
+        }
+    };
+    match apply_vocal_fx_patch_value(
+        &state.audio,
+        &state.audio_config,
+        &state.sse_tx,
+        &state.data_dir,
+        state.app.as_ref(),
+        &payload,
+    ) {
+        Ok(fx) => {
+            let mut resp = Json(json!({ "success": true, "fx": fx })).into_response();
+            attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+            resp
+        }
+        Err(msg) => {
+            let mut resp = (StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))).into_response();
+            attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+            resp
+        }
+    }
 }
 
 /// Satu task broadcaster tunggal untuk seluruh klien SSE `/api/audio/meter`.
@@ -569,6 +833,12 @@ async fn handle_events(
         loop {
             match rx.recv().await {
                 Ok(payload) => {
+                    if let Some(fx_json) = payload.strip_prefix("fx:") {
+                        return Some((
+                            Ok(Event::default().event("fx").data(fx_json.to_string())),
+                            (None, rx),
+                        ));
+                    }
                     return Some((Ok(Event::default().event("status").data(payload)), (None, rx)));
                 }
                 Err(broadcast::error::RecvError::Lagged(_)) => continue,
@@ -1192,7 +1462,15 @@ mod tests {
         std::fs::write(dir.join("remote.html"), "<html>sendana-remote</html>").unwrap();
         let cfg = AudioConfig::default();
         let audio = Arc::new(AudioEngine::new_for_test(cfg.clone()));
-        let state = AudioHttpState::new(audio, Arc::new(Mutex::new(cfg)), dir.clone());
+        let (sse_tx, _) = broadcast::channel::<String>(16);
+        let state = AudioHttpState::new(
+            audio,
+            Arc::new(Mutex::new(cfg)),
+            sse_tx,
+            dir.clone(),
+            dir.clone(),
+            None,
+        );
         (state, dir)
     }
 
@@ -1407,5 +1685,208 @@ mod tests {
         assert_eq!(obj["vocal_gain"], 1.25);
         assert_eq!(obj["vocal_mute"], true);
         assert_eq!(obj["clip_pre"], false);
+    }
+
+    #[test]
+    fn get_fx_and_api_audio_fx_return_200_ok_with_cors_pna() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("get_fx");
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            // GET /fx -> exact 200 OK serving remote.html
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/fx")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            assert!(String::from_utf8_lossy(&body).contains("sendana-remote"));
+
+            // GET /api/audio/fx -> exact 200 OK with VocalFxConfig + CORS/PNA
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/api/audio/fx")
+                .header(header::ORIGIN, "http://tauri.localhost")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let resp = app.oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            assert_eq!(
+                resp.headers()
+                    .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                    .and_then(|v| v.to_str().ok()),
+                Some("http://tauri.localhost")
+            );
+            assert_eq!(
+                resp.headers()
+                    .get("access-control-allow-private-network")
+                    .and_then(|v| v.to_str().ok()),
+                Some("true")
+            );
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            let fx: VocalFxConfig = serde_json::from_slice(&body).unwrap();
+            assert_eq!(fx.preset, "studio");
+            assert!(!fx.noise_gate_enabled);
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn post_audio_fx_presets_manual_custom_and_sse_broadcast() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("post_fx_ok");
+        let audio = state.audio.clone();
+        let mut sse_rx = state.sse_tx.subscribe();
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            // 1) Switch preset to "hall" -> applies hall values, broadcasts "fx:{...}", persists audio.json
+            let req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(r#"{"preset":"hall"}"#))
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            let v: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(v["success"], true);
+            assert_eq!(v["fx"]["preset"], "hall");
+            assert!((audio.control.load_fx_params().reverb_wet - 0.34).abs() < 1e-5);
+            assert!(
+                dir.join(crate::audio::AUDIO_FILENAME).exists(),
+                "preset switch must persist audio.json"
+            );
+
+            let sse_msg = tokio::time::timeout(Duration::from_secs(1), sse_rx.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(sse_msg.starts_with("fx:"));
+            let sse_fx: VocalFxConfig = serde_json::from_str(&sse_msg[3..]).unwrap();
+            assert_eq!(sse_fx.preset, "hall");
+
+            // Remove audio.json to verify drag update without save:true does NOT write disk
+            let _ = std::fs::remove_file(dir.join(crate::audio::AUDIO_FILENAME));
+
+            // 2) Manual tweak -> auto-switches preset to "custom", updates atomic, no disk write
+            let req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(
+                    r#"{"reverb_wet":0.40,"eq_low_db":-3.5,"noise_gate_enabled":true}"#,
+                ))
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            let v: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(v["fx"]["preset"], "custom");
+            assert!((audio.control.load_fx_params().reverb_wet - 0.40).abs() < 1e-5);
+            assert!((audio.control.load_fx_params().eq_low_db - (-3.5)).abs() < 1e-5);
+            assert!(audio.control.load_fx_params().noise_gate_enabled);
+            assert!(
+                !dir.join(crate::audio::AUDIO_FILENAME).exists(),
+                "fader drag without save:true must not write audio.json"
+            );
+
+            // 3) Explicit save:true -> persists audio.json
+            let req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(r#"{"save":true}"#))
+                .unwrap();
+            let resp = app.oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            assert!(
+                dir.join(crate::audio::AUDIO_FILENAME).exists(),
+                "save:true must persist audio.json"
+            );
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn post_audio_fx_strict_contract_rejects_invalid_payloads_with_400() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("post_fx_bad");
+        let audio = state.audio.clone();
+        let cfg_ref = state.audio_config.clone();
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            let prev_version = audio.control.fx_version();
+            let prev_fx = cfg_ref.lock().unwrap().fx.clone();
+
+            for bad in [
+                r#"{}"#,
+                r#"[]"#,
+                r#"{not-json"#,
+                r#"{"preset":"unknown"}"#,
+                r#"{"preset":"custom"}"#,
+                r#"{"preset":123}"#,
+                r#"{"reverb_wet":NaN}"#,
+                r#"{"reverb_wet":Infinity}"#,
+                r#"{"reverb_wet":0.56}"#,
+                r#"{"reverb_wet":-0.01}"#,
+                r#"{"delay_wet":0.46}"#,
+                r#"{"echo_wet":0.46}"#,
+                r#"{"echo_feedback":0.46}"#,
+                r#"{"delay_feedback":0.16}"#,
+                r#"{"reverb_room":0.19}"#,
+                r#"{"reverb_room":0.91}"#,
+                r#"{"reverb_damping":0.09}"#,
+                r#"{"reverb_damping":0.81}"#,
+                r#"{"eq_low_db":-9.1}"#,
+                r#"{"eq_mid_db":6.1}"#,
+                r#"{"eq_high_db":"2.0"}"#,
+                r#"{"hpf_hz":59}"#,
+                r#"{"hpf_hz":141}"#,
+                r#"{"delay_time_ms":79}"#,
+                r#"{"delay_time_ms":161}"#,
+                r#"{"echo_time_ms":179}"#,
+                r#"{"echo_time_ms":351}"#,
+                r#"{"fx_bypass":"true"}"#,
+                r#"{"selected_slot":"reverb"}"#,
+                r#"{"reverb_wet":0.30,"echo_feedback":0.99}"#, // partial invalid must be all-or-nothing
+            ] {
+                let req = axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/api/audio/fx")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(axum::body::Body::from(bad))
+                    .unwrap();
+                let resp = app.clone().oneshot(req).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::BAD_REQUEST, "bad={bad}");
+                assert_eq!(
+                    audio.control.fx_version(),
+                    prev_version,
+                    "fx_version mutated by {bad}"
+                );
+                assert_eq!(
+                    cfg_ref.lock().unwrap().fx,
+                    prev_fx,
+                    "fx config mutated by {bad}"
+                );
+            }
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

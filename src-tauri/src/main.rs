@@ -18,12 +18,13 @@ use tauri::{
 
 use crate::audio::{
     merge_audio_config_preserving_live, stream_params_changed, AudioConfig, AudioEngine,
-    AudioMeterSnapshot, DeviceInfo, MAX_GAIN,
+    AudioMeterSnapshot, DeviceInfo, VocalFxConfig, MAX_GAIN,
 };
 use crate::config::{format_window_title, AppConfig, StageVisualState, ThemeConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
 use crate::server::{
-    broadcast_status, is_valid_video_id, start_http_server, QueueItem, SharedState,
+    apply_vocal_fx_patch_value, broadcast_status, is_valid_video_id, start_http_server, QueueItem,
+    SharedState,
 };
 
 const DEFAULT_PORT: u16 = 3000;
@@ -373,6 +374,7 @@ fn save_audio_config(
     };
     state.audio.control.set_gain(updated.vocal_gain);
     state.audio.control.set_mute(updated.vocal_mute);
+    state.audio.control.apply_fx(&updated.fx);
     if needs_reload {
         state.audio.reload_config(updated.clone());
     }
@@ -403,6 +405,27 @@ fn set_vocal_mixer(
 #[tauri::command]
 fn get_audio_status(state: tauri::State<'_, AppState>) -> AudioMeterSnapshot {
     state.audio.snapshot_meter()
+}
+
+#[tauri::command]
+fn get_vocal_fx(state: tauri::State<'_, AppState>) -> VocalFxConfig {
+    state.audio_config.lock().unwrap().fx.clone()
+}
+
+#[tauri::command]
+fn set_vocal_fx(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    patch: serde_json::Value,
+) -> Result<VocalFxConfig, String> {
+    apply_vocal_fx_patch_value(
+        &state.audio,
+        &state.audio_config,
+        &state.sse_tx,
+        &state.data_dir,
+        Some(&app),
+        &patch,
+    )
 }
 
 #[tauri::command]
@@ -749,7 +772,9 @@ fn main() {
             get_audio_config,
             save_audio_config,
             set_vocal_mixer,
-            get_audio_status
+            get_audio_status,
+            get_vocal_fx,
+            set_vocal_fx
         ])
         .setup(move |app| {
             let cache_dir = app

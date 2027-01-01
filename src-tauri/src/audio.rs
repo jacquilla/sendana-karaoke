@@ -1,7 +1,11 @@
-//! Vocal Audio I/O Engine (Fase 1A + 1B) — see `docs/prd/vocal-audio-mixer-v1.md`.
+//! Vocal Audio I/O Engine (Fase 1 + Fase 2A-1 Pre-FX Tone) — see `docs/prd/vocal-audio-mixer-v1.md` & `docs/prd/vocal-fx-eq-v2.md`.
 
+use std::f32::consts::{FRAC_1_SQRT_2, PI};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering::Relaxed};
+use std::sync::atomic::{
+    AtomicBool, AtomicU32, AtomicU64, AtomicU8,
+    Ordering::{Acquire, Relaxed, Release},
+};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -15,6 +19,23 @@ pub const AUDIO_FILENAME: &str = "audio.json";
 pub const CLIP_THRESHOLD: f32 = 0.89125; // -1 dBFS
 const SOFT_KNEE: f32 = 0.75;
 pub const MAX_GAIN: f32 = 1.5;
+pub const EQ_MIN_DB: f32 = -9.0;
+pub const EQ_MAX_DB: f32 = 6.0;
+pub const REVERB_WET_MAX: f32 = 0.55;
+pub const DELAY_WET_MAX: f32 = 0.45;
+pub const ECHO_WET_MAX: f32 = 0.45;
+pub const ECHO_FEEDBACK_MAX: f32 = 0.45;
+const GATE_OPEN_THRESH: f32 = 0.007943282; // -42 dBFS
+const GATE_CLOSE_THRESH: f32 = 0.003162278; // -50 dBFS
+const GATE_SOFT_FLOOR: f32 = 0.25; // -12 dB
+const GATE_ATTACK_SEC: f32 = 0.005;
+const GATE_HOLD_SEC: f32 = 0.180;
+const GATE_RELEASE_SEC: f32 = 0.120;
+const GATE_ENV_RELEASE_SEC: f32 = 0.010;
+const EQ_LOW_HZ: f32 = 180.0;
+const EQ_MID_HZ: f32 = 3000.0;
+const EQ_MID_Q: f32 = 1.0;
+const EQ_HIGH_HZ: f32 = 9000.0;
 const RING_CAPACITY: usize = 16384; // mono samples, pre-allocated
 const DRIFT_COOLDOWN: u32 = 64;
 const RAMP_SECONDS: f32 = 0.012;
@@ -22,6 +43,217 @@ const RECONNECT_DELAY: Duration = Duration::from_millis(2500);
 const WATCHDOG_LOG_EVERY: Duration = Duration::from_secs(10);
 
 // ───────────────────────── Config ─────────────────────────
+
+#[inline]
+fn sanitize_f32(v: f32, min: f32, max: f32, fallback: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(min, max)
+    } else {
+        fallback
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VocalFxConfig {
+    pub preset: String,
+    pub selected_slot: String,
+    pub fx_bypass: bool,
+    pub auto_duck_enabled: bool,
+    pub noise_gate_enabled: bool,
+    pub hpf_enabled: bool,
+    pub hpf_hz: u32,
+    pub eq_low_db: f32,
+    pub eq_mid_db: f32,
+    pub eq_high_db: f32,
+    pub reverb_wet: f32,
+    pub reverb_room: f32,
+    pub reverb_damping: f32,
+    pub delay_wet: f32,
+    pub delay_time_ms: u32,
+    pub delay_feedback: f32,
+    pub echo_wet: f32,
+    pub echo_time_ms: u32,
+    pub echo_feedback: f32,
+}
+
+impl Default for VocalFxConfig {
+    fn default() -> Self {
+        Self {
+            preset: "studio".to_string(),
+            selected_slot: "reverb".to_string(),
+            fx_bypass: false,
+            auto_duck_enabled: true,
+            noise_gate_enabled: false,
+            hpf_enabled: true,
+            hpf_hz: 85,
+            eq_low_db: 1.0,
+            eq_mid_db: 1.5,
+            eq_high_db: 2.0,
+            reverb_wet: 0.22,
+            reverb_room: 0.55,
+            reverb_damping: 0.45,
+            delay_wet: 0.0,
+            delay_time_ms: 115,
+            delay_feedback: 0.10,
+            echo_wet: 0.08,
+            echo_time_ms: 210,
+            echo_feedback: 0.22,
+        }
+    }
+}
+
+impl VocalFxConfig {
+    pub fn from_preset(name: &str) -> Option<Self> {
+        let mut cfg = Self::default();
+        if cfg.apply_preset(name) {
+            Some(cfg)
+        } else {
+            None
+        }
+    }
+
+    /// Terapkan preset bawaan (`mc`, `studio`, `hall`, `warm`) sambil mempertahankan
+    /// pilihan user untuk `selected_slot` dan `noise_gate_enabled`.
+    pub fn apply_preset(&mut self, name: &str) -> bool {
+        let key = name.trim().to_ascii_lowercase();
+        let keep_slot = self.selected_slot.clone();
+        let keep_gate = self.noise_gate_enabled;
+        match key.as_str() {
+            "mc" => {
+                *self = Self {
+                    preset: "mc".to_string(),
+                    selected_slot: keep_slot,
+                    fx_bypass: true,
+                    auto_duck_enabled: false,
+                    noise_gate_enabled: keep_gate,
+                    hpf_enabled: true,
+                    hpf_hz: 100,
+                    eq_low_db: -1.0,
+                    eq_mid_db: 1.5,
+                    eq_high_db: 0.0,
+                    reverb_wet: 0.0,
+                    reverb_room: 0.45,
+                    reverb_damping: 0.50,
+                    delay_wet: 0.0,
+                    delay_time_ms: 115,
+                    delay_feedback: 0.10,
+                    echo_wet: 0.0,
+                    echo_time_ms: 210,
+                    echo_feedback: 0.20,
+                };
+                true
+            }
+            "studio" => {
+                *self = Self {
+                    selected_slot: keep_slot,
+                    noise_gate_enabled: keep_gate,
+                    ..Self::default()
+                };
+                true
+            }
+            "hall" => {
+                *self = Self {
+                    preset: "hall".to_string(),
+                    selected_slot: keep_slot,
+                    fx_bypass: false,
+                    auto_duck_enabled: true,
+                    noise_gate_enabled: keep_gate,
+                    hpf_enabled: true,
+                    hpf_hz: 85,
+                    eq_low_db: 1.5,
+                    eq_mid_db: 2.0,
+                    eq_high_db: 1.5,
+                    reverb_wet: 0.34,
+                    reverb_room: 0.72,
+                    reverb_damping: 0.40,
+                    delay_wet: 0.0,
+                    delay_time_ms: 115,
+                    delay_feedback: 0.10,
+                    echo_wet: 0.18,
+                    echo_time_ms: 250,
+                    echo_feedback: 0.30,
+                };
+                true
+            }
+            "warm" => {
+                *self = Self {
+                    preset: "warm".to_string(),
+                    selected_slot: keep_slot,
+                    fx_bypass: false,
+                    auto_duck_enabled: true,
+                    noise_gate_enabled: keep_gate,
+                    hpf_enabled: true,
+                    hpf_hz: 80,
+                    eq_low_db: 2.5,
+                    eq_mid_db: -1.5,
+                    eq_high_db: -1.0,
+                    reverb_wet: 0.25,
+                    reverb_room: 0.55,
+                    reverb_damping: 0.55,
+                    delay_wet: 0.10,
+                    delay_time_ms: 115,
+                    delay_feedback: 0.10,
+                    echo_wet: 0.06,
+                    echo_time_ms: 210,
+                    echo_feedback: 0.20,
+                };
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub fn sanitize(&mut self) {
+        let p = self.preset.trim().to_ascii_lowercase();
+        self.preset = match p.as_str() {
+            "mc" | "studio" | "hall" | "warm" | "custom" => p,
+            _ => "custom".to_string(),
+        };
+        let slot = self.selected_slot.trim().to_ascii_lowercase();
+        self.selected_slot = match slot.as_str() {
+            "reverb" | "delay" | "echo" => slot,
+            _ => "reverb".to_string(),
+        };
+        self.hpf_hz = self.hpf_hz.clamp(60, 140);
+        self.eq_low_db = sanitize_f32(self.eq_low_db, EQ_MIN_DB, EQ_MAX_DB, 0.0);
+        self.eq_mid_db = sanitize_f32(self.eq_mid_db, EQ_MIN_DB, EQ_MAX_DB, 0.0);
+        self.eq_high_db = sanitize_f32(self.eq_high_db, EQ_MIN_DB, EQ_MAX_DB, 0.0);
+        self.reverb_wet = sanitize_f32(self.reverb_wet, 0.0, REVERB_WET_MAX, 0.22);
+        self.reverb_room = sanitize_f32(self.reverb_room, 0.2, 0.9, 0.55);
+        self.reverb_damping = sanitize_f32(self.reverb_damping, 0.1, 0.8, 0.45);
+        self.delay_wet = sanitize_f32(self.delay_wet, 0.0, DELAY_WET_MAX, 0.0);
+        self.delay_time_ms = self.delay_time_ms.clamp(80, 160);
+        self.delay_feedback = sanitize_f32(self.delay_feedback, 0.0, 0.15, 0.10);
+        self.echo_wet = sanitize_f32(self.echo_wet, 0.0, ECHO_WET_MAX, 0.08);
+        self.echo_time_ms = self.echo_time_ms.clamp(180, 350);
+        self.echo_feedback = sanitize_f32(self.echo_feedback, 0.0, ECHO_FEEDBACK_MAX, 0.22);
+    }
+
+    pub fn to_params(&self) -> FxParams {
+        let mut c = self.clone();
+        c.sanitize();
+        FxParams {
+            fx_bypass: c.fx_bypass,
+            auto_duck_enabled: c.auto_duck_enabled,
+            noise_gate_enabled: c.noise_gate_enabled,
+            hpf_enabled: c.hpf_enabled,
+            hpf_hz: c.hpf_hz,
+            eq_low_db: c.eq_low_db,
+            eq_mid_db: c.eq_mid_db,
+            eq_high_db: c.eq_high_db,
+            reverb_wet: c.reverb_wet,
+            reverb_room: c.reverb_room,
+            reverb_damping: c.reverb_damping,
+            delay_wet: c.delay_wet,
+            delay_time_ms: c.delay_time_ms,
+            delay_feedback: c.delay_feedback,
+            echo_wet: c.echo_wet,
+            echo_time_ms: c.echo_time_ms,
+            echo_feedback: c.echo_feedback,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -34,6 +266,7 @@ pub struct AudioConfig {
     pub secondary_input_enabled: bool,
     pub vocal_gain: f32,
     pub vocal_mute: bool,
+    pub fx: VocalFxConfig,
 }
 
 impl Default for AudioConfig {
@@ -47,6 +280,7 @@ impl Default for AudioConfig {
             secondary_input_enabled: false,
             vocal_gain: 1.0,
             vocal_mute: false,
+            fx: VocalFxConfig::default(),
         }
     }
 }
@@ -70,6 +304,7 @@ impl AudioConfig {
                 *slot = None;
             }
         }
+        self.fx.sanitize();
     }
 
     pub fn load(data_dir: &Path) -> Self {
@@ -144,6 +379,243 @@ pub fn soft_clip_vocal(x: f32) -> f32 {
 #[inline]
 pub fn is_clip_pre(peak_pre: f32) -> bool {
     peak_pre >= CLIP_THRESHOLD
+}
+
+#[inline]
+pub fn flush_denormal(v: f32) -> f32 {
+    if !v.is_finite() || v.abs() < 1e-15 {
+        0.0
+    } else {
+        v
+    }
+}
+
+/// OBS-style dual-threshold hysteresis soft noise gate (-42/-50 dBFS, Hold 180 ms, floor -12 dB).
+#[derive(Debug, Clone, Copy)]
+pub struct SoftNoiseGate {
+    is_open: bool,
+    hold_remaining: u32,
+    hold_samples: u32,
+    attack_step: f32,
+    release_step: f32,
+    env_decay: f32,
+    env: f32,
+    gain: f32,
+}
+
+impl SoftNoiseGate {
+    pub fn new(sample_rate: u32) -> Self {
+        let sr = (sample_rate.clamp(8000, 192_000)) as f32;
+        let span = 1.0 - GATE_SOFT_FLOOR;
+        Self {
+            is_open: false,
+            hold_remaining: 0,
+            hold_samples: (GATE_HOLD_SEC * sr).round() as u32,
+            attack_step: span / (GATE_ATTACK_SEC * sr).max(1.0),
+            release_step: span / (GATE_RELEASE_SEC * sr).max(1.0),
+            env_decay: (-1.0 / (GATE_ENV_RELEASE_SEC * sr).max(1.0)).exp(),
+            env: 0.0,
+            gain: 1.0,
+        }
+    }
+
+    #[inline]
+    pub fn is_open(&self) -> bool {
+        self.is_open
+    }
+
+    #[inline]
+    pub fn gain(&self) -> f32 {
+        self.gain
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32, enabled: bool) -> f32 {
+        let x = if x.is_finite() { x } else { 0.0 };
+        self.env = flush_denormal(x.abs().max(self.env * self.env_decay));
+        if !enabled {
+            self.is_open = false;
+            self.hold_remaining = 0;
+            self.gain = step_gain_ramp(self.gain, 1.0, self.attack_step);
+            return flush_denormal(x * self.gain);
+        }
+        if self.is_open {
+            if self.env >= GATE_CLOSE_THRESH {
+                self.hold_remaining = self.hold_samples;
+            } else if self.hold_remaining > 0 {
+                self.hold_remaining -= 1;
+            } else {
+                self.is_open = false;
+            }
+        } else if self.env >= GATE_OPEN_THRESH {
+            self.is_open = true;
+            self.hold_remaining = self.hold_samples;
+        }
+        let (target, step) = if self.is_open {
+            (1.0, self.attack_step)
+        } else {
+            (GATE_SOFT_FLOOR, self.release_step)
+        };
+        self.gain = step_gain_ramp(self.gain, target, step);
+        flush_denormal(x * self.gain)
+    }
+}
+
+/// 2-Pole Cytomic Trapezoidal State Variable Filter (TPT SVF) — bebas overshoot saat modulasi live.
+#[derive(Debug, Clone, Copy)]
+pub struct Svf2Pole {
+    a1: f32,
+    a2: f32,
+    a3: f32,
+    m0: f32,
+    m1: f32,
+    m2: f32,
+    ic1eq: f32,
+    ic2eq: f32,
+}
+
+impl Default for Svf2Pole {
+    fn default() -> Self {
+        Self {
+            a1: 0.0,
+            a2: 0.0,
+            a3: 0.0,
+            m0: 1.0,
+            m1: 0.0,
+            m2: 0.0,
+            ic1eq: 0.0,
+            ic2eq: 0.0,
+        }
+    }
+}
+
+impl Svf2Pole {
+    pub fn set_bypass(&mut self) {
+        self.a1 = 0.0;
+        self.a2 = 0.0;
+        self.a3 = 0.0;
+        self.m0 = 1.0;
+        self.m1 = 0.0;
+        self.m2 = 0.0;
+        self.ic1eq = 0.0;
+        self.ic2eq = 0.0;
+    }
+
+    pub fn set_highpass(&mut self, sample_rate: f32, freq_hz: f32, q: f32) {
+        let sr = sample_rate.clamp(8000.0, 192_000.0);
+        let fc = freq_hz.clamp(20.0, 0.45 * sr);
+        let g = (PI * fc / sr).tan();
+        let k = 1.0 / q.max(0.1);
+        self.a1 = 1.0 / (1.0 + g * (g + k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+        self.m0 = 1.0;
+        self.m1 = -k;
+        self.m2 = -1.0;
+    }
+
+    pub fn set_low_shelf(&mut self, sample_rate: f32, freq_hz: f32, q: f32, gain_db: f32) {
+        let sr = sample_rate.clamp(8000.0, 192_000.0);
+        let fc = freq_hz.clamp(20.0, 0.45 * sr);
+        let a = 10.0f32.powf(gain_db.clamp(EQ_MIN_DB, EQ_MAX_DB) / 40.0);
+        let g = (PI * fc / sr).tan() / a.sqrt();
+        let k = 1.0 / q.max(0.1);
+        self.a1 = 1.0 / (1.0 + g * (g + k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+        self.m0 = 1.0;
+        self.m1 = k * (a - 1.0);
+        self.m2 = a * a - 1.0;
+    }
+
+    pub fn set_bell(&mut self, sample_rate: f32, freq_hz: f32, q: f32, gain_db: f32) {
+        let sr = sample_rate.clamp(8000.0, 192_000.0);
+        let fc = freq_hz.clamp(20.0, 0.45 * sr);
+        let a = 10.0f32.powf(gain_db.clamp(EQ_MIN_DB, EQ_MAX_DB) / 40.0);
+        let g = (PI * fc / sr).tan();
+        let k = 1.0 / (q.max(0.1) * a);
+        self.a1 = 1.0 / (1.0 + g * (g + k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+        self.m0 = 1.0;
+        self.m1 = k * (a * a - 1.0);
+        self.m2 = 0.0;
+    }
+
+    pub fn set_high_shelf(&mut self, sample_rate: f32, freq_hz: f32, q: f32, gain_db: f32) {
+        let sr = sample_rate.clamp(8000.0, 192_000.0);
+        let fc = freq_hz.clamp(20.0, 0.45 * sr);
+        let a = 10.0f32.powf(gain_db.clamp(EQ_MIN_DB, EQ_MAX_DB) / 40.0);
+        let g = (PI * fc / sr).tan() * a.sqrt();
+        let k = 1.0 / q.max(0.1);
+        self.a1 = 1.0 / (1.0 + g * (g + k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+        self.m0 = a * a;
+        self.m1 = k * (1.0 - a) * a;
+        self.m2 = 1.0 - a * a;
+    }
+
+    #[inline]
+    pub fn process(&mut self, v0: f32) -> f32 {
+        let v0 = if v0.is_finite() { v0 } else { 0.0 };
+        let v3 = v0 - self.ic2eq;
+        let v1 = self.a1 * self.ic1eq + self.a2 * v3;
+        let v2 = self.ic2eq + self.a2 * self.ic1eq + self.a3 * v3;
+        self.ic1eq = flush_denormal(2.0 * v1 - self.ic1eq);
+        self.ic2eq = flush_denormal(2.0 * v2 - self.ic2eq);
+        flush_denormal(self.m0 * v0 + self.m1 * v1 + self.m2 * v2)
+    }
+}
+
+/// Rantai Pre-FX Vokal (Fase 2A-1): Soft Noise Gate → HPF → 3-Band Cytomic TPT SVF EQ.
+#[derive(Debug, Clone, Copy)]
+pub struct VocalToneChain {
+    sample_rate: f32,
+    gate_enabled: bool,
+    gate: SoftNoiseGate,
+    hpf: Svf2Pole,
+    low: Svf2Pole,
+    mid: Svf2Pole,
+    high: Svf2Pole,
+}
+
+impl VocalToneChain {
+    pub fn new(sample_rate: u32, params: FxParams) -> Self {
+        let sr = sample_rate.clamp(8000, 192_000);
+        let mut chain = Self {
+            sample_rate: sr as f32,
+            gate_enabled: params.noise_gate_enabled,
+            gate: SoftNoiseGate::new(sr),
+            hpf: Svf2Pole::default(),
+            low: Svf2Pole::default(),
+            mid: Svf2Pole::default(),
+            high: Svf2Pole::default(),
+        };
+        chain.update(params);
+        chain
+    }
+
+    pub fn update(&mut self, params: FxParams) {
+        self.gate_enabled = params.noise_gate_enabled;
+        if params.hpf_enabled {
+            self.hpf.set_highpass(self.sample_rate, params.hpf_hz as f32, FRAC_1_SQRT_2);
+        } else {
+            self.hpf.set_bypass();
+        }
+        self.low.set_low_shelf(self.sample_rate, EQ_LOW_HZ, FRAC_1_SQRT_2, params.eq_low_db);
+        self.mid.set_bell(self.sample_rate, EQ_MID_HZ, EQ_MID_Q, params.eq_mid_db);
+        self.high.set_high_shelf(self.sample_rate, EQ_HIGH_HZ, FRAC_1_SQRT_2, params.eq_high_db);
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32) -> f32 {
+        let gated = self.gate.process(x, self.gate_enabled);
+        let s1 = self.hpf.process(gated);
+        let s2 = self.low.process(s1);
+        let s3 = self.mid.process(s2);
+        self.high.process(s3)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -247,17 +719,85 @@ impl EngineStatus {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FxParams {
+    pub fx_bypass: bool,
+    pub auto_duck_enabled: bool,
+    pub noise_gate_enabled: bool,
+    pub hpf_enabled: bool,
+    pub hpf_hz: u32,
+    pub eq_low_db: f32,
+    pub eq_mid_db: f32,
+    pub eq_high_db: f32,
+    pub reverb_wet: f32,
+    pub reverb_room: f32,
+    pub reverb_damping: f32,
+    pub delay_wet: f32,
+    pub delay_time_ms: u32,
+    pub delay_feedback: f32,
+    pub echo_wet: f32,
+    pub echo_time_ms: u32,
+    pub echo_feedback: f32,
+}
+
+impl Default for FxParams {
+    fn default() -> Self {
+        VocalFxConfig::default().to_params()
+    }
+}
+
 #[derive(Debug)]
 pub struct AudioControl {
     target_gain_bits: AtomicU32,
     vocal_mute: AtomicBool,
+    fx_version: AtomicU64,
+    fx_bypass: AtomicBool,
+    auto_duck_enabled: AtomicBool,
+    noise_gate_enabled: AtomicBool,
+    hpf_enabled: AtomicBool,
+    hpf_hz: AtomicU32,
+    eq_low_db_bits: AtomicU32,
+    eq_mid_db_bits: AtomicU32,
+    eq_high_db_bits: AtomicU32,
+    reverb_wet_bits: AtomicU32,
+    reverb_room_bits: AtomicU32,
+    reverb_damping_bits: AtomicU32,
+    delay_wet_bits: AtomicU32,
+    delay_time_ms: AtomicU32,
+    delay_feedback_bits: AtomicU32,
+    echo_wet_bits: AtomicU32,
+    echo_time_ms: AtomicU32,
+    echo_feedback_bits: AtomicU32,
 }
 
 impl AudioControl {
     pub fn new(gain: f32, mute: bool) -> Self {
+        Self::new_with_fx(gain, mute, &VocalFxConfig::default())
+    }
+
+    pub fn new_with_fx(gain: f32, mute: bool, fx: &VocalFxConfig) -> Self {
+        let p = fx.to_params();
         let c = Self {
             target_gain_bits: AtomicU32::new(1.0f32.to_bits()),
             vocal_mute: AtomicBool::new(mute),
+            fx_version: AtomicU64::new(1),
+            fx_bypass: AtomicBool::new(p.fx_bypass),
+            auto_duck_enabled: AtomicBool::new(p.auto_duck_enabled),
+            noise_gate_enabled: AtomicBool::new(p.noise_gate_enabled),
+            hpf_enabled: AtomicBool::new(p.hpf_enabled),
+            hpf_hz: AtomicU32::new(p.hpf_hz),
+            eq_low_db_bits: AtomicU32::new(p.eq_low_db.to_bits()),
+            eq_mid_db_bits: AtomicU32::new(p.eq_mid_db.to_bits()),
+            eq_high_db_bits: AtomicU32::new(p.eq_high_db.to_bits()),
+            reverb_wet_bits: AtomicU32::new(p.reverb_wet.to_bits()),
+            reverb_room_bits: AtomicU32::new(p.reverb_room.to_bits()),
+            reverb_damping_bits: AtomicU32::new(p.reverb_damping.to_bits()),
+            delay_wet_bits: AtomicU32::new(p.delay_wet.to_bits()),
+            delay_time_ms: AtomicU32::new(p.delay_time_ms),
+            delay_feedback_bits: AtomicU32::new(p.delay_feedback.to_bits()),
+            echo_wet_bits: AtomicU32::new(p.echo_wet.to_bits()),
+            echo_time_ms: AtomicU32::new(p.echo_time_ms),
+            echo_feedback_bits: AtomicU32::new(p.echo_feedback.to_bits()),
         };
         c.set_gain(gain);
         c
@@ -279,6 +819,58 @@ impl AudioControl {
     }
     pub fn mute(&self) -> bool {
         self.vocal_mute.load(Relaxed)
+    }
+
+    /// Perbarui seluruh field FX secara lock-free lalu publish via `fx_version` (Release).
+    pub fn apply_fx(&self, fx: &VocalFxConfig) {
+        let p = fx.to_params();
+        self.fx_bypass.store(p.fx_bypass, Relaxed);
+        self.auto_duck_enabled.store(p.auto_duck_enabled, Relaxed);
+        self.noise_gate_enabled.store(p.noise_gate_enabled, Relaxed);
+        self.hpf_enabled.store(p.hpf_enabled, Relaxed);
+        self.hpf_hz.store(p.hpf_hz, Relaxed);
+        self.eq_low_db_bits.store(p.eq_low_db.to_bits(), Relaxed);
+        self.eq_mid_db_bits.store(p.eq_mid_db.to_bits(), Relaxed);
+        self.eq_high_db_bits.store(p.eq_high_db.to_bits(), Relaxed);
+        self.reverb_wet_bits.store(p.reverb_wet.to_bits(), Relaxed);
+        self.reverb_room_bits.store(p.reverb_room.to_bits(), Relaxed);
+        self.reverb_damping_bits.store(p.reverb_damping.to_bits(), Relaxed);
+        self.delay_wet_bits.store(p.delay_wet.to_bits(), Relaxed);
+        self.delay_time_ms.store(p.delay_time_ms, Relaxed);
+        self.delay_feedback_bits.store(p.delay_feedback.to_bits(), Relaxed);
+        self.echo_wet_bits.store(p.echo_wet.to_bits(), Relaxed);
+        self.echo_time_ms.store(p.echo_time_ms, Relaxed);
+        self.echo_feedback_bits.store(p.echo_feedback.to_bits(), Relaxed);
+        // WHY: Release fence menjamin seluruh store field FX di atas terlihat sebelum versi naik.
+        self.fx_version.fetch_add(1, Release);
+    }
+
+    #[inline]
+    pub fn fx_version(&self) -> u64 {
+        self.fx_version.load(Acquire)
+    }
+
+    #[inline]
+    pub fn load_fx_params(&self) -> FxParams {
+        FxParams {
+            fx_bypass: self.fx_bypass.load(Relaxed),
+            auto_duck_enabled: self.auto_duck_enabled.load(Relaxed),
+            noise_gate_enabled: self.noise_gate_enabled.load(Relaxed),
+            hpf_enabled: self.hpf_enabled.load(Relaxed),
+            hpf_hz: self.hpf_hz.load(Relaxed),
+            eq_low_db: f32::from_bits(self.eq_low_db_bits.load(Relaxed)),
+            eq_mid_db: f32::from_bits(self.eq_mid_db_bits.load(Relaxed)),
+            eq_high_db: f32::from_bits(self.eq_high_db_bits.load(Relaxed)),
+            reverb_wet: f32::from_bits(self.reverb_wet_bits.load(Relaxed)),
+            reverb_room: f32::from_bits(self.reverb_room_bits.load(Relaxed)),
+            reverb_damping: f32::from_bits(self.reverb_damping_bits.load(Relaxed)),
+            delay_wet: f32::from_bits(self.delay_wet_bits.load(Relaxed)),
+            delay_time_ms: self.delay_time_ms.load(Relaxed),
+            delay_feedback: f32::from_bits(self.delay_feedback_bits.load(Relaxed)),
+            echo_wet: f32::from_bits(self.echo_wet_bits.load(Relaxed)),
+            echo_time_ms: self.echo_time_ms.load(Relaxed),
+            echo_feedback: f32::from_bits(self.echo_feedback_bits.load(Relaxed)),
+        }
     }
 }
 
@@ -404,8 +996,15 @@ where
     let mut gain = 0.0f32;
     let mut last = 0.0f32;
     let mut drift = DriftController::default();
+    let mut fx_ver = ctl.fx_version();
+    let mut tone = VocalToneChain::new(sample_rate, ctl.load_fx_params());
     move |data: &mut [T], _| {
         mmcss_register_once();
+        let cur_fx_ver = ctl.fx_version();
+        if cur_fx_ver != fx_ver {
+            fx_ver = cur_fx_ver;
+            tone.update(ctl.load_fx_params());
+        }
         let buffer = data.len() / ch;
         tel.actual_buffer_size.store(buffer as u32, Relaxed);
         let target = if ctl.mute() { 0.0 } else { ctl.gain() };
@@ -444,8 +1043,9 @@ where
                     None => 0.0,
                 }
             };
+            let shaped = tone.process(x);
             gain = step_gain_ramp(gain, target, max_step);
-            let y = soft_clip_vocal(x * gain);
+            let y = soft_clip_vocal(shaped * gain);
             peak = peak.max(y.abs());
             let out: T = T::from_sample(y);
             let silent: T = T::from_sample(0.0f32);
@@ -567,7 +1167,9 @@ fn pick_config(
 
 fn err_callback(flag: Arc<AtomicBool>) -> impl FnMut(cpal::Error) + Send + 'static {
     move |e| {
-        if !matches!(e.kind(), cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied) {
+        // WHY: hanya RealtimeDenied yang non-fatal; DeviceChanged (termasuk USB hot-unplug /
+        // perubahan konfigurasi WASAPI) memicu reconnect agar status tidak macet "running".
+        if !matches!(e.kind(), cpal::ErrorKind::RealtimeDenied) {
             flag.store(true, Relaxed);
         }
     }
@@ -733,6 +1335,10 @@ pub fn merge_audio_config_preserving_live(
     if incoming.vocal_mute == prev.vocal_mute {
         incoming.vocal_mute = live_mute;
     }
+    // WHY: form Audio I/O (Settings Center) tidak membawa field FX; jangan menimpa preset/EQ live.
+    if incoming.fx == VocalFxConfig::default() && prev.fx != VocalFxConfig::default() {
+        incoming.fx = prev.fx.clone();
+    }
     incoming
 }
 
@@ -785,7 +1391,7 @@ impl AudioEngine {
     /// Jalankan thread OS `sendana-audio` (di luar Tokio). Tidak pernah panic ke pemanggil.
     pub fn start(mut cfg: AudioConfig) -> Self {
         cfg.sanitize();
-        let control = Arc::new(AudioControl::new(cfg.vocal_gain, cfg.vocal_mute));
+        let control = Arc::new(AudioControl::new_with_fx(cfg.vocal_gain, cfg.vocal_mute, &cfg.fx));
         let telemetry = Arc::new(AudioTelemetry::default());
         telemetry.sample_rate.store(cfg.sample_rate, Relaxed);
         telemetry
@@ -832,7 +1438,7 @@ impl AudioEngine {
     #[cfg(test)]
     pub fn new_for_test(mut cfg: AudioConfig) -> Self {
         cfg.sanitize();
-        let control = Arc::new(AudioControl::new(cfg.vocal_gain, cfg.vocal_mute));
+        let control = Arc::new(AudioControl::new_with_fx(cfg.vocal_gain, cfg.vocal_mute, &cfg.fx));
         let telemetry = Arc::new(AudioTelemetry::default());
         telemetry.sample_rate.store(cfg.sample_rate, Relaxed);
         telemetry
@@ -1240,5 +1846,222 @@ mod tests {
         let taken = take_pending_config(&engine.reload, &engine.pending_config).unwrap();
         assert_eq!(taken.buffer_size, 128);
         assert!(take_pending_config(&engine.reload, &engine.pending_config).is_none());
+    }
+
+    #[test]
+    fn fx_config_backward_compat_and_sanitize() {
+        // Legacy v2.8.0 audio.json tanpa field "fx" harus memakai default Studio + Noise Gate OFF.
+        let legacy = r#"{"sample_rate":48000,"buffer_size":256,"vocal_gain":1.1,"vocal_mute":false}"#;
+        let mut cfg: AudioConfig = serde_json::from_str(legacy).unwrap();
+        cfg.sanitize();
+        assert_eq!(cfg.fx.preset, "studio");
+        assert_eq!(cfg.fx.selected_slot, "reverb");
+        assert!(!cfg.fx.noise_gate_enabled);
+        assert!(cfg.fx.auto_duck_enabled);
+        assert!(cfg.fx.hpf_enabled);
+        assert_eq!(cfg.fx.hpf_hz, 85);
+
+        // Nilai non-finite, out-of-range, dan preset/slot asing harus dibersihkan.
+        let mut bad = VocalFxConfig {
+            preset: "INVALID".into(),
+            selected_slot: "flanger".into(),
+            hpf_hz: 500,
+            eq_low_db: -50.0,
+            eq_mid_db: 20.0,
+            eq_high_db: f32::NAN,
+            reverb_wet: 2.0,
+            reverb_room: f32::INFINITY,
+            reverb_damping: -1.0,
+            delay_wet: 1.0,
+            delay_time_ms: 10,
+            delay_feedback: 0.9,
+            echo_wet: -0.5,
+            echo_time_ms: 999,
+            echo_feedback: 0.95,
+            ..Default::default()
+        };
+        bad.sanitize();
+        assert_eq!(bad.preset, "custom");
+        assert_eq!(bad.selected_slot, "reverb");
+        assert_eq!(bad.hpf_hz, 140);
+        assert_eq!(bad.eq_low_db, EQ_MIN_DB);
+        assert_eq!(bad.eq_mid_db, EQ_MAX_DB);
+        assert_eq!(bad.eq_high_db, 0.0);
+        assert_eq!(bad.reverb_wet, REVERB_WET_MAX);
+        assert_eq!(bad.reverb_room, 0.55);
+        assert_eq!(bad.reverb_damping, 0.1);
+        assert_eq!(bad.delay_wet, DELAY_WET_MAX);
+        assert_eq!(bad.delay_time_ms, 80);
+        assert_eq!(bad.delay_feedback, 0.15);
+        assert_eq!(bad.echo_wet, 0.0);
+        assert_eq!(bad.echo_time_ms, 350);
+        assert_eq!(bad.echo_feedback, ECHO_FEEDBACK_MAX);
+    }
+
+    #[test]
+    fn fx_presets_match_prd_and_preserve_gate_and_slot() {
+        let mut fx = VocalFxConfig {
+            selected_slot: "echo".into(),
+            noise_gate_enabled: true,
+            ..Default::default()
+        };
+        assert!(fx.apply_preset("mc"));
+        assert_eq!(fx.preset, "mc");
+        assert!(fx.fx_bypass);
+        assert!(!fx.auto_duck_enabled);
+        assert_eq!(fx.hpf_hz, 100);
+        assert_eq!((fx.eq_low_db, fx.eq_mid_db, fx.eq_high_db), (-1.0, 1.5, 0.0));
+        assert_eq!((fx.reverb_wet, fx.delay_wet, fx.echo_wet), (0.0, 0.0, 0.0));
+        // Pilihan user untuk slot & noise gate tetap dipertahankan.
+        assert_eq!(fx.selected_slot, "echo");
+        assert!(fx.noise_gate_enabled);
+
+        assert!(fx.apply_preset("hall"));
+        assert_eq!((fx.reverb_wet, fx.echo_wet, fx.echo_time_ms), (0.34, 0.18, 250));
+        assert_eq!(fx.echo_feedback, 0.30);
+
+        assert!(fx.apply_preset("warm"));
+        assert_eq!(fx.hpf_hz, 80);
+        assert_eq!((fx.eq_low_db, fx.eq_mid_db, fx.eq_high_db), (2.5, -1.5, -1.0));
+        assert_eq!((fx.reverb_wet, fx.delay_wet, fx.echo_wet), (0.25, 0.10, 0.06));
+
+        assert!(!fx.apply_preset("concert"));
+        assert!(VocalFxConfig::from_preset("unknown").is_none());
+        assert!(VocalFxConfig::from_preset("studio").is_some());
+    }
+
+    #[test]
+    fn audio_control_atomic_fx_sync_increments_version() {
+        let ctl = AudioControl::new(1.0, false);
+        let v0 = ctl.fx_version();
+        let mut fx = VocalFxConfig::from_preset("hall").unwrap();
+        fx.noise_gate_enabled = true;
+        fx.echo_feedback = 0.99; // harus di-clamp ke 0.45 saat apply_fx
+        ctl.apply_fx(&fx);
+        assert_eq!(ctl.fx_version(), v0 + 1);
+        let p = ctl.load_fx_params();
+        assert!(p.noise_gate_enabled);
+        assert_eq!(p.reverb_wet, 0.34);
+        assert_eq!(p.echo_feedback, ECHO_FEEDBACK_MAX);
+    }
+
+    #[test]
+    fn soft_noise_gate_default_off_bypass_and_hysteresis_no_chatter() {
+        let sr = 48_000u32;
+        let mut gate = SoftNoiseGate::new(sr);
+
+        // Default OFF: harus passthrough 1:1 (gain 1.0) tanpa meredam sinyal pelan.
+        for _ in 0..256 {
+            let y = gate.process(0.001, false);
+            assert!((y - 0.001).abs() < 1e-6);
+            assert_eq!(gate.gain(), 1.0);
+        }
+
+        // ON dengan bocoran ruangan -46 dBFS (0.005, di antara close -50 dBFS & open -42 dBFS):
+        // Gate mulai tertutup dan tidak boleh chattering terbuka.
+        for _ in 0..10_000 {
+            let _ = gate.process(0.005, true);
+            assert!(!gate.is_open(), "gate must not chatter open in hysteresis band");
+        }
+        assert!((gate.gain() - GATE_SOFT_FLOOR).abs() < 1e-3, "gain={}", gate.gain());
+
+        // Sinyal vokal keras (-20 dBFS = 0.1) membuka gate ke unity (1.0).
+        for _ in 0..500 {
+            let _ = gate.process(0.1, true);
+        }
+        assert!(gate.is_open());
+        assert!((gate.gain() - 1.0).abs() < 1e-3, "gain={}", gate.gain());
+
+        // Saat senyap tiba-tiba, hold 180 ms (8640 sample @ 48 kHz) menjaga gate tetap terbuka.
+        for _ in 0..4000 {
+            let _ = gate.process(0.0, true);
+        }
+        assert!(gate.is_open(), "gate should stay open during 180 ms hold");
+
+        // Setelah melewati hold + release (>300 ms), gate turun lembut ke soft floor -12 dB (0.25), bukan 0.0.
+        for _ in 0..16_000 {
+            let _ = gate.process(0.0, true);
+        }
+        assert!(!gate.is_open());
+        assert!((gate.gain() - GATE_SOFT_FLOOR).abs() < 1e-3, "floor={}", gate.gain());
+    }
+
+    #[test]
+    fn cytomic_svf_frequency_response_and_step_modulation_stable() {
+        let sr = 48_000.0f32;
+        let measure_db = |filt: &mut Svf2Pole, freq: f32| -> f32 {
+            filt.ic1eq = 0.0;
+            filt.ic2eq = 0.0;
+            let mut peak = 0.0f32;
+            for i in 0..4800 {
+                let x = (2.0 * PI * freq * i as f32 / sr).sin();
+                let y = filt.process(x);
+                if i >= 2400 {
+                    peak = peak.max(y.abs());
+                }
+            }
+            20.0 * peak.max(1e-12).log10()
+        };
+
+        let mut f = Svf2Pole::default();
+        f.set_highpass(sr, 85.0, FRAC_1_SQRT_2);
+        assert!(measure_db(&mut f, 30.0) < -15.0);
+        assert!(measure_db(&mut f, 1000.0).abs() < 0.2);
+
+        f.set_bell(sr, EQ_MID_HZ, EQ_MID_Q, 6.0);
+        assert!((measure_db(&mut f, EQ_MID_HZ) - 6.0).abs() < 0.3);
+        assert!(measure_db(&mut f, 200.0).abs() < 0.3);
+
+        // Step modulation ekstrem (-9 dB <-> +6 dB tiap 64 sample selama 10.000 sample):
+        // Cytomic TPT SVF wajib stabil, finite, tanpa overshoot/blow-up.
+        f.ic1eq = 0.0;
+        f.ic2eq = 0.0;
+        let mut max_y = 0.0f32;
+        for i in 0..10_000 {
+            if i % 64 == 0 {
+                let db = if (i / 64) % 2 == 0 { EQ_MAX_DB } else { EQ_MIN_DB };
+                f.set_bell(sr, EQ_MID_HZ, EQ_MID_Q, db);
+            }
+            let x = 0.5 * (2.0 * PI * EQ_MID_HZ * i as f32 / sr).sin();
+            let y = f.process(x);
+            assert!(y.is_finite(), "non-finite at i={i}");
+            max_y = max_y.max(y.abs());
+        }
+        assert!(max_y <= 1.2, "unexpected SVF overshoot max_y={max_y}");
+    }
+
+    #[test]
+    fn vocal_tone_chain_10k_samples_stable_and_clipped() {
+        let mut fx = VocalFxConfig::from_preset("hall").unwrap();
+        fx.eq_low_db = EQ_MAX_DB;
+        fx.eq_mid_db = EQ_MAX_DB;
+        fx.eq_high_db = EQ_MAX_DB;
+        fx.noise_gate_enabled = true;
+        let mut chain = VocalToneChain::new(48_000, fx.to_params());
+
+        for i in 0..10_000 {
+            let x = if i == 500 {
+                f32::NAN
+            } else if i == 501 {
+                f32::INFINITY
+            } else {
+                0.8 * (2.0 * PI * 440.0 * i as f32 / 48_000.0).sin()
+            };
+            let shaped = chain.process(x);
+            assert!(shaped.is_finite(), "shaped non-finite at i={i}");
+            let out = soft_clip_vocal(shaped * MAX_GAIN);
+            assert!(out.is_finite());
+            assert!(out.abs() <= CLIP_THRESHOLD, "clip exceeded at i={i}: {out}");
+        }
+    }
+
+    #[test]
+    fn err_callback_triggers_on_device_changed_but_ignores_realtime_denied() {
+        let flag = Arc::new(AtomicBool::new(false));
+        let mut cb = err_callback(flag.clone());
+        cb(cpal::Error::new(cpal::ErrorKind::RealtimeDenied));
+        assert!(!flag.load(Relaxed));
+        cb(cpal::Error::new(cpal::ErrorKind::DeviceChanged));
+        assert!(flag.load(Relaxed));
     }
 }

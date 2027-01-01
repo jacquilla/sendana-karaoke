@@ -151,11 +151,37 @@ let hasFailure = false;
       contractErrors.push(`public/sendana-logo.png exceeds 300 KB budget (${Math.round(logoBytes / 1024)} KB)`);
     }
   }
+  const requiredMixerControllerIds = [
+    "mixerPane",
+    "ctrlVocalFader",
+    "ctrlVocalMuteBtn",
+    "ctrlClipLed",
+    "vocalAudioSettingsCard",
+  ];
+  for (const id of requiredMixerControllerIds) {
+    if (!controllerHtml.includes(`id="${id}"`)) {
+      contractErrors.push(`ui/controller.html: missing mixer element #${id}`);
+    }
+  }
+  if (!/if\s*\(\s*appSettingsOpen\s*\|\|\s*activeView\s*===\s*["']mixer["']\s*\)/.test(controllerHtml)) {
+    contractErrors.push("ui/controller.html: syncBrowseBounds must hide yt-browse when activeView === 'mixer'");
+  }
+  const requiredMixerRemoteIds = [
+    "mixerView",
+    "rmxVocalFader",
+    "rmxVocalMuteBtn",
+    "rmxClipLed",
+  ];
+  for (const id of requiredMixerRemoteIds) {
+    if (!remoteHtml.includes(`id="${id}"`)) {
+      contractErrors.push(`public/remote.html: missing mixer element #${id}`);
+    }
+  }
   if (contractErrors.length > 0) {
     hasFailure = true;
     results.push(["UI & Media Contract Guard", "FAIL", contractErrors.join("; ")]);
   } else {
-    results.push(["UI & Media Contract Guard", "PASS", "6 media previews (no autoplay), rAF idle guard, logo <= 300 KB"]);
+    results.push(["UI & Media Contract Guard", "PASS", "6 media previews (no autoplay), rAF idle guard, logo <= 300 KB, mixerPane/mixerView + yt-browse guard"]);
   }
 }
 

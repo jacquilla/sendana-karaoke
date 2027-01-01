@@ -171,11 +171,21 @@ let hasFailure = false;
     "rmxVocalFader",
     "rmxVocalMuteBtn",
     "rmxClipLed",
+    "rmxPresetPill",
+    "fxView",
+    "rmxFxWetFader",
+    "rmxFxBypassBtn",
   ];
   for (const id of requiredMixerRemoteIds) {
     if (!remoteHtml.includes(`id="${id}"`)) {
-      contractErrors.push(`public/remote.html: missing mixer element #${id}`);
+      contractErrors.push(`public/remote.html: missing mixer/fx element #${id}`);
     }
+  }
+  if (!remoteHtml.includes('"/api/audio/fx"') || !remoteHtml.includes('addEventListener("fx"')) {
+    contractErrors.push("public/remote.html: missing /api/audio/fx or SSE 'fx' listener");
+  }
+  if (/selected_slot/.test(remoteHtml)) {
+    contractErrors.push("public/remote.html: selected_slot must remain local UI state and never appear in API payload");
   }
   if (contractErrors.length > 0) {
     hasFailure = true;

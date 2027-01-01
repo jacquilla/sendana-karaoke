@@ -1240,6 +1240,10 @@ impl Default for FxParams {
 pub struct AudioControl {
     target_gain_bits: AtomicU32,
     vocal_mute: AtomicBool,
+    /// Serializes control-plane writers (HTTP, Tauri `set_vocal_fx`, `save_audio_config`)
+    /// so `fx_version` seqlock odd/even invariant can never be broken by concurrent writers.
+    /// NEVER touched by the real-time audio callback (lock-free `try_load_fx_params`).
+    fx_write_lock: std::sync::Mutex<()>,
     fx_version: AtomicU64,
     fx_bypass: AtomicBool,
     auto_duck_enabled: AtomicBool,
@@ -1270,6 +1274,7 @@ impl AudioControl {
         let c = Self {
             target_gain_bits: AtomicU32::new(1.0f32.to_bits()),
             vocal_mute: AtomicBool::new(mute),
+            fx_write_lock: std::sync::Mutex::new(()),
             fx_version: AtomicU64::new(2),
             fx_bypass: AtomicBool::new(p.fx_bypass),
             auto_duck_enabled: AtomicBool::new(p.auto_duck_enabled),
@@ -1311,12 +1316,17 @@ impl AudioControl {
         self.vocal_mute.load(Relaxed)
     }
 
-    /// Perbarui seluruh field FX secara lock-free memakai single-writer seqlock
+    /// Perbarui seluruh field FX memakai seqlock dengan internal `fx_write_lock`
     /// (versi ganjil = tulis berlangsung, genap = snapshot konsisten).
-    /// WHY: caller memegang `Mutex<AudioConfig>` sehingga single-writer terjaga; audio callback
-    /// memakai `try_load_fx_params` non-blocking (tidak pernah spin-wait di RT thread).
+    /// WHY: penulis bisa datang dari HTTP maupun Tauri secara bersamaan; `fx_write_lock`
+    /// menjamin single-writer invariant di control-plane, sementara audio callback tetap
+    /// 100% lock-free & non-blocking via `try_load_fx_params` (tidak pernah sentuh mutex).
     pub fn apply_fx(&self, fx: &VocalFxConfig) {
         let p = fx.to_params();
+        let _write_guard = self
+            .fx_write_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         self.fx_version.fetch_add(1, Release);
         self.fx_bypass.store(p.fx_bypass, Relaxed);
         self.auto_duck_enabled.store(p.auto_duck_enabled, Relaxed);
@@ -2482,6 +2492,37 @@ mod tests {
         assert!(p.noise_gate_enabled);
         assert_eq!(p.reverb_wet, 0.34);
         assert_eq!(p.echo_feedback, ECHO_FEEDBACK_MAX);
+    }
+
+    #[test]
+    fn audio_control_seqlock_concurrent_writers_preserve_even_version_and_consistency() {
+        let ctl = Arc::new(AudioControl::new(1.0, false));
+        let v0 = ctl.fx_version();
+        let fx_hall = VocalFxConfig::from_preset("hall").unwrap();
+        let fx_warm = VocalFxConfig::from_preset("warm").unwrap();
+
+        let c1 = ctl.clone();
+        let c2 = ctl.clone();
+        let t1 = std::thread::spawn(move || {
+            for _ in 0..200 {
+                c1.apply_fx(&fx_hall);
+            }
+        });
+        let t2 = std::thread::spawn(move || {
+            for _ in 0..200 {
+                c2.apply_fx(&fx_warm);
+            }
+        });
+        t1.join().unwrap();
+        t2.join().unwrap();
+
+        assert_eq!(ctl.fx_version(), v0 + 800, "each writer call must advance seqlock by +2");
+        assert_eq!(ctl.fx_version() & 1, 0, "seqlock version must end even");
+        let (_, p) = ctl.try_load_fx_params().expect("final snapshot must be consistent");
+        // Final snapshot must match either hall or warm cleanly (never a torn mix).
+        let is_hall = (p.reverb_wet - 0.34).abs() < 1e-5 && p.echo_time_ms == 250;
+        let is_warm = (p.reverb_wet - 0.25).abs() < 1e-5 && p.echo_time_ms == 210;
+        assert!(is_hall || is_warm, "torn snapshot detected: {p:?}");
     }
 
     #[test]

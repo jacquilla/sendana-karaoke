@@ -369,12 +369,12 @@ fn save_audio_config(
         let merged = merge_audio_config_preserving_live(&cfg, new_config, live_gain, live_mute);
         let needs_reload = stream_params_changed(&cfg, &merged);
         merged.save(&state.data_dir)?;
+        state.audio.control.apply_fx(&merged.fx);
         *cfg = merged;
         (cfg.clone(), needs_reload)
     };
     state.audio.control.set_gain(updated.vocal_gain);
     state.audio.control.set_mute(updated.vocal_mute);
-    state.audio.control.apply_fx(&updated.fx);
     if needs_reload {
         state.audio.reload_config(updated.clone());
     }

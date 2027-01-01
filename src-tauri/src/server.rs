@@ -422,7 +422,9 @@ pub fn audio_router(state: AudioHttpState) -> Router {
         .route("/api/audio/mixer", post(handle_audio_mixer))
         .route(
             "/api/audio/fx",
-            get(handle_get_audio_fx).post(handle_post_audio_fx),
+            get(handle_get_audio_fx)
+                .post(handle_post_audio_fx)
+                .options(handle_audio_fx_preflight),
         )
         .route("/api/audio/meter", get(handle_audio_meter))
         .with_state(state)
@@ -537,6 +539,15 @@ fn parse_fx_bool(v: &Value, field: &str) -> Result<bool, String> {
 
 /// Validasi ketat dan terapkan partial patch JSON ke `VocalFxConfig` secara atomik
 /// (all-or-nothing: mengembalikan `Err` tanpa mengubah `current` jika ada field invalid).
+///
+/// Aturan presedensi & label `preset`:
+/// 1. Jika `preset` = `"mc" | "studio" | "hall" | "warm"`, seluruh nilai preset tersebut diterapkan
+///    terlebih dahulu sebagai baseline (sambil mempertahankan `noise_gate_enabled`).
+/// 2. Jika `preset` = `"custom"`, diterima sebagai no-op label (tidak mereset parameter DSP dan
+///    tidak memicu simpan disk sendiri) agar round-trip payload dari `GET /api/audio/fx` tidak pernah 400.
+/// 3. Parameter manual dalam payload yang sama diterapkan SETELAH baseline preset (manual menimpa
+///    baseline preset), lalu label `preset` otomatis diset ke `"custom"`.
+///
 /// Mengembalikan `(next_fx, should_persist_to_disk)`.
 pub fn apply_vocal_fx_patch_to_config(
     current: &VocalFxConfig,
@@ -551,19 +562,26 @@ pub fn apply_vocal_fx_patch_to_config(
 
     let mut next = current.clone();
     let mut preset_applied = false;
+    let mut custom_label_seen = false;
     let mut manual_changed = false;
     let mut explicit_save = false;
 
     if let Some(preset_val) = obj.get("preset") {
         let Some(preset_str) = preset_val.as_str() else {
-            return Err("preset harus berupa string (mc, studio, hall, warm)".to_string());
+            return Err("preset harus berupa string (mc, studio, hall, warm, custom)".to_string());
         };
-        if !next.apply_preset(preset_str) {
+        let key = preset_str.trim().to_ascii_lowercase();
+        if key == "custom" {
+            // No-op label: pertahankan seluruh nilai DSP saat ini.
+            next.preset = "custom".to_string();
+            custom_label_seen = true;
+        } else if next.apply_preset(&key) {
+            preset_applied = true;
+        } else {
             return Err(format!(
-                "preset tidak dikenal: '{preset_str}' (gunakan mc, studio, hall, atau warm)"
+                "preset tidak dikenal: '{preset_str}' (gunakan mc, studio, hall, warm, atau custom)"
             ));
         }
-        preset_applied = true;
     }
 
     for (key, val) in obj {
@@ -647,7 +665,7 @@ pub fn apply_vocal_fx_patch_to_config(
         }
     }
 
-    if !preset_applied && !manual_changed && !explicit_save {
+    if !preset_applied && !custom_label_seen && !manual_changed && !explicit_save {
         return Err("Payload FX harus berisi minimal satu parameter FX atau preset".to_string());
     }
     if manual_changed {
@@ -684,6 +702,12 @@ pub fn apply_vocal_fx_patch_value(
         let _ = app_handle.emit_to("controller-ui", "fx-updated", &updated);
     }
     Ok(updated)
+}
+
+async fn handle_audio_fx_preflight(req_headers: HeaderMap) -> Response {
+    let mut resp = StatusCode::NO_CONTENT.into_response();
+    attach_cors_pna(&req_headers, resp.headers_mut(), ALLOWED_APP_ORIGINS, "Content-Type");
+    resp
 }
 
 async fn handle_get_audio_fx(
@@ -1838,8 +1862,9 @@ mod tests {
                 r#"{}"#,
                 r#"[]"#,
                 r#"{not-json"#,
+                r#"{"save":false}"#,
+                r#"{"preset":""}"#,
                 r#"{"preset":"unknown"}"#,
-                r#"{"preset":"custom"}"#,
                 r#"{"preset":123}"#,
                 r#"{"reverb_wet":NaN}"#,
                 r#"{"reverb_wet":Infinity}"#,
@@ -1885,6 +1910,110 @@ mod tests {
                     "fx config mutated by {bad}"
                 );
             }
+        });
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn post_audio_fx_custom_label_noop_roundtrip_and_preset_override_precedence() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (state, dir) = test_audio_state("post_fx_precedence");
+        let audio = state.audio.clone();
+        let app = audio_router(state);
+
+        rt.block_on(async {
+            // 0) OPTIONS /api/audio/fx CORS preflight -> 204 No Content with ACAO + PNA
+            let preflight = axum::http::Request::builder()
+                .method("OPTIONS")
+                .uri("/api/audio/fx")
+                .header(header::ORIGIN, "http://tauri.localhost")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let pre_resp = app.clone().oneshot(preflight).await.unwrap();
+            assert_eq!(pre_resp.status(), StatusCode::NO_CONTENT);
+            assert_eq!(
+                pre_resp
+                    .headers()
+                    .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                    .and_then(|v| v.to_str().ok()),
+                Some("http://tauri.localhost")
+            );
+
+            // 1) Precedence: preset "hall" + manual override "reverb_wet": 0.50 in same payload.
+            // Rule: hall baseline applied first (reverb_room=0.72, echo_time_ms=250, eq_mid_db=2.0),
+            // then manual reverb_wet=0.50 overrides hall's 0.34, final label becomes "custom", and persists.
+            let req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(
+                    r#"{"preset":"hall","reverb_wet":0.50}"#,
+                ))
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            let v: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(v["fx"]["preset"], "custom");
+            let p = audio.control.load_fx_params();
+            assert!((p.reverb_wet - 0.50).abs() < 1e-5, "manual override must win over hall 0.34");
+            assert!((p.reverb_room - 0.72).abs() < 1e-5, "hall baseline room must be applied");
+            assert_eq!(p.echo_time_ms, 250, "hall baseline echo_time_ms must be applied");
+            assert!((p.eq_mid_db - 2.0).abs() < 1e-5, "hall baseline eq_mid_db must be applied");
+            assert!(dir.join(crate::audio::AUDIO_FILENAME).exists());
+
+            // 2) GET /api/audio/fx returns preset "custom"; round-tripping full GET body back to POST must be 200 OK.
+            let _ = std::fs::remove_file(dir.join(crate::audio::AUDIO_FILENAME));
+            let get_req = axum::http::Request::builder()
+                .method("GET")
+                .uri("/api/audio/fx")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            let get_resp = app.clone().oneshot(get_req).await.unwrap();
+            assert_eq!(get_resp.status(), StatusCode::OK);
+            let get_body = axum::body::to_bytes(get_resp.into_body(), 1024 * 64)
+                .await
+                .unwrap();
+            let rt_req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(get_body))
+                .unwrap();
+            let rt_resp = app.clone().oneshot(rt_req).await.unwrap();
+            assert_eq!(rt_resp.status(), StatusCode::OK, "round-trip GET -> POST with preset=custom must not 400");
+
+            // 3) Standalone {"preset":"custom"} is a no-op label (200 OK, preserves DSP params, no disk write).
+            let noop_req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(r#"{"preset":"custom"}"#))
+                .unwrap();
+            let noop_resp = app.clone().oneshot(noop_req).await.unwrap();
+            assert_eq!(noop_resp.status(), StatusCode::OK);
+            assert_eq!(audio.control.load_fx_params().echo_time_ms, 250);
+            assert!((audio.control.load_fx_params().reverb_wet - 0.50).abs() < 1e-5);
+            assert!(!dir.join(crate::audio::AUDIO_FILENAME).exists());
+
+            // 4) {"preset":"custom","reverb_wet":0.30} keeps hall's other values and only updates reverb_wet.
+            let combo_req = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/audio/fx")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(axum::body::Body::from(
+                    r#"{"preset":"custom","reverb_wet":0.30}"#,
+                ))
+                .unwrap();
+            let combo_resp = app.oneshot(combo_req).await.unwrap();
+            assert_eq!(combo_resp.status(), StatusCode::OK);
+            let p2 = audio.control.load_fx_params();
+            assert!((p2.reverb_wet - 0.30).abs() < 1e-5);
+            assert_eq!(p2.echo_time_ms, 250);
+            assert!((p2.reverb_room - 0.72).abs() < 1e-5);
         });
 
         let _ = std::fs::remove_dir_all(&dir);

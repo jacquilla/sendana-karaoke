@@ -2066,7 +2066,8 @@
                 color: #fff;
                 background: rgba(255, 255, 255, 0.08);
             }
-            #mixerPane {
+            #mixerPane,
+            #fxPane {
                 display: none;
                 flex: 1;
                 min-height: 0;
@@ -2077,6 +2078,197 @@
                 background: rgba(18, 18, 18, 0.92);
                 border-radius: 12px;
                 border: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .ctrl-preset-pill {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                padding: 10px 14px;
+                border-radius: 11px;
+                border: 1px solid rgba(29, 185, 84, 0.35);
+                background: rgba(29, 185, 84, 0.12);
+                color: #dcfce7;
+                font-size: 12px;
+                font-weight: 800;
+                cursor: pointer;
+                transition: background 0.15s ease;
+            }
+            .ctrl-preset-pill:hover {
+                background: rgba(29, 185, 84, 0.2);
+            }
+            .ctrl-preset-pill span:last-child {
+                color: #86efac;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+            .ctrl-fx-card {
+                padding: 14px;
+                border-radius: 12px;
+                background: #181818;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .ctrl-fx-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                color: rgba(255, 255, 255, 0.65);
+            }
+            .ctrl-fx-head span:last-child {
+                color: #86efac;
+            }
+            .ctrl-fx-preset-bar {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+            }
+            .ctrl-fx-preset-btn {
+                min-height: 36px;
+                border-radius: 9px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                background: rgba(255, 255, 255, 0.05);
+                color: rgba(255, 255, 255, 0.85);
+                font-size: 12px;
+                font-weight: 800;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+            .ctrl-fx-preset-btn.active {
+                background: #1db954;
+                border-color: #1db954;
+                color: #0b0b0b;
+            }
+            .ctrl-fx-chip-bar {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+            .ctrl-fx-chip-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 36px;
+                padding: 0 10px;
+                border-radius: 9px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                background: rgba(255, 255, 255, 0.04);
+                color: rgba(255, 255, 255, 0.78);
+                font-size: 12px;
+                font-weight: 800;
+                cursor: pointer;
+            }
+            .ctrl-fx-chip-btn.active {
+                background: rgba(29, 185, 84, 0.18);
+                border-color: #1db954;
+                color: #fff;
+            }
+            .ctrl-fx-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.22);
+                flex-shrink: 0;
+            }
+            .ctrl-fx-dot.on {
+                background: #1db954;
+                box-shadow: 0 0 8px rgba(29, 185, 84, 0.85);
+            }
+            .ctrl-fx-main-grid {
+                display: grid;
+                grid-template-columns: 140px 1fr;
+                gap: 16px;
+                align-items: stretch;
+            }
+            .ctrl-fx-wet-col {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            .ctrl-fx-wet-col .mixer-fader-track {
+                min-height: 145px;
+                touch-action: none;
+            }
+            .ctrl-fx-bypass-btn {
+                width: 100%;
+                min-height: 38px;
+                padding: 6px 8px;
+                border-radius: 9px;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                background: rgba(255, 255, 255, 0.06);
+                color: #fff;
+                font-size: 11px;
+                font-weight: 900;
+                letter-spacing: 0.4px;
+                text-transform: uppercase;
+                cursor: pointer;
+            }
+            .ctrl-fx-bypass-btn.active {
+                background: #ef4444;
+                border-color: #fca5a5;
+                box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+            }
+            .ctrl-fx-params-col {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .ctrl-fx-slider-row {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .ctrl-fx-slider-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 12px;
+                font-weight: 700;
+                color: rgba(255, 255, 255, 0.8);
+            }
+            .ctrl-fx-slider-head span:last-child {
+                color: #86efac;
+                font-variant-numeric: tabular-nums;
+            }
+            .ctrl-fx-range {
+                width: 100%;
+                accent-color: #1db954;
+                cursor: pointer;
+            }
+            .ctrl-fx-toggle-row {
+                display: flex;
+                gap: 8px;
+            }
+            .ctrl-fx-toggle-btn {
+                flex: 1;
+                min-height: 34px;
+                padding: 0 10px;
+                border-radius: 8px;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                background: rgba(255, 255, 255, 0.05);
+                color: rgba(255, 255, 255, 0.78);
+                font-size: 11px;
+                font-weight: 800;
+                cursor: pointer;
+            }
+            .ctrl-fx-toggle-btn.active {
+                background: rgba(29, 185, 84, 0.2);
+                border-color: #1db954;
+                color: #dcfce7;
+            }
+            .ctrl-fx-eq-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
             }
             .mixer-status-card {
                 display: flex;
@@ -2332,6 +2524,19 @@
                         </svg>
                         <span>Mixer</span>
                     </button>
+                    <button type="button" class="panel-tab-btn" id="tabFxBtn" role="tab" aria-selected="false">
+                        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2v4"></path>
+                            <path d="M12 18v4"></path>
+                            <path d="M4.93 4.93l2.83 2.83"></path>
+                            <path d="M16.24 16.24l2.83 2.83"></path>
+                            <path d="M2 12h4"></path>
+                            <path d="M18 12h4"></path>
+                            <path d="M4.93 19.07l2.83-2.83"></path>
+                            <path d="M16.24 7.76l2.83-2.83"></path>
+                        </svg>
+                        <span>Efek</span>
+                    </button>
                 </div>
             </div>
             <div id="ytWebview"></div>
@@ -2372,6 +2577,109 @@
                     </svg>
                     <span id="ctrlMuteLabel">MUTE MIC</span>
                 </button>
+                <button type="button" class="ctrl-preset-pill" id="ctrlPresetPill">
+                    <span>Efek Vokal Aktif</span>
+                    <span id="ctrlPresetPillVal">Studio ›</span>
+                </button>
+            </div>
+            <div id="fxPane" role="tabpanel" aria-label="Efek & EQ Vokal">
+                <div class="ctrl-fx-card">
+                    <div class="ctrl-fx-head">
+                        <span>Preset Vokal 1-Klik</span>
+                        <span id="ctrlFxPresetLabel">STUDIO</span>
+                    </div>
+                    <div class="ctrl-fx-preset-bar" id="ctrlFxPresetBar">
+                        <button type="button" class="ctrl-fx-preset-btn" data-ctrl-fx-preset="mc">MC</button>
+                        <button type="button" class="ctrl-fx-preset-btn active" data-ctrl-fx-preset="studio">Studio</button>
+                        <button type="button" class="ctrl-fx-preset-btn" data-ctrl-fx-preset="hall">Hall</button>
+                        <button type="button" class="ctrl-fx-preset-btn" data-ctrl-fx-preset="warm">Warm</button>
+                    </div>
+                </div>
+
+                <div class="ctrl-fx-card">
+                    <div class="ctrl-fx-chip-bar">
+                        <button type="button" class="ctrl-fx-chip-btn active" data-ctrl-fx-slot="reverb">
+                            <span class="ctrl-fx-dot on" id="ctrlDotReverb"></span>
+                            <span id="ctrlChipReverb">Reverb 40%</span>
+                        </button>
+                        <button type="button" class="ctrl-fx-chip-btn" data-ctrl-fx-slot="delay">
+                            <span class="ctrl-fx-dot" id="ctrlDotDelay"></span>
+                            <span id="ctrlChipDelay">Delay 0%</span>
+                        </button>
+                        <button type="button" class="ctrl-fx-chip-btn" data-ctrl-fx-slot="echo">
+                            <span class="ctrl-fx-dot on" id="ctrlDotEcho"></span>
+                            <span id="ctrlChipEcho">Echo 18%</span>
+                        </button>
+                    </div>
+
+                    <div class="ctrl-fx-main-grid">
+                        <div class="ctrl-fx-wet-col">
+                            <span class="mixer-col-label" id="ctrlFxWetLabel">Reverb Wet</span>
+                            <div class="mixer-fader-track" id="ctrlFxWetFader" role="slider" aria-label="FX Wet Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" tabindex="0">
+                                <div class="mixer-fader-rail">
+                                    <div class="mixer-fader-fill" id="ctrlFxWetFill"></div>
+                                </div>
+                                <div class="mixer-fader-thumb" id="ctrlFxWetThumb"></div>
+                            </div>
+                            <span class="mixer-val-readout" id="ctrlFxWetVal">40%</span>
+                            <button type="button" class="ctrl-fx-bypass-btn" id="ctrlFxBypassBtn" aria-pressed="false">FX BYPASS (MC)</button>
+                        </div>
+
+                        <div class="ctrl-fx-params-col">
+                            <div class="ctrl-fx-slider-row">
+                                <div class="ctrl-fx-slider-head">
+                                    <span id="ctrlFxParam1Label">Room Size</span>
+                                    <span id="ctrlFxParam1Val">55%</span>
+                                </div>
+                                <input type="range" class="ctrl-fx-range" id="ctrlFxParam1" min="20" max="90" step="1" value="55" />
+                            </div>
+                            <div class="ctrl-fx-slider-row">
+                                <div class="ctrl-fx-slider-head">
+                                    <span id="ctrlFxParam2Label">Damping</span>
+                                    <span id="ctrlFxParam2Val">45%</span>
+                                </div>
+                                <input type="range" class="ctrl-fx-range" id="ctrlFxParam2" min="10" max="80" step="1" value="45" />
+                            </div>
+                            <div class="ctrl-fx-toggle-row">
+                                <button type="button" class="ctrl-fx-toggle-btn active" id="ctrlAutoDuckToggle" aria-pressed="true">Auto-Duck FX: ON</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ctrl-fx-card">
+                    <div class="ctrl-fx-head">
+                        <span>EQ & Tone Mic</span>
+                        <span id="ctrlHpfHzVal">85 Hz</span>
+                    </div>
+                    <div class="ctrl-fx-toggle-row">
+                        <button type="button" class="ctrl-fx-toggle-btn active" id="ctrlHpfToggle" aria-pressed="true">HPF 85 Hz: ON</button>
+                        <button type="button" class="ctrl-fx-toggle-btn" id="ctrlGateToggle" aria-pressed="false">Noise Gate: OFF</button>
+                    </div>
+                    <div class="ctrl-fx-eq-grid">
+                        <div class="ctrl-fx-slider-row">
+                            <div class="ctrl-fx-slider-head">
+                                <span>Low</span>
+                                <span id="ctrlEqLowVal">+1.0 dB</span>
+                            </div>
+                            <input type="range" class="ctrl-fx-range" id="ctrlEqLow" min="-9" max="6" step="0.5" value="1" />
+                        </div>
+                        <div class="ctrl-fx-slider-row">
+                            <div class="ctrl-fx-slider-head">
+                                <span>Mid</span>
+                                <span id="ctrlEqMidVal">+1.5 dB</span>
+                            </div>
+                            <input type="range" class="ctrl-fx-range" id="ctrlEqMid" min="-9" max="6" step="0.5" value="1.5" />
+                        </div>
+                        <div class="ctrl-fx-slider-row">
+                            <div class="ctrl-fx-slider-head">
+                                <span>High</span>
+                                <span id="ctrlEqHighVal">+2.0 dB</span>
+                            </div>
+                            <input type="range" class="ctrl-fx-range" id="ctrlEqHigh" min="-9" max="6" step="0.5" value="2" />
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -3440,7 +3748,7 @@
             // --- TAURI WEBVIEW BOUNDS SYNC ---
             function syncBrowseBounds() {
                 if (!ytSlot) return;
-                if (appSettingsOpen || activeView === "mixer") {
+                if (appSettingsOpen || activeView !== "search") {
                     invoke("resize_browse_webview", {
                         x: -10000,
                         y: -10000,
@@ -5258,26 +5566,251 @@
                 }
             }
 
+            // --- VOCAL FX & EQ PANE (Fase 2C-2) ---
+            const CTRL_FX_WET_MAX = { reverb: 0.55, delay: 0.45, echo: 0.45 };
+            let ctrlSelectedSlot = "reverb"; // Local UI state per device (never sent to set_vocal_fx)
+            let ctrlFxState = {
+                preset: "studio",
+                fx_bypass: false,
+                auto_duck_enabled: true,
+                noise_gate_enabled: false,
+                hpf_enabled: true,
+                hpf_hz: 85,
+                eq_low_db: 1.0,
+                eq_mid_db: 1.5,
+                eq_high_db: 2.0,
+                reverb_wet: 0.22,
+                reverb_room: 0.55,
+                reverb_damping: 0.45,
+                delay_wet: 0.0,
+                delay_time_ms: 115,
+                delay_feedback: 0.10,
+                echo_wet: 0.08,
+                echo_time_ms: 210,
+                echo_feedback: 0.22,
+            };
+            let ctrlFxDragging = false;
+            let ctrlFxLastSentAt = 0;
+            let ctrlFxPendingTimer = null;
+            let ctrlFxPendingPatch = null;
+
+            function ctrlFormatDb(v) {
+                const n = Number(v) || 0;
+                return (n > 0 ? "+" : "") + n.toFixed(1) + " dB";
+            }
+
+            function ctrlSlotWetPct(slot) {
+                const max = CTRL_FX_WET_MAX[slot] || 0.45;
+                const raw = Number(ctrlFxState[slot + "_wet"] || 0);
+                return Math.max(0, Math.min(100, Math.round((raw / max) * 100)));
+            }
+
+            function sendCtrlVocalFx(patch) {
+                if (!hasTauri) return;
+                invoke("set_vocal_fx", { patch })
+                    .then((updated) => {
+                        if (updated && !ctrlFxDragging) {
+                            applyCtrlFxState(updated);
+                        }
+                    })
+                    .catch(() => {});
+            }
+
+            function scheduleCtrlFxSend(patch, immediate) {
+                ctrlFxPendingPatch = Object.assign({}, ctrlFxPendingPatch || {}, patch);
+                const now = Date.now();
+                if (ctrlFxPendingTimer) {
+                    clearTimeout(ctrlFxPendingTimer);
+                    ctrlFxPendingTimer = null;
+                }
+                if (immediate || now - ctrlFxLastSentAt >= 40) {
+                    const out = ctrlFxPendingPatch;
+                    ctrlFxPendingPatch = null;
+                    ctrlFxLastSentAt = now;
+                    sendCtrlVocalFx(out);
+                } else {
+                    ctrlFxPendingTimer = setTimeout(() => {
+                        const out = ctrlFxPendingPatch;
+                        ctrlFxPendingPatch = null;
+                        ctrlFxPendingTimer = null;
+                        ctrlFxLastSentAt = Date.now();
+                        if (out) sendCtrlVocalFx(out);
+                    }, 40 - (now - ctrlFxLastSentAt));
+                }
+            }
+
+            function renderCtrlFxSlotControls() {
+                const slot = ctrlSelectedSlot;
+                const pct = ctrlSlotWetPct(slot);
+                const fill = document.getElementById("ctrlFxWetFill");
+                const thumb = document.getElementById("ctrlFxWetThumb");
+                const val = document.getElementById("ctrlFxWetVal");
+                const lbl = document.getElementById("ctrlFxWetLabel");
+                const track = document.getElementById("ctrlFxWetFader");
+                if (lbl) lbl.textContent = slot === "reverb" ? "Reverb Wet" : slot === "delay" ? "Delay Wet" : "Echo Wet";
+                if (fill) fill.style.height = pct + "%";
+                if (thumb) thumb.style.bottom = pct + "%";
+                if (val) val.textContent = pct + "%";
+                if (track) track.setAttribute("aria-valuenow", String(pct));
+
+                document.querySelectorAll("#fxPane [data-ctrl-fx-slot]").forEach((btn) => {
+                    btn.classList.toggle("active", btn.getAttribute("data-ctrl-fx-slot") === slot);
+                });
+
+                const p1 = document.getElementById("ctrlFxParam1");
+                const p1Lbl = document.getElementById("ctrlFxParam1Label");
+                const p1Val = document.getElementById("ctrlFxParam1Val");
+                const p2 = document.getElementById("ctrlFxParam2");
+                const p2Lbl = document.getElementById("ctrlFxParam2Label");
+                const p2Val = document.getElementById("ctrlFxParam2Val");
+                if (!p1 || !p2) return;
+
+                if (slot === "reverb") {
+                    const roomPct = Math.round((Number(ctrlFxState.reverb_room) || 0.55) * 100);
+                    const dampPct = Math.round((Number(ctrlFxState.reverb_damping) || 0.45) * 100);
+                    p1.min = "20"; p1.max = "90"; p1.step = "1"; p1.value = String(roomPct);
+                    if (p1Lbl) p1Lbl.textContent = "Room Size";
+                    if (p1Val) p1Val.textContent = roomPct + "%";
+                    p2.min = "10"; p2.max = "80"; p2.step = "1"; p2.value = String(dampPct);
+                    if (p2Lbl) p2Lbl.textContent = "Damping";
+                    if (p2Val) p2Val.textContent = dampPct + "%";
+                } else if (slot === "delay") {
+                    const ms = Math.round(Number(ctrlFxState.delay_time_ms) || 115);
+                    const fbPct = Math.round((Number(ctrlFxState.delay_feedback) || 0.10) * 100);
+                    p1.min = "80"; p1.max = "160"; p1.step = "5"; p1.value = String(ms);
+                    if (p1Lbl) p1Lbl.textContent = "Delay Time";
+                    if (p1Val) p1Val.textContent = ms + " ms";
+                    p2.min = "0"; p2.max = "15"; p2.step = "1"; p2.value = String(fbPct);
+                    if (p2Lbl) p2Lbl.textContent = "Feedback";
+                    if (p2Val) p2Val.textContent = fbPct + "%";
+                } else {
+                    const ms = Math.round(Number(ctrlFxState.echo_time_ms) || 210);
+                    const fbPct = Math.round((Number(ctrlFxState.echo_feedback) || 0.22) * 100);
+                    p1.min = "180"; p1.max = "350"; p1.step = "5"; p1.value = String(ms);
+                    if (p1Lbl) p1Lbl.textContent = "Echo Time";
+                    if (p1Val) p1Val.textContent = ms + " ms";
+                    p2.min = "0"; p2.max = "45"; p2.step = "1"; p2.value = String(fbPct);
+                    if (p2Lbl) p2Lbl.textContent = "Feedback";
+                    if (p2Val) p2Val.textContent = fbPct + "%";
+                }
+            }
+
+            function renderCtrlFxUi() {
+                const preset = String(ctrlFxState.preset || "studio").toLowerCase();
+                const presetNice = preset.charAt(0).toUpperCase() + preset.slice(1);
+                const lbl = document.getElementById("ctrlFxPresetLabel");
+                const pillVal = document.getElementById("ctrlPresetPillVal");
+                if (lbl) lbl.textContent = ctrlFxState.fx_bypass ? `${preset.toUpperCase()} · BYPASS` : preset.toUpperCase();
+                if (pillVal) pillVal.textContent = (ctrlFxState.fx_bypass ? "Bypass (MC)" : presetNice) + " ›";
+
+                document.querySelectorAll("#ctrlFxPresetBar [data-ctrl-fx-preset]").forEach((btn) => {
+                    btn.classList.toggle("active", btn.getAttribute("data-ctrl-fx-preset") === preset);
+                });
+
+                const revPct = ctrlSlotWetPct("reverb");
+                const delPct = ctrlSlotWetPct("delay");
+                const echPct = ctrlSlotWetPct("echo");
+                const cRev = document.getElementById("ctrlChipReverb");
+                const cDel = document.getElementById("ctrlChipDelay");
+                const cEch = document.getElementById("ctrlChipEcho");
+                if (cRev) cRev.textContent = `Reverb ${revPct}%`;
+                if (cDel) cDel.textContent = `Delay ${delPct}%`;
+                if (cEch) cEch.textContent = `Echo ${echPct}%`;
+                document.getElementById("ctrlDotReverb")?.classList.toggle("on", revPct > 0 && !ctrlFxState.fx_bypass);
+                document.getElementById("ctrlDotDelay")?.classList.toggle("on", delPct > 0 && !ctrlFxState.fx_bypass);
+                document.getElementById("ctrlDotEcho")?.classList.toggle("on", echPct > 0 && !ctrlFxState.fx_bypass);
+
+                const bypassBtn = document.getElementById("ctrlFxBypassBtn");
+                if (bypassBtn) {
+                    bypassBtn.classList.toggle("active", !!ctrlFxState.fx_bypass);
+                    bypassBtn.setAttribute("aria-pressed", String(!!ctrlFxState.fx_bypass));
+                    bypassBtn.textContent = ctrlFxState.fx_bypass ? "BYPASS AKTIF" : "FX BYPASS (MC)";
+                }
+
+                const duckBtn = document.getElementById("ctrlAutoDuckToggle");
+                if (duckBtn) {
+                    duckBtn.classList.toggle("active", !!ctrlFxState.auto_duck_enabled);
+                    duckBtn.setAttribute("aria-pressed", String(!!ctrlFxState.auto_duck_enabled));
+                    duckBtn.textContent = ctrlFxState.auto_duck_enabled ? "Auto-Duck FX: ON" : "Auto-Duck FX: OFF";
+                }
+
+                const hpfHz = Math.round(Number(ctrlFxState.hpf_hz) || 85);
+                const hpfHzEl = document.getElementById("ctrlHpfHzVal");
+                if (hpfHzEl) hpfHzEl.textContent = hpfHz + " Hz";
+                const hpfBtn = document.getElementById("ctrlHpfToggle");
+                if (hpfBtn) {
+                    hpfBtn.classList.toggle("active", !!ctrlFxState.hpf_enabled);
+                    hpfBtn.setAttribute("aria-pressed", String(!!ctrlFxState.hpf_enabled));
+                    hpfBtn.textContent = `HPF ${hpfHz} Hz: ${ctrlFxState.hpf_enabled ? "ON" : "OFF"}`;
+                }
+                const gateBtn = document.getElementById("ctrlGateToggle");
+                if (gateBtn) {
+                    gateBtn.classList.toggle("active", !!ctrlFxState.noise_gate_enabled);
+                    gateBtn.setAttribute("aria-pressed", String(!!ctrlFxState.noise_gate_enabled));
+                    gateBtn.textContent = ctrlFxState.noise_gate_enabled ? "Noise Gate: ON" : "Noise Gate: OFF";
+                }
+
+                const eqLow = document.getElementById("ctrlEqLow");
+                const eqMid = document.getElementById("ctrlEqMid");
+                const eqHigh = document.getElementById("ctrlEqHigh");
+                if (eqLow) eqLow.value = String(ctrlFxState.eq_low_db ?? 0);
+                if (eqMid) eqMid.value = String(ctrlFxState.eq_mid_db ?? 0);
+                if (eqHigh) eqHigh.value = String(ctrlFxState.eq_high_db ?? 0);
+                const lowVal = document.getElementById("ctrlEqLowVal");
+                const midVal = document.getElementById("ctrlEqMidVal");
+                const highVal = document.getElementById("ctrlEqHighVal");
+                if (lowVal) lowVal.textContent = ctrlFormatDb(ctrlFxState.eq_low_db);
+                if (midVal) midVal.textContent = ctrlFormatDb(ctrlFxState.eq_mid_db);
+                if (highVal) highVal.textContent = ctrlFormatDb(ctrlFxState.eq_high_db);
+
+                renderCtrlFxSlotControls();
+            }
+
+            function applyCtrlFxState(next) {
+                if (!next || typeof next !== "object") return;
+                ctrlFxState = Object.assign({}, ctrlFxState, next);
+                if (!ctrlFxDragging) {
+                    renderCtrlFxUi();
+                }
+            }
+
+            async function refreshCtrlVocalFx() {
+                if (!hasTauri) return;
+                try {
+                    const fx = await invoke("get_vocal_fx");
+                    if (fx) applyCtrlFxState(fx);
+                } catch (_) {}
+            }
+
             function setActiveView(view) {
-                activeView = view === "mixer" ? "mixer" : "search";
+                activeView = view === "mixer" ? "mixer" : view === "fx" ? "fx" : "search";
+                const isSearch = activeView === "search";
                 const isMixer = activeView === "mixer";
+                const isFx = activeView === "fx";
                 const tabSearch = document.getElementById("tabSearchBtn");
                 const tabMixer = document.getElementById("tabMixerBtn");
+                const tabFx = document.getElementById("tabFxBtn");
                 const ytEl = document.getElementById("ytWebview");
                 const mixEl = document.getElementById("mixerPane");
+                const fxEl = document.getElementById("fxPane");
                 const titleEl = document.getElementById("leftPanelTitle");
 
                 if (tabSearch) {
-                    tabSearch.classList.toggle("active", !isMixer);
-                    tabSearch.setAttribute("aria-selected", String(!isMixer));
+                    tabSearch.classList.toggle("active", isSearch);
+                    tabSearch.setAttribute("aria-selected", String(isSearch));
                 }
                 if (tabMixer) {
                     tabMixer.classList.toggle("active", isMixer);
                     tabMixer.setAttribute("aria-selected", String(isMixer));
                 }
-                if (ytEl) ytEl.style.display = isMixer ? "none" : "";
+                if (tabFx) {
+                    tabFx.classList.toggle("active", isFx);
+                    tabFx.setAttribute("aria-selected", String(isFx));
+                }
+                if (ytEl) ytEl.style.display = isSearch ? "" : "none";
                 if (mixEl) mixEl.style.display = isMixer ? "flex" : "none";
-                if (titleEl) titleEl.textContent = isMixer ? "Vocal Mixer" : "Search Engine";
+                if (fxEl) fxEl.style.display = isFx ? "flex" : "none";
+                if (titleEl) titleEl.textContent = isMixer ? "Vocal Mixer" : isFx ? "Vocal FX & EQ" : "Search Engine";
 
                 syncBrowseBounds();
                 if (isMixer) {
@@ -5285,10 +5818,155 @@
                 } else {
                     disconnectCtrlMixerSse();
                 }
+                if (isFx) {
+                    refreshCtrlVocalFx();
+                }
             }
 
             document.getElementById("tabSearchBtn")?.addEventListener("click", () => setActiveView("search"));
             document.getElementById("tabMixerBtn")?.addEventListener("click", () => setActiveView("mixer"));
+            document.getElementById("tabFxBtn")?.addEventListener("click", () => setActiveView("fx"));
+            document.getElementById("ctrlPresetPill")?.addEventListener("click", () => setActiveView("fx"));
+
+            document.querySelectorAll("#ctrlFxPresetBar [data-ctrl-fx-preset]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const p = btn.getAttribute("data-ctrl-fx-preset");
+                    if (!p) return;
+                    sendCtrlVocalFx({ preset: p });
+                });
+            });
+
+            document.querySelectorAll("#fxPane [data-ctrl-fx-slot]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const slot = btn.getAttribute("data-ctrl-fx-slot");
+                    if (slot === "reverb" || slot === "delay" || slot === "echo") {
+                        ctrlSelectedSlot = slot;
+                        renderCtrlFxSlotControls();
+                    }
+                });
+            });
+
+            (function bindCtrlFxWetFader() {
+                const track = document.getElementById("ctrlFxWetFader");
+                if (!track) return;
+                const wetFromEvent = (e) => {
+                    const rect = track.getBoundingClientRect();
+                    const max = CTRL_FX_WET_MAX[ctrlSelectedSlot] || 0.45;
+                    if (rect.height <= 0) return Number(ctrlFxState[ctrlSelectedSlot + "_wet"] || 0);
+                    const ratio = Math.max(0, Math.min(1, (rect.bottom - e.clientY) / rect.height));
+                    return Number((ratio * max).toFixed(4));
+                };
+                const applyWet = (val, immediate, save) => {
+                    const key = ctrlSelectedSlot + "_wet";
+                    ctrlFxState[key] = val;
+                    ctrlFxState.preset = "custom";
+                    renderCtrlFxUi();
+                    const patch = { [key]: val };
+                    if (save) patch.save = true;
+                    scheduleCtrlFxSend(patch, immediate);
+                };
+                track.addEventListener("pointerdown", (e) => {
+                    e.preventDefault();
+                    ctrlFxDragging = true;
+                    try { track.setPointerCapture(e.pointerId); } catch (_) {}
+                    applyWet(wetFromEvent(e), true, false);
+                });
+                track.addEventListener("pointermove", (e) => {
+                    if (!ctrlFxDragging) return;
+                    e.preventDefault();
+                    applyWet(wetFromEvent(e), false, false);
+                });
+                const endDrag = (e) => {
+                    if (!ctrlFxDragging) return;
+                    ctrlFxDragging = false;
+                    applyWet(wetFromEvent(e), true, true);
+                };
+                track.addEventListener("pointerup", endDrag);
+                track.addEventListener("pointercancel", endDrag);
+                track.addEventListener("keydown", (e) => {
+                    const max = CTRL_FX_WET_MAX[ctrlSelectedSlot] || 0.45;
+                    const cur = Number(ctrlFxState[ctrlSelectedSlot + "_wet"] || 0);
+                    if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        applyWet(Number(Math.min(max, cur + max * 0.05).toFixed(4)), true, true);
+                    } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        applyWet(Number(Math.max(0, cur - max * 0.05).toFixed(4)), true, true);
+                    }
+                });
+            })();
+
+            document.getElementById("ctrlFxBypassBtn")?.addEventListener("click", () => {
+                ctrlFxState.fx_bypass = !ctrlFxState.fx_bypass;
+                ctrlFxState.preset = "custom";
+                renderCtrlFxUi();
+                sendCtrlVocalFx({ fx_bypass: ctrlFxState.fx_bypass, save: true });
+            });
+
+            document.getElementById("ctrlAutoDuckToggle")?.addEventListener("click", () => {
+                ctrlFxState.auto_duck_enabled = !ctrlFxState.auto_duck_enabled;
+                ctrlFxState.preset = "custom";
+                renderCtrlFxUi();
+                sendCtrlVocalFx({ auto_duck_enabled: ctrlFxState.auto_duck_enabled, save: true });
+            });
+
+            document.getElementById("ctrlHpfToggle")?.addEventListener("click", () => {
+                ctrlFxState.hpf_enabled = !ctrlFxState.hpf_enabled;
+                ctrlFxState.preset = "custom";
+                renderCtrlFxUi();
+                sendCtrlVocalFx({ hpf_enabled: ctrlFxState.hpf_enabled, save: true });
+            });
+
+            document.getElementById("ctrlGateToggle")?.addEventListener("click", () => {
+                ctrlFxState.noise_gate_enabled = !ctrlFxState.noise_gate_enabled;
+                ctrlFxState.preset = "custom";
+                renderCtrlFxUi();
+                sendCtrlVocalFx({ noise_gate_enabled: ctrlFxState.noise_gate_enabled, save: true });
+            });
+
+            function bindCtrlFxRange(elId, makePatch) {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                el.addEventListener("pointerdown", () => { ctrlFxDragging = true; });
+                el.addEventListener("input", () => {
+                    const patch = makePatch(Number(el.value));
+                    Object.assign(ctrlFxState, patch);
+                    ctrlFxState.preset = "custom";
+                    renderCtrlFxUi();
+                    scheduleCtrlFxSend(patch, false);
+                });
+                const commit = () => {
+                    ctrlFxDragging = false;
+                    const patch = makePatch(Number(el.value));
+                    Object.assign(ctrlFxState, patch);
+                    ctrlFxState.preset = "custom";
+                    renderCtrlFxUi();
+                    scheduleCtrlFxSend(Object.assign({}, patch, { save: true }), true);
+                };
+                el.addEventListener("change", commit);
+                el.addEventListener("pointerup", () => { ctrlFxDragging = false; });
+                el.addEventListener("pointercancel", () => { ctrlFxDragging = false; });
+            }
+
+            bindCtrlFxRange("ctrlFxParam1", (v) => {
+                if (ctrlSelectedSlot === "reverb") return { reverb_room: Number((v / 100).toFixed(2)) };
+                if (ctrlSelectedSlot === "delay") return { delay_time_ms: Math.round(v) };
+                return { echo_time_ms: Math.round(v) };
+            });
+            bindCtrlFxRange("ctrlFxParam2", (v) => {
+                if (ctrlSelectedSlot === "reverb") return { reverb_damping: Number((v / 100).toFixed(2)) };
+                if (ctrlSelectedSlot === "delay") return { delay_feedback: Number((v / 100).toFixed(2)) };
+                return { echo_feedback: Number((v / 100).toFixed(2)) };
+            });
+            bindCtrlFxRange("ctrlEqLow", (v) => ({ eq_low_db: Number(v.toFixed(1)) }));
+            bindCtrlFxRange("ctrlEqMid", (v) => ({ eq_mid_db: Number(v.toFixed(1)) }));
+            bindCtrlFxRange("ctrlEqHigh", (v) => ({ eq_high_db: Number(v.toFixed(1)) }));
+
+            if (hasTauri && typeof listen === "function") {
+                listen("fx-updated", (ev) => {
+                    if (ev && ev.payload) applyCtrlFxState(ev.payload);
+                });
+            }
 
             (function bindCtrlFader() {
                 const track = document.getElementById("ctrlVocalFader");
@@ -5462,6 +6140,7 @@
                     }
                     if (vis) syncDjVisualUi(vis);
                 } catch (_) {}
+                await refreshCtrlVocalFx();
             })();
         </script>
     </body>

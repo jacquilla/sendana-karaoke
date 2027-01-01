@@ -157,14 +157,28 @@ let hasFailure = false;
     "ctrlVocalMuteBtn",
     "ctrlClipLed",
     "vocalAudioSettingsCard",
+    "ctrlPresetPill",
+    "fxPane",
+    "ctrlFxWetFader",
+    "ctrlFxBypassBtn",
   ];
   for (const id of requiredMixerControllerIds) {
     if (!controllerHtml.includes(`id="${id}"`)) {
-      contractErrors.push(`ui/controller.html: missing mixer element #${id}`);
+      contractErrors.push(`ui/controller.html: missing mixer/fx element #${id}`);
     }
   }
-  if (!/if\s*\(\s*appSettingsOpen\s*\|\|\s*activeView\s*===\s*["']mixer["']\s*\)/.test(controllerHtml)) {
-    contractErrors.push("ui/controller.html: syncBrowseBounds must hide yt-browse when activeView === 'mixer'");
+  if (!/if\s*\(\s*appSettingsOpen\s*\|\|\s*activeView\s*!==\s*["']search["']\s*\)/.test(controllerHtml)) {
+    contractErrors.push("ui/controller.html: syncBrowseBounds must hide yt-browse when activeView !== 'search'");
+  }
+  if (
+    !controllerHtml.includes('"get_vocal_fx"') ||
+    !controllerHtml.includes('"set_vocal_fx"') ||
+    !controllerHtml.includes('"fx-updated"')
+  ) {
+    contractErrors.push("ui/controller.html: missing get_vocal_fx/set_vocal_fx invoke or fx-updated listener");
+  }
+  if (/selected_slot/.test(controllerHtml)) {
+    contractErrors.push("ui/controller.html: selected_slot must remain local UI state and never appear in API payload");
   }
   const requiredMixerRemoteIds = [
     "mixerView",
@@ -191,7 +205,7 @@ let hasFailure = false;
     hasFailure = true;
     results.push(["UI & Media Contract Guard", "FAIL", contractErrors.join("; ")]);
   } else {
-    results.push(["UI & Media Contract Guard", "PASS", "6 media previews (no autoplay), rAF idle guard, logo <= 300 KB, mixerPane/mixerView + yt-browse guard"]);
+    results.push(["UI & Media Contract Guard", "PASS", "6 media previews (no autoplay), rAF idle guard, logo <= 300 KB, mixer/fx panes + yt-browse & SSE guards"]);
   }
 }
 

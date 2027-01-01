@@ -708,6 +708,8 @@ pub struct AudioEngine {
     pub control: Arc<AudioControl>,
     pub telemetry: Arc<AudioTelemetry>,
     stop: Arc<AtomicBool>,
+    reload: Arc<AtomicBool>,
+    pending_config: Arc<std::sync::Mutex<Option<AudioConfig>>>,
 }
 
 impl Drop for AudioEngine {
@@ -716,9 +718,37 @@ impl Drop for AudioEngine {
     }
 }
 
-fn sleep_unless_stopped(stop: &AtomicBool, total: Duration) {
+/// Sinkronkan `vocal_gain`/`vocal_mute` live jika tidak diubah eksplisit dibanding `prev`,
+/// sehingga `save_audio_config` tidak menimpa state fader terbaru yang digeser lewat HTTP/SSE.
+pub fn merge_audio_config_preserving_live(
+    prev: &AudioConfig,
+    mut incoming: AudioConfig,
+    live_gain: f32,
+    live_mute: bool,
+) -> AudioConfig {
+    incoming.sanitize();
+    if (incoming.vocal_gain - prev.vocal_gain).abs() < 1e-6 && live_gain.is_finite() {
+        incoming.vocal_gain = live_gain.clamp(0.0, MAX_GAIN);
+    }
+    if incoming.vocal_mute == prev.vocal_mute {
+        incoming.vocal_mute = live_mute;
+    }
+    incoming
+}
+
+/// Apakah perubahan config memerlukan rebind stream audio (`cpal`).
+pub fn stream_params_changed(a: &AudioConfig, b: &AudioConfig) -> bool {
+    a.input_device != b.input_device
+        || a.output_device != b.output_device
+        || a.sample_rate != b.sample_rate
+        || a.buffer_size != b.buffer_size
+        || a.input_channel != b.input_channel
+        || a.secondary_input_enabled != b.secondary_input_enabled
+}
+
+fn sleep_unless_stopped(stop: &AtomicBool, reload: &AtomicBool, total: Duration) {
     let end = Instant::now() + total;
-    while !stop.load(Relaxed) && Instant::now() < end {
+    while !stop.load(Relaxed) && !reload.load(Relaxed) && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(100));
     }
 }
@@ -762,14 +792,41 @@ impl AudioEngine {
             .requested_buffer_size
             .store(cfg.buffer_size, Relaxed);
         let stop = Arc::new(AtomicBool::new(false));
-        let (c, t, s) = (control.clone(), telemetry.clone(), stop.clone());
+        let reload = Arc::new(AtomicBool::new(false));
+        let pending_config = Arc::new(std::sync::Mutex::new(None));
+        let (c, t, s, r, p) = (
+            control.clone(),
+            telemetry.clone(),
+            stop.clone(),
+            reload.clone(),
+            pending_config.clone(),
+        );
         let spawned = std::thread::Builder::new()
             .name("sendana-audio".into())
-            .spawn(move || engine_loop(cfg, c, t, s));
+            .spawn(move || engine_loop(cfg, c, t, s, r, p));
         if spawned.is_err() {
             telemetry.set_status(EngineStatus::Error);
         }
-        Self { control, telemetry, stop }
+        Self {
+            control,
+            telemetry,
+            stop,
+            reload,
+            pending_config,
+        }
+    }
+
+    /// Minta thread `sendana-audio` me-reload/rebind stream secara non-blocking.
+    pub fn reload_config(&self, mut cfg: AudioConfig) {
+        cfg.sanitize();
+        self.telemetry.sample_rate.store(cfg.sample_rate, Relaxed);
+        self.telemetry
+            .requested_buffer_size
+            .store(cfg.buffer_size, Relaxed);
+        if let Ok(mut pending) = self.pending_config.lock() {
+            *pending = Some(cfg);
+        }
+        self.reload.store(true, Relaxed);
     }
 
     #[cfg(test)]
@@ -785,7 +842,15 @@ impl AudioEngine {
             control,
             telemetry,
             stop: Arc::new(AtomicBool::new(true)),
+            reload: Arc::new(AtomicBool::new(false)),
+            pending_config: Arc::new(std::sync::Mutex::new(None)),
         }
+    }
+
+    #[cfg(test)]
+    pub fn set_peaks_for_test(&self, pre: f32, post: f32) {
+        store_peak(&self.telemetry.peak_pre_bits, pre);
+        store_peak(&self.telemetry.peak_post_bits, post);
     }
 
     pub fn snapshot_meter(&self) -> AudioMeterSnapshot {
@@ -816,16 +881,42 @@ impl AudioEngine {
     }
 }
 
-fn engine_loop(cfg: AudioConfig, ctl: Arc<AudioControl>, tel: Arc<AudioTelemetry>, stop: Arc<AtomicBool>) {
+fn take_pending_config(
+    reload: &AtomicBool,
+    pending_config: &std::sync::Mutex<Option<AudioConfig>>,
+) -> Option<AudioConfig> {
+    if !reload.swap(false, Relaxed) {
+        return None;
+    }
+    pending_config.lock().ok().and_then(|mut g| g.take())
+}
+
+fn engine_loop(
+    mut cfg: AudioConfig,
+    ctl: Arc<AudioControl>,
+    tel: Arc<AudioTelemetry>,
+    stop: Arc<AtomicBool>,
+    reload: Arc<AtomicBool>,
+    pending_config: Arc<std::sync::Mutex<Option<AudioConfig>>>,
+) {
     let mut ever_connected = false;
     while !stop.load(Relaxed) {
+        if let Some(next_cfg) = take_pending_config(&reload, &pending_config) {
+            cfg = next_cfg;
+        }
         let err = Arc::new(AtomicBool::new(false));
         match open_session(&cfg, &ctl, &tel, &err) {
             Ok(session) => {
                 ever_connected = true;
                 tel.set_status(EngineStatus::Running);
                 let mut last_log = Instant::now();
+                let mut reloading = false;
                 while !stop.load(Relaxed) && !err.load(Relaxed) {
+                    if let Some(next_cfg) = take_pending_config(&reload, &pending_config) {
+                        cfg = next_cfg;
+                        reloading = true;
+                        break;
+                    }
                     std::thread::sleep(Duration::from_millis(250));
                     if last_log.elapsed() >= WATCHDOG_LOG_EVERY {
                         log_watchdog(&tel);
@@ -833,6 +924,11 @@ fn engine_loop(cfg: AudioConfig, ctl: Arc<AudioControl>, tel: Arc<AudioTelemetry
                     }
                 }
                 drop(session);
+                if reloading {
+                    eprintln!("[audio] config changed, rebinding stream");
+                    tel.set_status(EngineStatus::Reconnecting);
+                    continue;
+                }
                 if !stop.load(Relaxed) {
                     eprintln!("[audio] stream error / device lost, reconnecting");
                 }
@@ -850,7 +946,7 @@ fn engine_loop(cfg: AudioConfig, ctl: Arc<AudioControl>, tel: Arc<AudioTelemetry
                 tel.set_status(status);
             }
         }
-        sleep_unless_stopped(&stop, RECONNECT_DELAY);
+        sleep_unless_stopped(&stop, &reload, RECONNECT_DELAY);
     }
 }
 
@@ -1097,5 +1193,52 @@ mod tests {
         let (peak_pre, peak_post) = tel.take_peaks();
         assert!(peak_pre > 0.4 && peak_pre < 1.0, "peak_pre={peak_pre}");
         assert!(peak_post > 0.0 && peak_post <= CLIP_THRESHOLD, "peak_post={peak_post}");
+    }
+
+    #[test]
+    fn merge_and_reload_config_behavior() {
+        let prev = AudioConfig {
+            buffer_size: 256,
+            vocal_gain: 1.0,
+            vocal_mute: false,
+            ..Default::default()
+        };
+        // Stale form only changes buffer_size -> live gain/mute must be preserved.
+        let stale_form = AudioConfig {
+            buffer_size: 512,
+            vocal_gain: 1.0,
+            vocal_mute: false,
+            ..Default::default()
+        };
+        let merged = merge_audio_config_preserving_live(&prev, stale_form, 0.42, true);
+        assert_eq!(merged.buffer_size, 512);
+        assert!((merged.vocal_gain - 0.42).abs() < 1e-6);
+        assert!(merged.vocal_mute);
+        assert!(stream_params_changed(&prev, &merged));
+
+        // Explicit gain/mute change overrides live values.
+        let explicit = AudioConfig {
+            buffer_size: 256,
+            vocal_gain: 1.25,
+            vocal_mute: true,
+            ..Default::default()
+        };
+        let merged_explicit = merge_audio_config_preserving_live(&prev, explicit, 0.42, false);
+        assert!((merged_explicit.vocal_gain - 1.25).abs() < 1e-6);
+        assert!(merged_explicit.vocal_mute);
+        assert!(!stream_params_changed(&prev, &merged_explicit));
+
+        // Non-blocking reload_config queues pending config and updates requested buffer/rate telemetry.
+        let engine = AudioEngine::new_for_test(prev);
+        engine.reload_config(AudioConfig {
+            buffer_size: 128,
+            sample_rate: 44100,
+            ..Default::default()
+        });
+        assert_eq!(engine.telemetry.requested_buffer_size.load(Relaxed), 128);
+        assert_eq!(engine.telemetry.sample_rate.load(Relaxed), 44100);
+        let taken = take_pending_config(&engine.reload, &engine.pending_config).unwrap();
+        assert_eq!(taken.buffer_size, 128);
+        assert!(take_pending_config(&engine.reload, &engine.pending_config).is_none());
     }
 }

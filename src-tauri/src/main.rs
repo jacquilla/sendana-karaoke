@@ -16,7 +16,10 @@ use tauri::{
     WindowBuilder,
 };
 
-use crate::audio::{AudioConfig, AudioEngine, AudioMeterSnapshot, DeviceInfo, MAX_GAIN};
+use crate::audio::{
+    merge_audio_config_preserving_live, stream_params_changed, AudioConfig, AudioEngine,
+    AudioMeterSnapshot, DeviceInfo, MAX_GAIN,
+};
 use crate::config::{format_window_title, AppConfig, StageVisualState, ThemeConfig};
 use crate::scripts::{controller_browse_init_script, player_yt_init_script};
 use crate::server::{
@@ -356,17 +359,23 @@ fn get_audio_config(state: tauri::State<'_, AppState>) -> AudioConfig {
 #[tauri::command]
 fn save_audio_config(
     state: tauri::State<'_, AppState>,
-    mut new_config: AudioConfig,
+    new_config: AudioConfig,
 ) -> Result<AudioConfig, String> {
-    new_config.sanitize();
-    let updated = {
+    let live_gain = state.audio.control.gain();
+    let live_mute = state.audio.control.mute();
+    let (updated, needs_reload) = {
         let mut cfg = state.audio_config.lock().unwrap();
-        new_config.save(&state.data_dir)?;
-        *cfg = new_config;
-        cfg.clone()
+        let merged = merge_audio_config_preserving_live(&cfg, new_config, live_gain, live_mute);
+        let needs_reload = stream_params_changed(&cfg, &merged);
+        merged.save(&state.data_dir)?;
+        *cfg = merged;
+        (cfg.clone(), needs_reload)
     };
     state.audio.control.set_gain(updated.vocal_gain);
     state.audio.control.set_mute(updated.vocal_mute);
+    if needs_reload {
+        state.audio.reload_config(updated.clone());
+    }
     Ok(updated)
 }
 

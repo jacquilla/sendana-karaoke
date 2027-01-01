@@ -1,4 +1,4 @@
-//! Vocal Audio I/O Engine (Fase 1 + Fase 2A-1 Pre-FX Tone) — see `docs/prd/vocal-audio-mixer-v1.md` & `docs/prd/vocal-fx-eq-v2.md`.
+//! Vocal Audio I/O Engine (Fase 1 + Fase 2A-1/2A-2 Vocal Tone & Parallel FX Bus) — see `docs/prd/vocal-audio-mixer-v1.md` & `docs/prd/vocal-fx-eq-v2.md`.
 
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 use std::path::Path;
@@ -36,6 +36,16 @@ const EQ_LOW_HZ: f32 = 180.0;
 const EQ_MID_HZ: f32 = 3000.0;
 const EQ_MID_Q: f32 = 1.0;
 const EQ_HIGH_HZ: f32 = 9000.0;
+const ABBEY_HPF_HZ: f32 = 350.0;
+const ABBEY_LPF_HZ: f32 = 8500.0;
+const REVERB_PREDELAY_SEC: f32 = 0.020;
+const ECHO_FEEDBACK_LPF_HZ: f32 = 3500.0;
+const DUCK_ATTACK_SEC: f32 = 0.020;
+const DUCK_RELEASE_SEC: f32 = 0.090;
+const DUCK_THRESH: f32 = 0.015848932; // -36 dBFS
+const DUCK_FLOOR: f32 = 0.63095734; // -4 dB
+const BYPASS_RAMP_SEC: f32 = 0.050;
+const DELAY_TIME_SMOOTH_SEC: f32 = 0.020;
 const RING_CAPACITY: usize = 16384; // mono samples, pre-allocated
 const DRIFT_COOLDOWN: u32 = 64;
 const RAMP_SECONDS: f32 = 0.012;
@@ -514,6 +524,19 @@ impl Svf2Pole {
         self.m2 = -1.0;
     }
 
+    pub fn set_lowpass(&mut self, sample_rate: f32, freq_hz: f32, q: f32) {
+        let sr = sample_rate.clamp(8000.0, 192_000.0);
+        let fc = freq_hz.clamp(20.0, 0.45 * sr);
+        let g = (PI * fc / sr).tan();
+        let k = 1.0 / q.max(0.1);
+        self.a1 = 1.0 / (1.0 + g * (g + k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+        self.m0 = 0.0;
+        self.m1 = 0.0;
+        self.m2 = 1.0;
+    }
+
     pub fn set_low_shelf(&mut self, sample_rate: f32, freq_hz: f32, q: f32, gain_db: f32) {
         let sr = sample_rate.clamp(8000.0, 192_000.0);
         let fc = freq_hz.clamp(20.0, 0.45 * sr);
@@ -615,6 +638,436 @@ impl VocalToneChain {
         let s2 = self.low.process(s1);
         let s3 = self.mid.process(s2);
         self.high.process(s3)
+    }
+}
+
+// ───────────────────────── Parallel FX Bus (Fase 2A-2) ─────────────────────────
+
+/// Ring buffer delay line pre-allocated dengan panjang eksak (hemat RAM < 250 KB @ 48 kHz)
+/// dan indexing modular tanpa panic/OOB.
+#[derive(Debug, Clone)]
+pub struct DelayLine {
+    buf: Vec<f32>,
+    write_idx: usize,
+}
+
+impl DelayLine {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            buf: vec![0.0; capacity.max(2)],
+            write_idx: 0,
+        }
+    }
+
+    pub fn memory_bytes(&self) -> usize {
+        self.buf.len() * std::mem::size_of::<f32>()
+    }
+
+    #[inline]
+    pub fn write(&mut self, x: f32) {
+        self.buf[self.write_idx] = flush_denormal(x);
+        self.write_idx += 1;
+        if self.write_idx >= self.buf.len() {
+            self.write_idx = 0;
+        }
+    }
+
+    #[inline]
+    pub fn read_tap(&self, delay: usize) -> f32 {
+        let len = self.buf.len();
+        let d = delay.min(len - 1);
+        let idx = if self.write_idx >= d {
+            self.write_idx - d
+        } else {
+            self.write_idx + len - d
+        };
+        self.buf[idx]
+    }
+
+    /// Linear fractional delay interpolation (anti-zipper saat delay time digeser live).
+    #[inline]
+    pub fn read_linear(&self, delay: f32) -> f32 {
+        let max_d = (self.buf.len() - 2) as f32;
+        let d = if delay.is_finite() {
+            delay.clamp(0.0, max_d)
+        } else {
+            0.0
+        };
+        let i0 = d as usize;
+        let frac = d - i0 as f32;
+        let s0 = self.read_tap(i0);
+        let s1 = self.read_tap(i0 + 1);
+        s0 + frac * (s1 - s0)
+    }
+}
+
+#[inline]
+fn scale_dattorro(base: usize, sample_rate: u32) -> usize {
+    ((base as u64 * sample_rate as u64) / 29_761).max(1) as usize
+}
+
+#[inline]
+fn process_allpass(dl: &mut DelayLine, delay: usize, g: f32, x: f32) -> f32 {
+    let delayed = dl.read_tap(delay);
+    let v = flush_denormal(x - g * delayed);
+    dl.write(v);
+    flush_denormal(delayed + g * v)
+}
+
+/// Slot 1 — Dattorro Plate Reverb (unmodulated, Pre-Delay 20 ms, stereo taps L != R).
+#[derive(Debug, Clone)]
+pub struct DattorroPlate {
+    predelay: DelayLine,
+    predelay_tap: usize,
+    in_ap1: DelayLine,
+    in_ap2: DelayLine,
+    in_ap3: DelayLine,
+    in_ap4: DelayLine,
+    in_taps: [usize; 4],
+    ap_a1: DelayLine,
+    dl_a1: DelayLine,
+    ap_a2: DelayLine,
+    dl_a2: DelayLine,
+    ap_b1: DelayLine,
+    dl_b1: DelayLine,
+    ap_b2: DelayLine,
+    dl_b2: DelayLine,
+    tank_taps: [usize; 8],
+    out_taps_l: [usize; 7],
+    out_taps_r: [usize; 7],
+    lp_a: f32,
+    lp_b: f32,
+    tank_a: f32,
+    tank_b: f32,
+}
+
+impl DattorroPlate {
+    pub fn new(sample_rate: u32) -> Self {
+        let sr = sample_rate.clamp(8000, 192_000);
+        let s = |base: usize| scale_dattorro(base, sr);
+        let pd = ((REVERB_PREDELAY_SEC * sr as f32).round() as usize).max(1);
+        let in_taps = [s(142), s(107), s(379), s(277)];
+        let tank_taps = [
+            s(672), s(4453), s(1800), s(3720),
+            s(908), s(4217), s(2656), s(3163),
+        ];
+        Self {
+            predelay: DelayLine::new(pd + 1),
+            predelay_tap: pd,
+            in_ap1: DelayLine::new(in_taps[0] + 1),
+            in_ap2: DelayLine::new(in_taps[1] + 1),
+            in_ap3: DelayLine::new(in_taps[2] + 1),
+            in_ap4: DelayLine::new(in_taps[3] + 1),
+            in_taps,
+            ap_a1: DelayLine::new(tank_taps[0] + 1),
+            dl_a1: DelayLine::new(tank_taps[1] + 1),
+            ap_a2: DelayLine::new(tank_taps[2] + 1),
+            dl_a2: DelayLine::new(tank_taps[3] + 1),
+            ap_b1: DelayLine::new(tank_taps[4] + 1),
+            dl_b1: DelayLine::new(tank_taps[5] + 1),
+            ap_b2: DelayLine::new(tank_taps[6] + 1),
+            dl_b2: DelayLine::new(tank_taps[7] + 1),
+            tank_taps,
+            out_taps_l: [s(266), s(2974), s(1913), s(1996), s(1990), s(187), s(1066)],
+            out_taps_r: [s(353), s(3627), s(1228), s(2673), s(2111), s(335), s(121)],
+            lp_a: 0.0,
+            lp_b: 0.0,
+            tank_a: 0.0,
+            tank_b: 0.0,
+        }
+    }
+
+    pub fn memory_bytes(&self) -> usize {
+        self.predelay.memory_bytes()
+            + self.in_ap1.memory_bytes()
+            + self.in_ap2.memory_bytes()
+            + self.in_ap3.memory_bytes()
+            + self.in_ap4.memory_bytes()
+            + self.ap_a1.memory_bytes()
+            + self.dl_a1.memory_bytes()
+            + self.ap_a2.memory_bytes()
+            + self.dl_a2.memory_bytes()
+            + self.ap_b1.memory_bytes()
+            + self.dl_b1.memory_bytes()
+            + self.ap_b2.memory_bytes()
+            + self.dl_b2.memory_bytes()
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32, room: f32, damping: f32) -> (f32, f32) {
+        let decay = room.clamp(0.2, 0.9) * 0.82;
+        let damp = damping.clamp(0.1, 0.8);
+
+        let d0 = self.predelay.read_tap(self.predelay_tap);
+        self.predelay.write(x);
+        let d1 = process_allpass(&mut self.in_ap1, self.in_taps[0], 0.75, d0);
+        let d2 = process_allpass(&mut self.in_ap2, self.in_taps[1], 0.75, d1);
+        let d3 = process_allpass(&mut self.in_ap3, self.in_taps[2], 0.625, d2);
+        let diffused = process_allpass(&mut self.in_ap4, self.in_taps[3], 0.625, d3);
+
+        // Tank branch A
+        let ta1 = process_allpass(
+            &mut self.ap_a1,
+            self.tank_taps[0],
+            -0.70,
+            flush_denormal(diffused + decay * self.tank_b),
+        );
+        let da1 = self.dl_a1.read_tap(self.tank_taps[1]);
+        self.dl_a1.write(ta1);
+        self.lp_a = flush_denormal(self.lp_a * damp + da1 * (1.0 - damp));
+        let ta2 = process_allpass(&mut self.ap_a2, self.tank_taps[2], 0.50, self.lp_a);
+        self.tank_a = self.dl_a2.read_tap(self.tank_taps[3]);
+        self.dl_a2.write(ta2);
+
+        // Tank branch B
+        let tb1 = process_allpass(
+            &mut self.ap_b1,
+            self.tank_taps[4],
+            -0.70,
+            flush_denormal(diffused + decay * self.tank_a),
+        );
+        let db1 = self.dl_b1.read_tap(self.tank_taps[5]);
+        self.dl_b1.write(tb1);
+        self.lp_b = flush_denormal(self.lp_b * damp + db1 * (1.0 - damp));
+        let tb2 = process_allpass(&mut self.ap_b2, self.tank_taps[6], 0.50, self.lp_b);
+        self.tank_b = self.dl_b2.read_tap(self.tank_taps[7]);
+        self.dl_b2.write(tb2);
+
+        let tl = &self.out_taps_l;
+        let tr = &self.out_taps_r;
+        let out_l = 0.21
+            * (self.dl_b1.read_tap(tl[0])
+                + self.dl_b1.read_tap(tl[1])
+                - self.ap_b2.read_tap(tl[2])
+                + self.dl_b2.read_tap(tl[3])
+                - self.dl_a1.read_tap(tl[4])
+                - self.ap_a2.read_tap(tl[5])
+                - self.dl_a2.read_tap(tl[6]));
+        let out_r = 0.21
+            * (self.dl_a1.read_tap(tr[0])
+                + self.dl_a1.read_tap(tr[1])
+                - self.ap_a2.read_tap(tr[2])
+                + self.dl_a2.read_tap(tr[3])
+                - self.dl_b1.read_tap(tr[4])
+                - self.ap_b2.read_tap(tr[5])
+                - self.dl_b2.read_tap(tr[6]));
+        (flush_denormal(out_l), flush_denormal(out_r))
+    }
+}
+
+/// Slot 2 (Slapback Delay) & Slot 3 (Karaoke Echo) dengan linear fractional interpolation,
+/// smoothing waktu delay (anti-zipper), dan opsional 1-pole LPF di jalur feedback.
+#[derive(Debug, Clone)]
+pub struct FractionalDelaySlot {
+    line: DelayLine,
+    sample_rate: f32,
+    smoothed_samples: f32,
+    time_smooth_alpha: f32,
+    fb_lpf_coeff: Option<f32>,
+    fb_lp_state: f32,
+    max_feedback: f32,
+}
+
+impl FractionalDelaySlot {
+    pub fn new(
+        sample_rate: u32,
+        max_ms: u32,
+        initial_ms: u32,
+        max_feedback: f32,
+        fb_lpf_hz: Option<f32>,
+    ) -> Self {
+        let sr = sample_rate.clamp(8000, 192_000) as f32;
+        let cap = ((max_ms as f32 * 0.001 * sr).ceil() as usize) + 4;
+        let time_smooth_alpha = 1.0 - (-1.0 / (DELAY_TIME_SMOOTH_SEC * sr).max(1.0)).exp();
+        let fb_lpf_coeff = fb_lpf_hz.map(|hz| {
+            let fc = hz.clamp(200.0, 0.45 * sr);
+            1.0 - (-2.0 * PI * fc / sr).exp()
+        });
+        Self {
+            line: DelayLine::new(cap),
+            sample_rate: sr,
+            smoothed_samples: (initial_ms as f32 * 0.001 * sr).clamp(1.0, (cap - 2) as f32),
+            time_smooth_alpha,
+            fb_lpf_coeff,
+            fb_lp_state: 0.0,
+            max_feedback: max_feedback.clamp(0.0, ECHO_FEEDBACK_MAX),
+        }
+    }
+
+    pub fn memory_bytes(&self) -> usize {
+        self.line.memory_bytes()
+    }
+
+    #[inline]
+    pub fn process(&mut self, x: f32, target_ms: u32, feedback: f32) -> f32 {
+        let target_samples = target_ms as f32 * 0.001 * self.sample_rate;
+        self.smoothed_samples += self.time_smooth_alpha * (target_samples - self.smoothed_samples);
+        let delayed = self.line.read_linear(self.smoothed_samples);
+        let fb_signal = if let Some(coeff) = self.fb_lpf_coeff {
+            self.fb_lp_state = flush_denormal(self.fb_lp_state + coeff * (delayed - self.fb_lp_state));
+            self.fb_lp_state
+        } else {
+            delayed
+        };
+        let fb = if feedback.is_finite() {
+            feedback.clamp(0.0, self.max_feedback)
+        } else {
+            0.0
+        };
+        self.line.write(flush_denormal(x + fb_signal * fb));
+        flush_denormal(delayed)
+    }
+}
+
+/// Sidechain Auto-Ducking (-4 dB saat lirik aktif, mekar kembali saat jeda).
+#[derive(Debug, Clone, Copy)]
+pub struct SidechainDucker {
+    env: f32,
+    gain: f32,
+    env_attack: f32,
+    env_release: f32,
+    gain_attack_step: f32,
+    gain_release_step: f32,
+}
+
+impl SidechainDucker {
+    pub fn new(sample_rate: u32) -> Self {
+        let sr = sample_rate.clamp(8000, 192_000) as f32;
+        let span = 1.0 - DUCK_FLOOR;
+        Self {
+            env: 0.0,
+            gain: 1.0,
+            env_attack: (-1.0 / (DUCK_ATTACK_SEC * sr).max(1.0)).exp(),
+            env_release: (-1.0 / (DUCK_RELEASE_SEC * sr).max(1.0)).exp(),
+            gain_attack_step: span / (DUCK_ATTACK_SEC * sr).max(1.0),
+            gain_release_step: span / (DUCK_RELEASE_SEC * sr).max(1.0),
+        }
+    }
+
+    #[inline]
+    pub fn gain(&self) -> f32 {
+        self.gain
+    }
+
+    #[inline]
+    pub fn process(&mut self, dry: f32, enabled: bool) -> f32 {
+        let a = if dry.is_finite() { dry.abs() } else { 0.0 };
+        let coeff = if a > self.env {
+            self.env_attack
+        } else {
+            self.env_release
+        };
+        self.env = flush_denormal(a + coeff * (self.env - a));
+        let (target, step) = if enabled && self.env >= DUCK_THRESH {
+            (DUCK_FLOOR, self.gain_attack_step)
+        } else {
+            (1.0, self.gain_release_step)
+        };
+        self.gain = step_gain_ramp(self.gain, target, step);
+        self.gain
+    }
+}
+
+/// Parallel FX Bus lengkap (Fase 2A-2):
+/// Anti-Ghost Mute Gate → Abbey Road Filter → Parallel Slots (Reverb/Delay/Echo)
+/// → Sidechain Auto-Ducking → Graceful MC Bypass (50 ms) → Mixxx Dry+Wet Additive Send.
+#[derive(Debug, Clone)]
+pub struct VocalFxBus {
+    params: FxParams,
+    abbey_hpf: Svf2Pole,
+    abbey_lpf: Svf2Pole,
+    reverb: DattorroPlate,
+    slapback: FractionalDelaySlot,
+    echo: FractionalDelaySlot,
+    ducker: SidechainDucker,
+    mute_send_gain: f32,
+    mute_send_step: f32,
+    bypass_gain: f32,
+    bypass_step: f32,
+}
+
+impl VocalFxBus {
+    pub fn new(sample_rate: u32, params: FxParams) -> Self {
+        let sr = sample_rate.clamp(8000, 192_000);
+        let sr_f = sr as f32;
+        let mut abbey_hpf = Svf2Pole::default();
+        let mut abbey_lpf = Svf2Pole::default();
+        abbey_hpf.set_highpass(sr_f, ABBEY_HPF_HZ, FRAC_1_SQRT_2);
+        abbey_lpf.set_lowpass(sr_f, ABBEY_LPF_HZ, FRAC_1_SQRT_2);
+        Self {
+            params,
+            abbey_hpf,
+            abbey_lpf,
+            reverb: DattorroPlate::new(sr),
+            slapback: FractionalDelaySlot::new(sr, 165, params.delay_time_ms, 0.15, None),
+            echo: FractionalDelaySlot::new(
+                sr,
+                355,
+                params.echo_time_ms,
+                ECHO_FEEDBACK_MAX,
+                Some(ECHO_FEEDBACK_LPF_HZ),
+            ),
+            ducker: SidechainDucker::new(sr),
+            mute_send_gain: 1.0,
+            mute_send_step: 1.0 / (RAMP_SECONDS * sr_f).max(1.0),
+            bypass_gain: if params.fx_bypass { 0.0 } else { 1.0 },
+            bypass_step: 1.0 / (BYPASS_RAMP_SEC * sr_f).max(1.0),
+        }
+    }
+
+    pub fn update(&mut self, params: FxParams) {
+        self.params = params;
+    }
+
+    pub fn memory_bytes(&self) -> usize {
+        self.reverb.memory_bytes() + self.slapback.memory_bytes() + self.echo.memory_bytes()
+    }
+
+    #[inline]
+    pub fn ducker_gain(&self) -> f32 {
+        self.ducker.gain()
+    }
+
+    #[inline]
+    pub fn bypass_gain(&self) -> f32 {
+        self.bypass_gain
+    }
+
+    /// Memproses 1 sample mono `eq_out` menjadi pasangan stereo `(Dry + Wet_L, Dry + Wet_R)`.
+    #[inline]
+    pub fn process(&mut self, eq_out: f32, vocal_mute: bool) -> (f32, f32) {
+        let dry = if eq_out.is_finite() { eq_out } else { 0.0 };
+        let mute_target = if vocal_mute { 0.0 } else { 1.0 };
+        self.mute_send_gain = step_gain_ramp(self.mute_send_gain, mute_target, self.mute_send_step);
+        let bypass_target = if self.params.fx_bypass { 0.0 } else { 1.0 };
+        self.bypass_gain = step_gain_ramp(self.bypass_gain, bypass_target, self.bypass_step);
+
+        // Anti-Ghost Mute Gate + Graceful MC Bypass cut on FX send.
+        let fx_in = flush_denormal(dry * self.mute_send_gain * self.bypass_gain);
+        let wet_band = self.abbey_lpf.process(self.abbey_hpf.process(fx_in));
+
+        let (rev_l, rev_r) = self
+            .reverb
+            .process(wet_band, self.params.reverb_room, self.params.reverb_damping);
+        let slap = self
+            .slapback
+            .process(wet_band, self.params.delay_time_ms, self.params.delay_feedback);
+        let echo = self
+            .echo
+            .process(wet_band, self.params.echo_time_ms, self.params.echo_feedback);
+
+        let wet_l_raw = rev_l * self.params.reverb_wet
+            + slap * self.params.delay_wet
+            + echo * self.params.echo_wet;
+        let wet_r_raw = rev_r * self.params.reverb_wet
+            + slap * self.params.delay_wet
+            + echo * self.params.echo_wet;
+
+        let duck = self.ducker.process(dry, self.params.auto_duck_enabled);
+        let wet_scale = duck * self.bypass_gain;
+        let out_l = flush_denormal(dry + wet_l_raw * wet_scale);
+        let out_r = flush_denormal(dry + wet_r_raw * wet_scale);
+        (out_l, out_r)
     }
 }
 
@@ -997,17 +1450,22 @@ where
     let mut last = 0.0f32;
     let mut drift = DriftController::default();
     let mut fx_ver = ctl.fx_version();
-    let mut tone = VocalToneChain::new(sample_rate, ctl.load_fx_params());
+    let initial_fx = ctl.load_fx_params();
+    let mut tone = VocalToneChain::new(sample_rate, initial_fx);
+    let mut fx_bus = VocalFxBus::new(sample_rate, initial_fx);
     move |data: &mut [T], _| {
         mmcss_register_once();
         let cur_fx_ver = ctl.fx_version();
         if cur_fx_ver != fx_ver {
             fx_ver = cur_fx_ver;
-            tone.update(ctl.load_fx_params());
+            let next_fx = ctl.load_fx_params();
+            tone.update(next_fx);
+            fx_bus.update(next_fx);
         }
         let buffer = data.len() / ch;
         tel.actual_buffer_size.store(buffer as u32, Relaxed);
-        let target = if ctl.mute() { 0.0 } else { ctl.gain() };
+        let vocal_mute = ctl.mute();
+        let target = if vocal_mute { 0.0 } else { ctl.gain() };
         let input_seen = tel.input_seen.load(Relaxed);
         let mut peak = 0.0f32;
         let (mut drops, mut dups) = (0u64, 0u64);
@@ -1044,13 +1502,26 @@ where
                 }
             };
             let shaped = tone.process(x);
+            let (out_l, out_r) = fx_bus.process(shaped, vocal_mute);
             gain = step_gain_ramp(gain, target, max_step);
-            let y = soft_clip_vocal(shaped * gain);
-            peak = peak.max(y.abs());
-            let out: T = T::from_sample(y);
+            let y_l = soft_clip_vocal(out_l * gain);
+            let y_r = soft_clip_vocal(out_r * gain);
             let silent: T = T::from_sample(0.0f32);
-            for (i, s) in frame.iter_mut().enumerate() {
-                *s = if i < 2 { out } else { silent };
+            if ch == 1 {
+                let y_m = soft_clip_vocal(0.5 * (out_l + out_r) * gain);
+                peak = peak.max(y_m.abs());
+                frame[0] = T::from_sample(y_m);
+            } else {
+                peak = peak.max(y_l.abs().max(y_r.abs()));
+                let out_l_t: T = T::from_sample(y_l);
+                let out_r_t: T = T::from_sample(y_r);
+                for (i, s) in frame.iter_mut().enumerate() {
+                    *s = match i {
+                        0 => out_l_t,
+                        1 => out_r_t,
+                        _ => silent,
+                    };
+                }
             }
         }
         store_peak(&tel.peak_post_bits, peak);
@@ -2063,5 +2534,154 @@ mod tests {
         assert!(!flag.load(Relaxed));
         cb(cpal::Error::new(cpal::ErrorKind::DeviceChanged));
         assert!(flag.load(Relaxed));
+    }
+
+    #[test]
+    fn fx_bus_sample_rate_scaling_and_ram_budget() {
+        let params = VocalFxConfig::from_preset("hall").unwrap().to_params();
+        for sr in [44_100u32, 48_000, 96_000] {
+            let mut bus = VocalFxBus::new(sr, params);
+            if sr <= 48_000 {
+                assert!(
+                    bus.memory_bytes() < 250 * 1024,
+                    "SR={sr} exceeded 250 KB budget: {} bytes",
+                    bus.memory_bytes()
+                );
+            }
+            for i in 0..2048 {
+                let x = if i == 0 { 0.8 } else { 0.0 };
+                let (l, r) = bus.process(x, false);
+                assert!(l.is_finite() && r.is_finite(), "non-finite at sr={sr} i={i}");
+            }
+        }
+    }
+
+    #[test]
+    fn fx_bus_10k_samples_full_chain_stable_and_clipped() {
+        let mut fx = VocalFxConfig::from_preset("hall").unwrap();
+        fx.noise_gate_enabled = true;
+        fx.eq_low_db = EQ_MAX_DB;
+        fx.eq_mid_db = EQ_MAX_DB;
+        fx.eq_high_db = EQ_MAX_DB;
+        fx.reverb_wet = REVERB_WET_MAX;
+        fx.delay_wet = DELAY_WET_MAX;
+        fx.echo_wet = ECHO_WET_MAX;
+        fx.echo_feedback = ECHO_FEEDBACK_MAX;
+        let params = fx.to_params();
+        let mut tone = VocalToneChain::new(48_000, params);
+        let mut bus = VocalFxBus::new(48_000, params);
+
+        for i in 0..10_000 {
+            let x = if i == 1000 {
+                f32::NAN
+            } else if i == 1001 {
+                f32::NEG_INFINITY
+            } else {
+                0.7 * (2.0 * PI * 440.0 * i as f32 / 48_000.0).sin()
+            };
+            let shaped = tone.process(x);
+            let (out_l, out_r) = bus.process(shaped, false);
+            assert!(out_l.is_finite() && out_r.is_finite(), "non-finite at i={i}");
+            let yl = soft_clip_vocal(out_l * MAX_GAIN);
+            let yr = soft_clip_vocal(out_r * MAX_GAIN);
+            assert!(yl.abs() <= CLIP_THRESHOLD && yr.abs() <= CLIP_THRESHOLD);
+        }
+    }
+
+    #[test]
+    fn dattorro_plate_reverb_stereo_decorrelation_l_neq_r() {
+        let mut rev = DattorroPlate::new(48_000);
+        let mut max_diff = 0.0f32;
+        for i in 0..4000 {
+            let x = if i < 1200 {
+                0.5 * (2.0 * PI * 440.0 * i as f32 / 48_000.0).sin()
+            } else {
+                0.0
+            };
+            let (l, r) = rev.process(x, 0.72, 0.40);
+            assert!(l.is_finite() && r.is_finite());
+            max_diff = max_diff.max((l - r).abs());
+        }
+        assert!(max_diff > 1e-3, "expected stereo decorrelation L != R, max_diff={max_diff}");
+    }
+
+    #[test]
+    fn fx_bus_anti_ghost_mute_prevents_tail_on_unmute() {
+        let mut fx = VocalFxConfig::from_preset("hall").unwrap();
+        fx.reverb_wet = REVERB_WET_MAX;
+        fx.echo_wet = ECHO_WET_MAX;
+        let mut bus = VocalFxBus::new(48_000, fx.to_params());
+
+        // Biarkan ramp mute (12 ms = 576 sample @ 48 kHz) menutup penuh terlebih dahulu.
+        for _ in 0..700 {
+            let _ = bus.process(0.0, true);
+        }
+        // Nyanyi keras saat vocal_mute == true selama 10.000 sample: send harus terputus total.
+        for i in 0..10_000 {
+            let x = 0.8 * (2.0 * PI * 440.0 * i as f32 / 48_000.0).sin();
+            let _ = bus.process(x, true);
+        }
+        // Saat unmute dengan input senyap (0.0), tidak boleh ada ghost echo/reverb yang keluar.
+        let mut ghost_peak = 0.0f32;
+        for _ in 0..4000 {
+            let (l, r) = bus.process(0.0, false);
+            ghost_peak = ghost_peak.max(l.abs().max(r.abs()));
+        }
+        assert!(ghost_peak < 1e-6, "ghost tail leaked after mute: {ghost_peak}");
+    }
+
+    #[test]
+    fn fx_bus_auto_ducking_and_graceful_bypass_ramp() {
+        let mut fx = VocalFxConfig::from_preset("hall").unwrap();
+        fx.auto_duck_enabled = true;
+        fx.fx_bypass = false;
+        let mut bus = VocalFxBus::new(48_000, fx.to_params());
+
+        // Lirik aktif (0.5) harus menekan duck gain menuju -4 dB (~0.631).
+        for i in 0..4000 {
+            let x = 0.5 * (2.0 * PI * 440.0 * i as f32 / 48_000.0).sin();
+            let _ = bus.process(x, false);
+        }
+        assert!(
+            (bus.ducker_gain() - DUCK_FLOOR).abs() < 0.05,
+            "expected duck gain near {DUCK_FLOOR}, got {}",
+            bus.ducker_gain()
+        );
+
+        // Jeda senyap mengembalikan duck gain menuju 1.0.
+        for _ in 0..12_000 {
+            let _ = bus.process(0.0, false);
+        }
+        assert!(bus.ducker_gain() > 0.95, "expected ducker release, got {}", bus.ducker_gain());
+
+        // Graceful MC Bypass (50 ms ramp = 2400 sample @ 48 kHz): tidak meloncat tiba-tiba,
+        // lalu mencapai 0.0 dengan Dry path tetap 100% konstan.
+        fx.fx_bypass = true;
+        bus.update(fx.to_params());
+        let prev = bus.bypass_gain();
+        let _ = bus.process(0.2, false);
+        let step = (prev - bus.bypass_gain()).abs();
+        assert!(step > 0.0 && step <= 0.002, "bypass ramp jumped too fast: {step}");
+        for _ in 0..3000 {
+            let _ = bus.process(0.0, false);
+        }
+        assert_eq!(bus.bypass_gain(), 0.0);
+        let (dry_l, dry_r) = bus.process(0.25, false);
+        assert!((dry_l - 0.25).abs() < 1e-6 && (dry_r - 0.25).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fractional_delay_slots_smooth_time_change_and_clamp_feedback() {
+        let mut slap = FractionalDelaySlot::new(48_000, 165, 115, 0.15, None);
+        let mut echo = FractionalDelaySlot::new(48_000, 355, 210, ECHO_FEEDBACK_MAX, Some(ECHO_FEEDBACK_LPF_HZ));
+        for i in 0..8000 {
+            let x = 0.5 * (2.0 * PI * 330.0 * i as f32 / 48_000.0).sin();
+            let t_slap = if (i / 64) % 2 == 0 { 80 } else { 160 };
+            let t_echo = if (i / 64) % 2 == 0 { 180 } else { 350 };
+            let ys = slap.process(x, t_slap, 0.99);
+            let ye = echo.process(x, t_echo, 0.99);
+            assert!(ys.is_finite() && ye.is_finite(), "non-finite at i={i}");
+            assert!(ys.abs() < 2.0 && ye.abs() < 2.0, "runaway at i={i}: ys={ys} ye={ye}");
+        }
     }
 }
